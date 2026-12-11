@@ -1,0 +1,1545 @@
+/**
+ * main.js
+ * -----------------------------------------------------------------------------
+ * العملية الرئيسية (Main Process) لتطبيق "تايمر المكافآت" — الإصدار 3.1.
+ * بتتحكم في:
+ *  1. التايمر العام + العد التنازلي لكل مهمة + حفظ وقت الشغل اليومي
+ *  2. تذكير "قوم افرد ضهرك" كل 30 دقيقة + عداد الصلاة على النبي ﷺ بالتبادل
+ *  3. مواعيد الصلاة Offline + تشيك "صليت؟" عند الفتح + دعوة بعد كل صلاة + تذكير الأذكار
+ *  4. الجزء الديني اليومي (الصلوات + المهام الدينية المتكررة) مربوط بالداشبورد
+ *  5. سجل كل يوم بـ Checkboxes + الداشبورد الأسبوعي + هدف الأسبوع
+ */
+
+const path = require('path');
+const {
+  app,
+  BrowserWindow,
+  Tray,
+  Menu,
+  Notification,
+  ipcMain,
+  screen,
+  nativeImage,
+  shell,
+} = require('electron');
+
+const { getConfigPath, loadConfig, saveConfig } = require('./src/config-loader');
+const { getTasksPath } = require('./src/tasks-store');
+const { getAppSettingsPath, loadAppSettings, saveAppSettings } = require('./src/app-settings');
+const { getPrayerSchedule } = require('./src/prayer-times');
+const { pickAfterPrayerDua, ADHKAR_CONTENT } = require('./src/duas');
+const {
+  getJournalPath,
+  getLocalDateKey,
+  getWeekStartKey,
+  loadJournal,
+  saveJournal,
+  ensureDay,
+  ensureWeeklyGoal,
+  getDaySnapshot,
+  getWeeklySummary,
+} = require('./src/journal-store');
+const { createTrayIcon } = require('./src/tray-icon');
+
+app.setAppUserModelId('RewardTimer.DesktopApp');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+// =============================================================================
+// أبعاد النوافذ وحالة التطبيق
+// =============================================================================
+const WIDGET_WIDTH = 476;
+const WIDGET_COMPACT_HEIGHT = 116;
+const WIDGET_EXPANDED_HEIGHT = 576;
+const WIDGET_MINI_WIDTH = 224;
+const WIDGET_MINI_HEIGHT = 50;
+
+const isTestMode = process.argv.includes('--test');
+
+let widgetWindow = null;
+let popupWindow = null;
+let settingsWindow = null;
+let salawatWindow = null;
+let welcomeWindow = null;
+let dashboardWindow = null;
+let tray = null;
+
+let tickInterval = null;
+let prayerCheckInterval = null;
+
+let elapsedSeconds = 0;
+let manualPaused = false;
+let popupOpen = false;
+let todoExpanded = false;
+let miniMode = false;
+let lastStandAt = 0;
+let lastRewardAt = 0;
+let nextSalawatAt = isTestMode ? 6 : 900;
+let lastRewardIndex = -1;
+let currentPopupData = null;
+let welcomeMode = 'full';
+let isQuitting = false;
+let shownHideNotice = false;
+
+let activeTaskId = null;
+let journalSaveCounter = 0;
+const firedPrayerAlerts = new Set();
+const prayerFollowUpSnooze = new Map();
+const dismissedFollowUps = new Set();
+
+let configPath = '';
+let appSettingsPath = '';
+let journalPath = '';
+let appSettings = null;
+let journal = null;
+let currentDateKey = getLocalDateKey();
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+}
+
+app.on('second-instance', () => {
+  showWidget();
+});
+
+// =============================================================================
+// دوال مساعدة للوقت والسجل والمكافآت
+// =============================================================================
+function formatClock(totalSeconds) {
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = Math.floor(totalSeconds % 60);
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function getTodayEntry(allowRolloverAlert = true) {
+  const realKey = getLocalDateKey();
+  if (realKey !== currentDateKey) {
+    currentDateKey = realKey;
+    activeTaskId = null;
+    ensureDay(journal, currentDateKey);
+    saveJournal(journalPath, journal);
+    broadcastTasks();
+    broadcastWeeklyGoal();
+    broadcastJournalUpdate();
+    if (allowRolloverAlert && !isTestMode) {
+      setTimeout(() => openWelcomeWindow('full'), 500);
+    }
+  }
+  return ensureDay(journal, currentDateKey);
+}
+
+function getTodayTasks() {
+  return getTodayEntry().tasks;
+}
+
+function getIntervals() {
+  const config = loadConfig(configPath);
+  const salawatEveryMin =
+    appSettings && appSettings.salawat ? appSettings.salawat.everyMinutes : 30;
+
+  if (isTestMode) {
+    return {
+      standIntervalSec: 14,
+      rewardIntervalSec: 28,
+      salawatIntervalSec: 16,
+      config,
+    };
+  }
+  return {
+    standIntervalSec: Math.max(60, Math.round(config.standMinutes * 60)),
+    rewardIntervalSec: Math.max(60, Math.round(config.rewardMinutes * 60)),
+    salawatIntervalSec: Math.max(300, Math.round(salawatEveryMin * 60)),
+    config,
+  };
+}
+
+function pickReward(avoidLast = true) {
+  const { config } = getIntervals();
+  const list = config.rewards;
+  if (list.length === 1) {
+    lastRewardIndex = 0;
+    return list[0];
+  }
+  let idx;
+  do {
+    idx = Math.floor(Math.random() * list.length);
+  } while (avoidLast && idx === lastRewardIndex);
+  lastRewardIndex = idx;
+  return list[idx];
+}
+
+function sanitizeTaskReward(rawReward) {
+  if (!rawReward || typeof rawReward.title !== 'string' || !rawReward.title.trim()) {
+    return null;
+  }
+  return {
+    title: rawReward.title.trim(),
+    sub: String(rawReward.sub || '').trim(),
+    icon: String(rawReward.icon || 'gift'),
+    color: String(rawReward.color || 'purple'),
+  };
+}
+
+function getPrayerPayload() {
+  const settings = appSettings ? appSettings.prayer : {};
+  const schedule = getPrayerSchedule(new Date(), settings);
+  return {
+    enabled: settings.enabled !== false,
+    adhkarEnabled: settings.adhkarEnabled !== false,
+    remindBeforeMinutes: settings.remindBeforeMinutes ?? 10,
+    ...schedule,
+  };
+}
+
+function getPassedUncheckedPrayers() {
+  const payload = getPrayerPayload();
+  if (!payload.enabled) return [];
+  const today = getTodayEntry(false);
+  const nowMs = Date.now();
+  return payload.todayList.filter((p) => p.timeMs <= nowMs && !today.prayersDone[p.key]);
+}
+
+function buildStateSnapshot() {
+  const { standIntervalSec, rewardIntervalSec } = getIntervals();
+  const nextStandSec = Math.max(0, standIntervalSec - (elapsedSeconds - lastStandAt));
+  const nextRewardSec = Math.max(0, rewardIntervalSec - (elapsedSeconds - lastRewardAt));
+
+  const todayTasks = getTodayEntry(false).tasks;
+  let activeTask = null;
+  if (activeTaskId) {
+    const found = todayTasks.find((t) => t.id === activeTaskId && !t.done);
+    if (found) {
+      activeTask = {
+        id: found.id,
+        name: found.name,
+        remainingSec: found.remainingSec,
+      };
+    }
+  }
+
+  return {
+    elapsedSeconds,
+    paused: manualPaused || popupOpen,
+    manualPaused,
+    popupOpen,
+    todoExpanded,
+    miniMode,
+    nextStandSec,
+    nextRewardSec,
+    activeTaskId: activeTask ? activeTask.id : null,
+    activeTask,
+    isTestMode,
+  };
+}
+
+function broadcastState() {
+  const state = buildStateSnapshot();
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.webContents.send('timer:update', state);
+  }
+  if (tray && !tray.isDestroyed()) {
+    const statusText = state.paused ? ' (متوقف)' : '';
+    const taskPart = state.activeTask ? ` | ${state.activeTask.name}` : '';
+    const prayer = getPrayerPayload();
+    const prayerPart =
+      prayer.enabled && prayer.nextPrayer
+        ? ` | الصلاة الجاية: ${prayer.nextPrayer.nameAr} ${prayer.nextPrayer.timeText}`
+        : '';
+    tray.setToolTip(`${formatClock(elapsedSeconds)}${statusText}${taskPart}${prayerPart}`);
+  }
+}
+
+function broadcastTasks() {
+  const list = getTodayEntry(false).tasks;
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.webContents.send('tasks:update', list);
+  }
+}
+
+function broadcastConfig() {
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.webContents.send('config:update', loadConfig(configPath));
+  }
+}
+
+function broadcastPrayer() {
+  const payload = getPrayerPayload();
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.webContents.send('prayer:update', payload);
+  }
+}
+
+function broadcastWeeklyGoal() {
+  const weekStartKey = getWeekStartKey(new Date());
+  const goal = ensureWeeklyGoal(journal, weekStartKey);
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.webContents.send('weekly-goal:update', goal);
+  }
+}
+
+function broadcastJournalUpdate() {
+  const snap = getDaySnapshot(journal, currentDateKey);
+  [widgetWindow, dashboardWindow, welcomeWindow].forEach((win) => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('journal:update', snap);
+    }
+  });
+}
+
+// =============================================================================
+// النوافذ (الودجت + التنبيهات + عداد الصلاة + رسالة البداية + الداشبورد + الإعدادات)
+// =============================================================================
+function createWidgetWindow() {
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const x = Math.round(workArea.x + (workArea.width - WIDGET_WIDTH) / 2);
+  const y = workArea.y + 12;
+
+  widgetWindow = new BrowserWindow({
+    width: WIDGET_WIDTH,
+    height: WIDGET_COMPACT_HEIGHT,
+    x,
+    y,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  widgetWindow.setAlwaysOnTop(true, 'floating');
+  widgetWindow.loadFile(path.join(__dirname, 'src', 'widget.html'));
+
+  widgetWindow.on('close', (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      hideWidget();
+    }
+  });
+}
+
+function resizeWidgetForTodo(expanded) {
+  todoExpanded = Boolean(expanded);
+  if (!widgetWindow || widgetWindow.isDestroyed()) return;
+
+  const bounds = widgetWindow.getBounds();
+  const workArea = screen.getDisplayMatching(bounds).workArea;
+  const targetHeight = todoExpanded ? WIDGET_EXPANDED_HEIGHT : WIDGET_COMPACT_HEIGHT;
+
+  let targetX = bounds.x;
+  let targetY = bounds.y;
+  if (miniMode && todoExpanded) {
+    miniMode = false;
+    targetX = Math.round(workArea.x + (workArea.width - WIDGET_WIDTH) / 2);
+  }
+  if (targetY + targetHeight > workArea.y + workArea.height) {
+    targetY = Math.max(workArea.y, workArea.y + workArea.height - targetHeight);
+  }
+
+  widgetWindow.setResizable(true);
+  widgetWindow.setBounds({
+    x: targetX,
+    y: targetY,
+    width: WIDGET_WIDTH,
+    height: targetHeight,
+  });
+  widgetWindow.setResizable(false);
+  broadcastState();
+  updateTrayMenu();
+}
+
+function setWidgetMiniMode(mini) {
+  miniMode = Boolean(mini);
+  if (miniMode) {
+    todoExpanded = false;
+  }
+  if (!widgetWindow || widgetWindow.isDestroyed()) return;
+
+  const workArea = screen.getDisplayMatching(widgetWindow.getBounds()).workArea;
+  const width = miniMode ? WIDGET_MINI_WIDTH : WIDGET_WIDTH;
+  const height = miniMode
+    ? WIDGET_MINI_HEIGHT
+    : todoExpanded
+      ? WIDGET_EXPANDED_HEIGHT
+      : WIDGET_COMPACT_HEIGHT;
+  const x = Math.round(workArea.x + (workArea.width - width) / 2);
+  const y = miniMode ? workArea.y + 6 : workArea.y + 12;
+
+  widgetWindow.setResizable(true);
+  widgetWindow.setBounds({ x, y, width, height });
+  widgetWindow.setResizable(false);
+  widgetWindow.setAlwaysOnTop(true, 'floating');
+  broadcastState();
+  updateTrayMenu();
+}
+
+function showWidget() {
+  if (!widgetWindow || widgetWindow.isDestroyed()) {
+    createWidgetWindow();
+    return;
+  }
+  widgetWindow.show();
+  widgetWindow.focus();
+  widgetWindow.setAlwaysOnTop(true, 'floating');
+}
+
+function hideWidget() {
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    widgetWindow.hide();
+    if (!shownHideNotice && Notification.isSupported()) {
+      shownHideNotice = true;
+      new Notification({
+        title: 'تايمر المكافآت',
+        body: 'التايمر لسه شغال في الخلفية جنب الساعة',
+        silent: true,
+      }).show();
+    }
+  }
+}
+
+function showWindowsNotification(kind, payload) {
+  if (!Notification.isSupported()) return;
+
+  let title = 'تستاهل مكافأة!';
+  let body = '';
+
+  if (kind === 'stand') {
+    title = 'قوم افرد ضهرك!';
+    body = 'قعدت كتير، اتمطّع دقيقتين — عينيك وضهرك هيشكروك';
+  } else if (kind === 'task-timeout') {
+    title = 'خلص وقت المهمة!';
+    const taskName = payload && payload.task ? payload.task.name : 'المهمة';
+    body = `خلص وقت "${taskName}" — خلّصتها ولا محتاج وقت زيادة؟`;
+  } else if (kind === 'prayer-adhan') {
+    const prayer = payload && payload.prayer ? payload.prayer : { nameAr: 'الصلاة', timeText: '' };
+    title = `حان الآن موعد صلاة ${prayer.nameAr}`;
+    body = `الساعة ${prayer.timeText} — سيّب اللي في إيدك وصلّي وارجع ببركة`;
+  } else if (kind === 'prayer-followup') {
+    const prayer = payload && payload.prayer ? payload.prayer : { nameAr: 'الصلاة' };
+    title = 'طمنّي — صليت ولا لسه؟';
+    body = `عدّى وقت على أذان ${prayer.nameAr} — لو لسه ما صليتهاش قوم صلّيها دلوقتي`;
+  } else if (kind === 'adhkar') {
+    const content = payload && payload.content ? payload.content : ADHKAR_CONTENT.morning;
+    title = content.title;
+    body = content.subtitle;
+  } else if (kind === 'eod') {
+    title = 'الحمد لله — يومك خلص!';
+    body =
+      payload && payload.title
+        ? `خلصت كل مهامك النهاردة! مكافأتك: ${payload.title}`
+        : 'خلصت كل مهامك النهاردة! اختار اللي يريّحك';
+  } else if (kind === 'reward-choice') {
+    title = 'تستاهل مكافأة!';
+    body =
+      payload && payload.taskName
+        ? `عاش! خلّصت "${payload.taskName}" — اختار مكافأتك بنفسك`
+        : 'عدّت ساعة شغل! اختار مكافأتك بنفسك من غير حاجة مفروضة عليك';
+  } else {
+    const reward = payload || { title: 'خد بريك شوية', sub: '' };
+    title = 'وقت المكافأة!';
+    body = `${reward.title}${reward.sub ? ' — ' + reward.sub : ''}`;
+  }
+
+  const notif = new Notification({ title, body, silent: true });
+  notif.on('click', () => {
+    if (popupWindow && !popupWindow.isDestroyed()) {
+      popupWindow.show();
+      popupWindow.focus();
+    } else {
+      showWidget();
+    }
+  });
+  notif.show();
+}
+
+function openPopup(kind, payload = null) {
+  popupOpen = true;
+  if (kind === 'stand') {
+    currentPopupData = { kind: 'stand' };
+  } else if (kind === 'eod') {
+    currentPopupData = { kind: 'eod', reward: payload || null };
+  } else if (kind === 'task-timeout') {
+    currentPopupData = { kind: 'task-timeout', task: payload.task };
+  } else if (kind === 'prayer-adhan') {
+    currentPopupData = {
+      kind: 'prayer-adhan',
+      prayer: payload.prayer,
+      dua: pickAfterPrayerDua(),
+    };
+  } else if (kind === 'prayer-followup') {
+    currentPopupData = {
+      kind: 'prayer-followup',
+      prayer: payload.prayer,
+      elapsedMins: payload.elapsedMins || 20,
+      dua: pickAfterPrayerDua(),
+    };
+  } else if (kind === 'adhkar') {
+    currentPopupData = {
+      kind: 'adhkar',
+      period: payload.period,
+      content: payload.content,
+    };
+  } else if (kind === 'reward-choice') {
+    currentPopupData = {
+      kind: 'reward-choice',
+      source: (payload && payload.source) || 'hourly',
+      taskName: (payload && payload.taskName) || '',
+    };
+  } else {
+    currentPopupData = { kind: 'reward', reward: payload };
+  }
+
+  broadcastState();
+  updateTrayMenu();
+  showWindowsNotification(kind, payload);
+
+  if (popupWindow && !popupWindow.isDestroyed()) {
+    popupWindow.webContents.send('popup:data', currentPopupData);
+    popupWindow.show();
+    popupWindow.focus();
+    return;
+  }
+
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const width = 430;
+  const height = 455;
+  const x = Math.round(workArea.x + (workArea.width - width) / 2);
+  const y = Math.round(workArea.y + (workArea.height - height) / 2);
+
+  popupWindow = new BrowserWindow({
+    width,
+    height,
+    x,
+    y,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  popupWindow.setAlwaysOnTop(true, 'screen-saver');
+  popupWindow.loadFile(path.join(__dirname, 'src', 'popup.html'));
+
+  popupWindow.webContents.once('did-finish-load', () => {
+    if (popupWindow && !popupWindow.isDestroyed() && currentPopupData) {
+      popupWindow.webContents.send('popup:data', currentPopupData);
+    }
+  });
+
+  popupWindow.on('closed', () => {
+    popupWindow = null;
+    popupOpen = false;
+    currentPopupData = null;
+    broadcastState();
+    updateTrayMenu();
+  });
+}
+
+function openSalawatWindow() {
+  if (salawatWindow && !salawatWindow.isDestroyed()) {
+    salawatWindow.showInactive();
+    return;
+  }
+
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const width = 308;
+  const height = 192;
+  const x = Math.round(workArea.x + workArea.width - width - 12);
+  const y = Math.round(workArea.y + workArea.height - height - 16);
+
+  salawatWindow = new BrowserWindow({
+    width,
+    height,
+    x,
+    y,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  salawatWindow.setAlwaysOnTop(true, 'floating');
+  salawatWindow.loadFile(path.join(__dirname, 'src', 'salawat.html'));
+
+  salawatWindow.once('ready-to-show', () => {
+    if (salawatWindow && !salawatWindow.isDestroyed()) {
+      salawatWindow.showInactive();
+    }
+  });
+
+  salawatWindow.on('closed', () => {
+    salawatWindow = null;
+  });
+}
+
+function openWelcomeWindow(mode = 'full') {
+  welcomeMode = mode;
+  const width = mode === 'prayers-only' ? 436 : 460;
+  const height = mode === 'prayers-only' ? 375 : 570;
+
+  if (welcomeWindow && !welcomeWindow.isDestroyed()) {
+    welcomeWindow.setResizable(true);
+    welcomeWindow.setSize(width, height);
+    welcomeWindow.setResizable(false);
+    welcomeWindow.center();
+    welcomeWindow.webContents.reload();
+    welcomeWindow.show();
+    welcomeWindow.focus();
+    return;
+  }
+
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const x = Math.round(workArea.x + (workArea.width - width) / 2);
+  const y = Math.round(workArea.y + (workArea.height - height) / 2);
+
+  welcomeWindow = new BrowserWindow({
+    width,
+    height,
+    x,
+    y,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  welcomeWindow.setAlwaysOnTop(true, 'floating');
+  welcomeWindow.loadFile(path.join(__dirname, 'src', 'welcome.html'));
+
+  welcomeWindow.on('closed', () => {
+    welcomeWindow = null;
+    // لو المستخدم قفل نافذة "صليت؟" من غير ما يعلّم على الصلاة الحالية، نأجل المتابعة 15 دقيقة
+    const payload = getPrayerPayload();
+    if (payload.enabled) {
+      const currentPrayer = getCurrentActivePrayer(payload.todayList, Date.now());
+      const today = getTodayEntry(false);
+      if (currentPrayer && !today.prayersDone[currentPrayer.key]) {
+        const fKey = `${currentPrayer.dateKey}:${currentPrayer.key}`;
+        prayerFollowUpSnooze.set(fKey, Date.now() + 15 * 60 * 1000);
+      }
+    }
+  });
+}
+
+function openDashboardWindow() {
+  if (dashboardWindow && !dashboardWindow.isDestroyed()) {
+    dashboardWindow.show();
+    dashboardWindow.focus();
+    return;
+  }
+
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const width = 620;
+  const height = 650;
+  const x = Math.round(workArea.x + (workArea.width - width) / 2);
+  const y = Math.round(workArea.y + (workArea.height - height) / 2);
+
+  dashboardWindow = new BrowserWindow({
+    width,
+    height,
+    x,
+    y,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  dashboardWindow.setAlwaysOnTop(true, 'floating');
+  dashboardWindow.loadFile(path.join(__dirname, 'src', 'dashboard.html'));
+
+  dashboardWindow.on('closed', () => {
+    dashboardWindow = null;
+  });
+}
+
+function openSettingsWindow() {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.show();
+    settingsWindow.focus();
+    return;
+  }
+
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const width = 500;
+  const height = 620;
+  const x = Math.round(workArea.x + (workArea.width - width) / 2);
+  const y = Math.round(workArea.y + (workArea.height - height) / 2);
+
+  settingsWindow = new BrowserWindow({
+    width,
+    height,
+    x,
+    y,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  settingsWindow.setAlwaysOnTop(true, 'floating');
+  settingsWindow.loadFile(path.join(__dirname, 'src', 'settings.html'));
+
+  settingsWindow.on('closed', () => {
+    settingsWindow = null;
+  });
+}
+
+// =============================================================================
+// فحص مواعيد الصلاة وتذكير الأذكار
+// =============================================================================
+function getCurrentActivePrayer(todayList, nowMs) {
+  let latest = null;
+  for (const p of todayList || []) {
+    if (p.timeMs <= nowMs) {
+      latest = p;
+    }
+  }
+  return latest;
+}
+
+function checkPrayers() {
+  const payload = getPrayerPayload();
+  broadcastPrayer();
+  broadcastState();
+
+  if (!payload.enabled) return;
+
+  const nowMs = Date.now();
+  const remindBeforeMs = (payload.remindBeforeMinutes || 0) * 60 * 1000;
+  const today = getTodayEntry(false);
+
+  // 1. تذكير قبل الأذان
+  if (remindBeforeMs > 0 && payload.nextPrayer) {
+    const np = payload.nextPrayer;
+    const preKey = `${np.dateKey}:${np.key}:pre`;
+    if (
+      np.remainingMs <= remindBeforeMs &&
+      np.remainingMs > 60 * 1000 &&
+      !firedPrayerAlerts.has(preKey)
+    ) {
+      firedPrayerAlerts.add(preKey);
+      if (Notification.isSupported()) {
+        new Notification({
+          title: `قرّب موعد صلاة ${np.nameAr}`,
+          body: `فاضل ${np.remainingText} على أذان ${np.nameAr} (${np.timeText}) — استعد وتوضأ`,
+          silent: false,
+        }).show();
+      }
+    }
+  }
+
+  // 2. تنبيه وقت الأذان الفعلي
+  for (const p of payload.todayList) {
+    const adhanKey = `${p.dateKey}:${p.key}:adhan`;
+    const diff = nowMs - p.timeMs;
+    if (diff >= 0 && diff < 2 * 60 * 1000 && !firedPrayerAlerts.has(adhanKey)) {
+      firedPrayerAlerts.add(adhanKey);
+      openPopup('prayer-adhan', { prayer: p });
+      return;
+    }
+  }
+
+  // 3. تذكير أذكار الصباح والمساء حسب مواعيد الفجر والعصر
+  if (payload.adhkarEnabled && payload.todayList.length === 5 && !popupOpen) {
+    const [fajr, dhuhr, asr, _maghrib, isha] = payload.todayList;
+    const morningKey = `${payload.dateKey}:adhkar:morning`;
+    const eveningKey = `${payload.dateKey}:adhkar:evening`;
+
+    if (
+      nowMs >= fajr.timeMs + 20 * 60 * 1000 &&
+      nowMs < dhuhr.timeMs - 15 * 60 * 1000 &&
+      !today.religiousDone['rel-morning-adhkar'] &&
+      !firedPrayerAlerts.has(morningKey)
+    ) {
+      firedPrayerAlerts.add(morningKey);
+      openPopup('adhkar', { period: 'morning', content: ADHKAR_CONTENT.morning });
+      return;
+    }
+
+    if (
+      nowMs >= asr.timeMs + 15 * 60 * 1000 &&
+      nowMs < isha.timeMs &&
+      !today.religiousDone['rel-evening-adhkar'] &&
+      !firedPrayerAlerts.has(eveningKey)
+    ) {
+      firedPrayerAlerts.add(eveningKey);
+      openPopup('adhkar', { period: 'evening', content: ADHKAR_CONTENT.evening });
+      return;
+    }
+  }
+
+  // 4. متابعة تلقائية: "صليت [الصلاة] ولا لسه؟" لو عدّى وقت على الأذان ولسه ما اتعلمتش
+  const followUpMins =
+    payload.followUpAfterMinutes !== undefined
+      ? payload.followUpAfterMinutes
+      : appSettings && appSettings.prayer
+        ? appSettings.prayer.followUpAfterMinutes ?? 20
+        : 20;
+
+  if (
+    followUpMins > 0 &&
+    !popupOpen &&
+    !(welcomeWindow && !welcomeWindow.isDestroyed())
+  ) {
+    const currentPrayer = getCurrentActivePrayer(payload.todayList, nowMs);
+    if (currentPrayer && !today.prayersDone[currentPrayer.key]) {
+      const fKey = `${currentPrayer.dateKey}:${currentPrayer.key}`;
+      const dueAt = Math.max(
+        currentPrayer.timeMs + followUpMins * 60 * 1000,
+        prayerFollowUpSnooze.get(fKey) || 0
+      );
+      if (nowMs >= dueAt && !dismissedFollowUps.has(fKey)) {
+        dismissedFollowUps.add(fKey);
+        openPopup('prayer-followup', {
+          prayer: currentPrayer,
+          elapsedMins: Math.max(1, Math.round((nowMs - currentPrayer.timeMs) / 60000)),
+        });
+      }
+    }
+  }
+}
+
+// =============================================================================
+// أيقونة الـ System Tray والقائمة
+// =============================================================================
+function updateTrayMenu() {
+  if (!tray || tray.isDestroyed()) return;
+
+  const isVisible = widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible();
+
+  const menu = Menu.buildFromTemplate([
+    {
+      label: isVisible ? 'إخفاء التايمر' : 'إظهار التايمر',
+      click: () => (isVisible ? hideWidget() : showWidget()),
+    },
+    {
+      label: miniMode ? 'تكبير التايمر' : 'وضع التايمر المصغّر',
+      click: () => {
+        showWidget();
+        setWidgetMiniMode(!miniMode);
+      },
+    },
+    {
+      label: 'قائمة المهام والجزء الديني',
+      click: () => {
+        showWidget();
+        resizeWidgetForTodo(true);
+      },
+    },
+    {
+      label: 'سجل الأيام (Checkbox) والداشبورد',
+      click: () => openDashboardWindow(),
+    },
+    {
+      label: 'تشيك سريع: صليت؟',
+      click: () => openWelcomeWindow('prayers-only'),
+    },
+    {
+      label: 'تخطيط مهام النهاردة',
+      click: () => openWelcomeWindow('full'),
+    },
+    { type: 'separator' },
+    {
+      label: manualPaused ? 'استكمال التايمر' : 'إيقاف مؤقت',
+      click: () => toggleManualPause(),
+    },
+    {
+      label: 'تصفير الوقت',
+      click: () => resetTimerState(),
+    },
+    { type: 'separator' },
+    {
+      label: 'الإعدادات ومواعيد الصلاة',
+      click: () => openSettingsWindow(),
+    },
+    {
+      label: 'تعديل ملف rewards.txt في Notepad',
+      click: () => shell.openPath(configPath),
+    },
+    { type: 'separator' },
+    {
+      label: 'تجربة: قوم افرد ضهرك',
+      click: () => openPopup('stand'),
+    },
+    {
+      label: 'تجربة: عداد الصلاة على النبي ﷺ',
+      click: () => openSalawatWindow(),
+    },
+    {
+      label: 'تجربة: اختار مكافأتك',
+      click: () => openPopup('reward-choice', { source: 'hourly' }),
+    },
+    {
+      label: 'تجربة: تنبيه الأذان',
+      click: () => {
+        const p = getPrayerPayload().nextPrayer;
+        openPopup('prayer-adhan', { prayer: p });
+      },
+    },
+    {
+      label: 'تجربة: تذكير صليت ولا لسه؟',
+      click: () => {
+        const info = getPrayerPayload();
+        const p = getCurrentActivePrayer(info.todayList, Date.now()) || info.nextPrayer;
+        openPopup('prayer-followup', { prayer: p, elapsedMins: 20 });
+      },
+    },
+    {
+      label: 'تجربة: تذكير أذكار الصباح',
+      click: () => openPopup('adhkar', { period: 'morning', content: ADHKAR_CONTENT.morning }),
+    },
+    {
+      label: 'تجربة: تذكير أذكار المساء',
+      click: () => openPopup('adhkar', { period: 'evening', content: ADHKAR_CONTENT.evening }),
+    },
+    {
+      label: 'تجربة: انتهاء وقت المهمة',
+      click: () => {
+        const undone = getTodayTasks().find((t) => !t.done);
+        const demoTask = undone
+          ? { ...undone }
+          : { id: '__demo__', name: 'مهمة تجريبية', mins: 30, reward: pickReward() };
+        openPopup('task-timeout', { task: demoTask });
+      },
+    },
+    {
+      label: 'تجربة: مكافأة نهاية اليوم',
+      click: () => openPopup('eod'),
+    },
+    { type: 'separator' },
+    {
+      label: 'خروج',
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    },
+  ]);
+
+  tray.setContextMenu(menu);
+}
+
+function createTray() {
+  const icon = createTrayIcon(nativeImage);
+  tray = new Tray(icon);
+  tray.setToolTip('0:00:00 — تايمر المكافآت');
+
+  tray.on('click', () => {
+    if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
+      hideWidget();
+    } else {
+      showWidget();
+    }
+    updateTrayMenu();
+  });
+
+  updateTrayMenu();
+}
+
+// =============================================================================
+// منطق التحكم في التايمر والمهام
+// =============================================================================
+function toggleManualPause() {
+  manualPaused = !manualPaused;
+  broadcastState();
+  updateTrayMenu();
+}
+
+function resetTimerState() {
+  elapsedSeconds = 0;
+  lastStandAt = 0;
+  lastRewardAt = 0;
+  const { salawatIntervalSec } = getIntervals();
+  nextSalawatAt = isTestMode ? 6 : Math.round(salawatIntervalSec / 2);
+  if (popupWindow && !popupWindow.isDestroyed()) {
+    popupWindow.close();
+  }
+  broadcastState();
+}
+
+function startTimerLoop() {
+  if (tickInterval) clearInterval(tickInterval);
+
+  tickInterval = setInterval(() => {
+    const today = getTodayEntry(true);
+
+    if (manualPaused || popupOpen) {
+      return;
+    }
+
+    elapsedSeconds += 1;
+    today.workSeconds += 1;
+
+    const { standIntervalSec, rewardIntervalSec, salawatIntervalSec } = getIntervals();
+
+    if (appSettings && appSettings.salawat && appSettings.salawat.enabled) {
+      if (elapsedSeconds >= nextSalawatAt) {
+        nextSalawatAt = elapsedSeconds + salawatIntervalSec;
+        openSalawatWindow();
+      }
+    }
+
+    if (activeTaskId) {
+      const activeTask = today.tasks.find((t) => t.id === activeTaskId && !t.done);
+      if (!activeTask) {
+        activeTaskId = null;
+      } else {
+        const step = isTestMode ? Math.max(1, Math.ceil((activeTask.mins * 60) / 10)) : 1;
+        activeTask.remainingSec = Math.max(0, activeTask.remainingSec - step);
+        broadcastTasks();
+
+        if (activeTask.remainingSec <= 0) {
+          activeTaskId = null;
+          saveJournal(journalPath, journal);
+          broadcastTasks();
+          broadcastState();
+          broadcastJournalUpdate();
+          openPopup('task-timeout', { task: { ...activeTask } });
+          return;
+        }
+      }
+    }
+
+    journalSaveCounter += 1;
+    if (journalSaveCounter >= 30) {
+      journalSaveCounter = 0;
+      saveJournal(journalPath, journal);
+    }
+
+    broadcastState();
+
+    if (elapsedSeconds - lastRewardAt >= rewardIntervalSec) {
+      lastRewardAt = elapsedSeconds;
+      lastStandAt = elapsedSeconds;
+      openPopup('reward-choice', { source: 'hourly' });
+      return;
+    }
+
+    if (elapsedSeconds - lastStandAt >= standIntervalSec) {
+      lastStandAt = elapsedSeconds;
+      openPopup('stand');
+    }
+  }, 1000);
+}
+
+// =============================================================================
+// استقبال الرسائل من الواجهة (IPC Handlers)
+// =============================================================================
+ipcMain.handle('timer:get-state', () => buildStateSnapshot());
+ipcMain.on('timer:toggle-pause', () => toggleManualPause());
+ipcMain.on('timer:reset', () => resetTimerState());
+ipcMain.on('widget:hide', () => {
+  hideWidget();
+  updateTrayMenu();
+});
+ipcMain.on('widget:set-mini-mode', (_event, mini) => {
+  setWidgetMiniMode(mini);
+});
+ipcMain.on('widget:set-todo-expanded', (_event, expanded) => {
+  resizeWidgetForTodo(expanded);
+});
+
+ipcMain.on('settings:open', () => openSettingsWindow());
+ipcMain.on('settings:close', () => {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.close();
+  }
+});
+
+ipcMain.on('config:open', () => shell.openPath(configPath));
+ipcMain.handle('config:get', () => loadConfig(configPath));
+ipcMain.handle('config:save', (_event, newConfig) => {
+  saveConfig(configPath, newConfig);
+  broadcastState();
+  broadcastConfig();
+  return { ok: true, config: loadConfig(configPath) };
+});
+
+// --- إعدادات الصلاة والأذكار والصلاة على النبي ---
+ipcMain.handle('app-settings:get', () => appSettings);
+ipcMain.handle('app-settings:save', (_event, nextSettings) => {
+  appSettings = saveAppSettings(appSettingsPath, nextSettings);
+  firedPrayerAlerts.clear();
+  prayerFollowUpSnooze.clear();
+  dismissedFollowUps.clear();
+  checkPrayers();
+  return { ok: true, settings: appSettings };
+});
+
+ipcMain.handle('prayer:get-info', () => getPrayerPayload());
+ipcMain.handle('prayer:preview', (_event, prayerSettings) =>
+  getPrayerSchedule(new Date(), prayerSettings)
+);
+ipcMain.on('prayer:snooze-followup', (_event, payload) => {
+  const key = (payload && payload.dateKey) || currentDateKey;
+  const prayerKey = payload && payload.prayerKey;
+  const mins = Math.max(1, Number(payload && payload.mins) || 15);
+  if (prayerKey) {
+    const fKey = `${key}:${prayerKey}`;
+    dismissedFollowUps.delete(fKey);
+    prayerFollowUpSnooze.set(fKey, Date.now() + mins * 60 * 1000);
+  }
+  if (popupWindow && !popupWindow.isDestroyed()) {
+    popupWindow.close();
+  }
+});
+
+// --- عداد الصلاة على النبي ﷺ ---
+ipcMain.on('salawat:complete', (_event, count) => {
+  const num = Math.max(1, Math.min(100, Number(count) || 10));
+  const today = getTodayEntry(false);
+  today.salawatCount += num;
+  saveJournal(journalPath, journal);
+  broadcastJournalUpdate();
+});
+ipcMain.on('salawat:close', () => {
+  if (salawatWindow && !salawatWindow.isDestroyed()) {
+    salawatWindow.close();
+  }
+});
+
+// --- رسالة بداية اليوم وتشيك الصلاة ---
+ipcMain.handle('welcome:get-data', () => {
+  const today = getTodayEntry(false);
+  const weekStartKey = getWeekStartKey(new Date());
+  return {
+    mode: welcomeMode,
+    dateKey: currentDateKey,
+    tasks: today.tasks,
+    prayersDone: today.prayersDone,
+    weeklyGoal: ensureWeeklyGoal(journal, weekStartKey),
+    prayer: getPrayerPayload(),
+    duaSample: pickAfterPrayerDua(),
+  };
+});
+ipcMain.on('welcome:close', () => {
+  if (welcomeWindow && !welcomeWindow.isDestroyed()) {
+    welcomeWindow.close();
+  }
+});
+
+// --- الداشبورد الأسبوعي، سجل الأيام (Checkbox)، والجزء الديني ---
+ipcMain.on('dashboard:open', () => openDashboardWindow());
+ipcMain.on('dashboard:close', () => {
+  if (dashboardWindow && !dashboardWindow.isDestroyed()) {
+    dashboardWindow.close();
+  }
+});
+
+ipcMain.handle('journal:get-weekly', (_event, weekOffset = 0) =>
+  getWeeklySummary(journal, weekOffset, new Date())
+);
+
+ipcMain.handle('journal:get-day', (_event, dateKey) => {
+  const key = dateKey || currentDateKey;
+  return getDaySnapshot(journal, key, new Date());
+});
+
+ipcMain.handle('journal:toggle-prayer', (_event, payload) => {
+  const key = (payload && payload.dateKey) || currentDateKey;
+  const prayerKey = payload && payload.prayerKey;
+  const done = Boolean(payload && payload.done);
+  const day = ensureDay(journal, key);
+
+  if (prayerKey && Object.prototype.hasOwnProperty.call(day.prayersDone, prayerKey)) {
+    day.prayersDone[prayerKey] = done;
+    saveJournal(journalPath, journal);
+    broadcastJournalUpdate();
+  }
+
+  return {
+    ok: true,
+    snapshot: getDaySnapshot(journal, key, new Date()),
+    dua: done ? pickAfterPrayerDua() : '',
+  };
+});
+
+ipcMain.handle('journal:toggle-religious', (_event, payload) => {
+  const key = (payload && payload.dateKey) || currentDateKey;
+  const templateId = payload && payload.templateId;
+  const done = Boolean(payload && payload.done);
+  const day = ensureDay(journal, key);
+
+  if (templateId) {
+    day.religiousDone[templateId] = done;
+    saveJournal(journalPath, journal);
+    broadcastJournalUpdate();
+  }
+
+  return getDaySnapshot(journal, key, new Date());
+});
+
+ipcMain.handle('journal:toggle-task', (_event, payload) => {
+  const key = (payload && payload.dateKey) || currentDateKey;
+  const taskId = payload && payload.taskId;
+  const done = Boolean(payload && payload.done);
+  const day = ensureDay(journal, key);
+  const target = day.tasks.find((t) => t.id === taskId);
+
+  if (target) {
+    target.done = done;
+    if (done) {
+      target.remainingSec = 0;
+      if (key === currentDateKey && activeTaskId === taskId) {
+        activeTaskId = null;
+      }
+    } else if (!target.remainingSec || target.remainingSec <= 0) {
+      target.remainingSec = target.mins * 60;
+    }
+    saveJournal(journalPath, journal);
+    if (key === currentDateKey) {
+      broadcastTasks();
+      broadcastState();
+    }
+    broadcastJournalUpdate();
+  }
+
+  return getDaySnapshot(journal, key, new Date());
+});
+
+ipcMain.handle('journal:add-religious-template', (_event, rawName) => {
+  const name = String(rawName || '').trim();
+  if (!name) return journal.religiousTemplates;
+
+  if (!Array.isArray(journal.religiousTemplates)) {
+    journal.religiousTemplates = [];
+  }
+  journal.religiousTemplates.push({
+    id: `rel-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    name,
+  });
+  saveJournal(journalPath, journal);
+  broadcastJournalUpdate();
+  return journal.religiousTemplates;
+});
+
+ipcMain.handle('journal:delete-religious-template', (_event, id) => {
+  if (Array.isArray(journal.religiousTemplates)) {
+    journal.religiousTemplates = journal.religiousTemplates.filter((item) => item.id !== id);
+    saveJournal(journalPath, journal);
+    broadcastJournalUpdate();
+  }
+  return journal.religiousTemplates || [];
+});
+
+ipcMain.handle('journal:rename-religious-template', (_event, payload) => {
+  const id = payload && payload.id;
+  const name = String((payload && payload.name) || '').trim();
+  if (id && name && Array.isArray(journal.religiousTemplates)) {
+    const target = journal.religiousTemplates.find((item) => item.id === id);
+    if (target) {
+      target.name = name;
+      saveJournal(journalPath, journal);
+      broadcastJournalUpdate();
+    }
+  }
+  return journal.religiousTemplates || [];
+});
+
+ipcMain.handle('adhkar:mark-done', (_event, period) => {
+  const p = period === 'evening' ? 'evening' : 'morning';
+  const content = ADHKAR_CONTENT[p];
+  const today = getTodayEntry(false);
+  today.religiousDone[content.id] = true;
+  saveJournal(journalPath, journal);
+  broadcastJournalUpdate();
+  return { ok: true, dua: content.dua };
+});
+
+ipcMain.handle('journal:get-weekly-goal', () => {
+  const weekStartKey = getWeekStartKey(new Date());
+  return ensureWeeklyGoal(journal, weekStartKey);
+});
+
+ipcMain.handle('journal:save-weekly-goal', (_event, payload) => {
+  const weekStartKey =
+    (payload && payload.weekStartKey) || getWeekStartKey(new Date());
+  if (!journal.weeklyGoals || typeof journal.weeklyGoals !== 'object') {
+    journal.weeklyGoals = {};
+  }
+  const cleanGoal = {
+    text: String((payload && payload.text) || '').trim(),
+    done: Boolean(payload && payload.done),
+  };
+  journal.weeklyGoals[weekStartKey] = cleanGoal;
+  saveJournal(journalPath, journal);
+  broadcastWeeklyGoal();
+  return cleanGoal;
+});
+
+// --- إدارة مهام الشغل ومؤقت كل مهمة ---
+ipcMain.handle('tasks:get', () => getTodayTasks());
+
+ipcMain.handle('tasks:add', (_event, payload) => {
+  const name = String((payload && payload.name) || '').trim();
+  const today = getTodayEntry(false);
+  if (!name) return today.tasks;
+
+  const mins = Math.max(1, parseInt(payload && payload.mins, 10) || 30);
+  const reward = sanitizeTaskReward(payload && payload.reward);
+
+  const newTask = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name,
+    mins,
+    remainingSec: mins * 60,
+    done: false,
+    reward,
+  };
+
+  today.tasks.push(newTask);
+  saveJournal(journalPath, journal);
+  broadcastTasks();
+  broadcastJournalUpdate();
+  return today.tasks;
+});
+
+ipcMain.handle('tasks:start-timer', (_event, id) => {
+  const today = getTodayEntry(false);
+  const target = today.tasks.find((t) => t.id === id && !t.done);
+  if (!target) return today.tasks;
+
+  if (!target.remainingSec || target.remainingSec <= 0) {
+    target.remainingSec = target.mins * 60;
+  }
+
+  activeTaskId = target.id;
+  if (manualPaused) {
+    manualPaused = false;
+  }
+
+  saveJournal(journalPath, journal);
+  broadcastTasks();
+  broadcastState();
+  updateTrayMenu();
+  return today.tasks;
+});
+
+ipcMain.handle('tasks:stop-timer', () => {
+  const today = getTodayEntry(false);
+  activeTaskId = null;
+  saveJournal(journalPath, journal);
+  broadcastTasks();
+  broadcastState();
+  return today.tasks;
+});
+
+ipcMain.handle('tasks:extend', (_event, payload) => {
+  const today = getTodayEntry(false);
+  const id = payload && payload.id;
+  const extraMins = Math.max(1, parseInt(payload && payload.extraMins, 10) || 10);
+  const target = today.tasks.find((t) => t.id === id && !t.done);
+  if (!target) return today.tasks;
+
+  const base = target.remainingSec > 0 ? target.remainingSec : 0;
+  target.remainingSec = base + extraMins * 60;
+  activeTaskId = target.id;
+
+  saveJournal(journalPath, journal);
+  if (popupWindow && !popupWindow.isDestroyed()) {
+    popupWindow.close();
+  }
+  broadcastTasks();
+  broadcastState();
+  return today.tasks;
+});
+
+ipcMain.handle('tasks:finish', (_event, id) => {
+  const today = getTodayEntry(false);
+  const target = today.tasks.find((t) => t.id === id);
+  if (!target || target.done) return today.tasks;
+
+  target.done = true;
+  target.remainingSec = 0;
+  if (activeTaskId === id) {
+    activeTaskId = null;
+  }
+
+  saveJournal(journalPath, journal);
+  broadcastTasks();
+  broadcastState();
+  broadcastJournalUpdate();
+
+  const taskReward = target.reward || null;
+  const allDone = today.tasks.length > 0 && today.tasks.every((t) => t.done);
+
+  if (allDone) {
+    openPopup('eod', taskReward);
+  } else if (taskReward) {
+    openPopup('reward', taskReward);
+  } else {
+    openPopup('reward-choice', { source: 'task', taskName: target.name });
+  }
+
+  return today.tasks;
+});
+
+ipcMain.handle('tasks:delete', (_event, id) => {
+  const today = getTodayEntry(false);
+  if (activeTaskId === id) {
+    activeTaskId = null;
+  }
+  today.tasks = today.tasks.filter((t) => t.id !== id);
+  saveJournal(journalPath, journal);
+  broadcastTasks();
+  broadcastState();
+  broadcastJournalUpdate();
+  return today.tasks;
+});
+
+ipcMain.handle('tasks:rename', (_event, payload) => {
+  const key = (payload && payload.dateKey) || currentDateKey;
+  const taskId = payload && payload.taskId;
+  const name = String((payload && payload.name) || '').trim();
+  const day = ensureDay(journal, key);
+
+  if (taskId && name) {
+    const target = day.tasks.find((t) => t.id === taskId);
+    if (target) {
+      target.name = name;
+      saveJournal(journalPath, journal);
+      if (key === currentDateKey) {
+        broadcastTasks();
+        broadcastState();
+      }
+      broadcastJournalUpdate();
+    }
+  }
+  return day.tasks;
+});
+
+ipcMain.handle('tasks:clear', () => {
+  const today = getTodayEntry(false);
+  activeTaskId = null;
+  today.tasks = [];
+  saveJournal(journalPath, journal);
+  broadcastTasks();
+  broadcastState();
+  broadcastJournalUpdate();
+  return today.tasks;
+});
+
+// --- نافذة التنبيه ---
+ipcMain.handle('popup:get-data', () => currentPopupData);
+ipcMain.handle('popup:get-rewards-list', () => loadConfig(configPath).rewards);
+ipcMain.handle('popup:another-reward', () => {
+  const nextReward = pickReward(true);
+  currentPopupData = { kind: 'reward', reward: nextReward };
+  return nextReward;
+});
+ipcMain.on('popup:close', () => {
+  if (popupWindow && !popupWindow.isDestroyed()) {
+    popupWindow.close();
+  }
+});
+
+// =============================================================================
+// دورة حياة التطبيق
+// =============================================================================
+app.whenReady().then(() => {
+  configPath = getConfigPath(app);
+  appSettingsPath = getAppSettingsPath(app);
+  journalPath = getJournalPath(app);
+
+  appSettings = loadAppSettings(appSettingsPath);
+  journal = loadJournal(journalPath, getTasksPath(app));
+  currentDateKey = getLocalDateKey();
+
+  const { salawatIntervalSec } = getIntervals();
+  nextSalawatAt = isTestMode ? 6 : Math.round(salawatIntervalSec / 2);
+
+  createWidgetWindow();
+  createTray();
+  startTimerLoop();
+  checkPrayers();
+  prayerCheckInterval = setInterval(checkPrayers, 15000);
+  broadcastState();
+
+  // عند كل فتح للبرنامج: إما تخطيط اليوم + تشيك الصلاة، أو تشيك سريع "صليت؟" لو في صلوات فات وقتها
+  if (!isTestMode) {
+    const today = getTodayEntry(false);
+    if (!today.welcomeShown) {
+      today.welcomeShown = true;
+      saveJournal(journalPath, journal);
+      setTimeout(() => openWelcomeWindow('full'), 700);
+    } else if (getPassedUncheckedPrayers().length > 0) {
+      setTimeout(() => openWelcomeWindow('prayers-only'), 700);
+    }
+  }
+});
+
+app.on('before-quit', () => {
+  isQuitting = true;
+  if (tickInterval) clearInterval(tickInterval);
+  if (prayerCheckInterval) clearInterval(prayerCheckInterval);
+  if (journal && journalPath) {
+    saveJournal(journalPath, journal);
+  }
+});
+
+app.on('window-all-closed', (event) => {
+  if (!isQuitting) {
+    event.preventDefault();
+  }
+});

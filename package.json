@@ -1,0 +1,50 @@
+{
+  "name": "reward-timer",
+  "version": "3.2.0",
+  "description": "تايمر المكافآت — تطبيق ديسكتوب للتركيز والمكافآت",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test-mode": "electron . --test",
+    "build:exe": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.rewardtimer.desktop",
+    "productName": "RewardTimer",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "rewards.txt",
+      "node_modules/adhan/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "rewards.txt",
+        "to": "rewards.txt"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "RewardTimer-Portable.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "adhan": "^4.4.6"
+  }
+}

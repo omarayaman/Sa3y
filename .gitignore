@@ -1,0 +1,14 @@
+# Dependencies & Build outputs
+node_modules/
+dist/
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Legacy pre-Electron prototype files
+reward-timer-html-7667386d.html
+reward-timer-guide-7005ca9e.txt
+run-bat

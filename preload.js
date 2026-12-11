@@ -1,0 +1,95 @@
+/**
+ * preload.js
+ * -----------------------------------------------------------------------------
+ * حلقة الوصل الآمنة بين الواجهات (Renderer) والعملية الرئيسية (Main Process).
+ */
+
+const { contextBridge, ipcRenderer } = require('electron');
+
+function subscribe(channel, callback) {
+  const listener = (_event, payload) => callback(payload);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+}
+
+contextBridge.exposeInMainWorld('timerAPI', {
+  // --- دوال التايمر والودجت ---
+  getState: () => ipcRenderer.invoke('timer:get-state'),
+  onTimerUpdate: (cb) => subscribe('timer:update', cb),
+  togglePause: () => ipcRenderer.send('timer:toggle-pause'),
+  resetTimer: () => ipcRenderer.send('timer:reset'),
+  hideWidget: () => ipcRenderer.send('widget:hide'),
+  setMiniMode: (mini) => ipcRenderer.send('widget:set-mini-mode', mini),
+  setTodoExpanded: (expanded) => ipcRenderer.send('widget:set-todo-expanded', expanded),
+  openSettings: () => ipcRenderer.send('settings:open'),
+  openRewardsFile: () => ipcRenderer.send('config:open'),
+
+  // --- دوال قائمة مهام الشغل ومؤقت المهمة ---
+  getTasks: () => ipcRenderer.invoke('tasks:get'),
+  addTask: (name, mins, reward = null) =>
+    ipcRenderer.invoke('tasks:add', { name, mins, reward }),
+  startTaskTimer: (id) => ipcRenderer.invoke('tasks:start-timer', id),
+  stopTaskTimer: () => ipcRenderer.invoke('tasks:stop-timer'),
+  extendTask: (id, extraMins = 10) =>
+    ipcRenderer.invoke('tasks:extend', { id, extraMins }),
+  finishTask: (id) => ipcRenderer.invoke('tasks:finish', id),
+  deleteTask: (id) => ipcRenderer.invoke('tasks:delete', id),
+  clearTasks: () => ipcRenderer.invoke('tasks:clear'),
+  onTasksUpdate: (cb) => subscribe('tasks:update', cb),
+
+  // --- دوال نافذة التنبيه والمكافآت والأذكار ---
+  getPopupData: () => ipcRenderer.invoke('popup:get-data'),
+  onPopupData: (cb) => subscribe('popup:data', cb),
+  getAnotherReward: () => ipcRenderer.invoke('popup:another-reward'),
+  getRewardsList: () => ipcRenderer.invoke('popup:get-rewards-list'),
+  markAdhkarDone: (period) => ipcRenderer.invoke('adhkar:mark-done', period),
+  closePopup: () => ipcRenderer.send('popup:close'),
+
+  // --- دوال إعدادات المكافآت + مواعيد الصلاة والأذكار ---
+  getConfig: () => ipcRenderer.invoke('config:get'),
+  saveConfig: (config) => ipcRenderer.invoke('config:save', config),
+  onConfigUpdate: (cb) => subscribe('config:update', cb),
+  closeSettings: () => ipcRenderer.send('settings:close'),
+
+  getAppSettings: () => ipcRenderer.invoke('app-settings:get'),
+  saveAppSettings: (settings) => ipcRenderer.invoke('app-settings:save', settings),
+  getPrayerInfo: () => ipcRenderer.invoke('prayer:get-info'),
+  previewPrayerSchedule: (prayerSettings) =>
+    ipcRenderer.invoke('prayer:preview', prayerSettings),
+  snoozePrayerFollowUp: (dateKey, prayerKey, mins = 15) =>
+    ipcRenderer.send('prayer:snooze-followup', { dateKey, prayerKey, mins }),
+  onPrayerUpdate: (cb) => subscribe('prayer:update', cb),
+
+  // --- دوال عداد الصلاة على النبي ﷺ الجانبي ---
+  completeSalawat: (count) => ipcRenderer.send('salawat:complete', count),
+  closeSalawat: () => ipcRenderer.send('salawat:close'),
+
+  // --- دوال رسالة بداية اليوم وتشيك الصلاة ("صليت؟") ---
+  getWelcomeData: () => ipcRenderer.invoke('welcome:get-data'),
+  closeWelcome: () => ipcRenderer.send('welcome:close'),
+
+  // --- دوال الداشبورد الأسبوعي، سجل الأيام (Checkbox)، والجزء الديني ---
+  openDashboard: () => ipcRenderer.send('dashboard:open'),
+  closeDashboard: () => ipcRenderer.send('dashboard:close'),
+  getWeeklySummary: (weekOffset = 0) =>
+    ipcRenderer.invoke('journal:get-weekly', weekOffset),
+  getDaySnapshot: (dateKey) => ipcRenderer.invoke('journal:get-day', dateKey),
+  togglePrayer: (dateKey, prayerKey, done) =>
+    ipcRenderer.invoke('journal:toggle-prayer', { dateKey, prayerKey, done }),
+  toggleReligiousTask: (dateKey, templateId, done) =>
+    ipcRenderer.invoke('journal:toggle-religious', { dateKey, templateId, done }),
+  toggleDayTask: (dateKey, taskId, done) =>
+    ipcRenderer.invoke('journal:toggle-task', { dateKey, taskId, done }),
+  renameTask: (dateKey, taskId, name) =>
+    ipcRenderer.invoke('tasks:rename', { dateKey, taskId, name }),
+  addReligiousTemplate: (name) =>
+    ipcRenderer.invoke('journal:add-religious-template', name),
+  renameReligiousTemplate: (id, name) =>
+    ipcRenderer.invoke('journal:rename-religious-template', { id, name }),
+  deleteReligiousTemplate: (id) =>
+    ipcRenderer.invoke('journal:delete-religious-template', id),
+  getWeeklyGoal: () => ipcRenderer.invoke('journal:get-weekly-goal'),
+  saveWeeklyGoal: (goal) => ipcRenderer.invoke('journal:save-weekly-goal', goal),
+  onWeeklyGoalUpdate: (cb) => subscribe('weekly-goal:update', cb),
+  onJournalUpdate: (cb) => subscribe('journal:update', cb),
+});
