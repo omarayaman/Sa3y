@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>تايمر المكافآت</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="widget-page">
+  <div class="widget-container">
+    <!-- الشريط العلوي العائم -->
+    <div class="widget-shell" id="widgetShell">
+      <div class="widget-top-row">
+        <canvas id="miniBuddy" width="38" height="52"></canvas>
+
+        <div class="widget-text">
+          <div class="clock-row">
+            <span id="clock">0:00:00</span>
+            <span class="badges">
+              <span class="badge badge-pause" id="pauseBadge">متوقف</span>
+              <span class="badge badge-test" id="testBadge">تجربة</span>
+            </span>
+          </div>
+          <div id="nextline">الوقفة: 30 د • المكافأة: 60 د</div>
+        </div>
+
+        <div class="widget-btns">
+          <button class="wbtn" id="todoToggleBtn" title="المهام والجزء الديني">
+            <span>📋</span>
+            <span class="btn-count" id="todoCountBadge"></span>
+          </button>
+          <button class="wbtn" id="dashboardBtn" title="سجل الأيام (Checkbox) والداشبورد">📊</button>
+          <button class="wbtn" id="settingsBtn" title="الإعدادات ومواعيد الصلاة">⚙</button>
+          <button class="wbtn" id="pauseBtn" title="إيقاف مؤقت / استكمال">⏸</button>
+          <button class="wbtn" id="resetBtn" title="تصفير الوقت">↺</button>
+          <button class="wbtn" id="hideBtn" title="تصغير لشريط تايمر صغير فوق">―</button>
+        </div>
+      </div>
+
+      <div class="prayer-strip" id="prayerStrip">🕌 جاري حساب الصلاة الجاية...</div>
+    </div>
+
+    <!-- الشريط المصغّر الظريف في نص الشاشة من فوق -->
+    <div class="mini-pill" id="miniPill" title="اضغط مرتين لتكبير الودجت">
+      <span class="mini-dot" id="miniDot"></span>
+      <span class="mini-clock" id="miniClock">0:00:00</span>
+      <div class="mini-pill-btns">
+        <button class="mini-pill-btn" id="miniPauseBtn" title="إيقاف مؤقت / استكمال">⏸</button>
+        <button class="mini-pill-btn" id="miniExpandBtn" title="رجّع الودجت كامل">▾</button>
+      </div>
+    </div>
+
+    <!-- درج المهام + الجزء الديني -->
+    <div class="todo-panel" id="todoPanel">
+      <div class="todo-header">
+        <span class="todo-title">يومك النهاردة</span>
+        <button class="mini-btn" id="newDayBtn" title="مسح مهام الشغل والبدء من جديد">يوم جديد</button>
+      </div>
+
+      <button class="weekly-goal-banner" id="weeklyGoalBanner" type="button" title="اضغط لفتح الداشبورد وتعديل هدف الأسبوع">
+        <span>🎯</span>
+        <span class="weekly-goal-text" id="weeklyGoalBannerText">هدف الأسبوع: اضغط لتحديد هدفك...</span>
+      </button>
+
+      <!-- تبويبات الدرج: الشغل / الجزء الديني -->
+      <div class="drawer-tabs">
+        <button class="drawer-tab-btn active" id="drawerTabWorkBtn" type="button">💼 الشغل</button>
+        <button class="drawer-tab-btn" id="drawerTabRelBtn" type="button">🕌 الجزء الديني</button>
+      </div>
+
+      <!-- تبويب الشغل -->
+      <div class="drawer-pane" id="drawerWorkPane">
+        <div class="motive-line" id="motiveLine"></div>
+
+        <div class="add-task-row">
+          <input class="px-input" id="taskName" placeholder="اكتب المهمة..." maxlength="60">
+          <input class="px-input" id="taskMins" type="number" min="1" step="5" value="30" title="وقت المهمة بالدقائق">
+          <span class="mins-unit">د</span>
+          <button class="px-btn" id="addTaskBtn">ضيف</button>
+        </div>
+
+        <div class="add-reward-row">
+          <label class="reward-select-label" for="taskRewardSelect">المكافأة:</label>
+          <select class="px-input reward-select" id="taskRewardSelect"></select>
+        </div>
+
+        <input
+          class="px-input custom-reward-input"
+          id="taskCustomReward"
+          placeholder="اكتب مكافأة مخصوصة للمهمة دي..."
+          maxlength="50"
+        >
+
+        <ul class="task-list" id="taskList"></ul>
+
+        <div class="task-progress">
+          <span id="taskProgressText">ضيف أول مهمة للنهاردة</span>
+          <span id="taskTimeLeft"></span>
+        </div>
+      </div>
+
+      <!-- تبويب الجزء الديني (الصلوات + مهامك الدينية المتكررة يومياً) -->
+      <div class="drawer-pane" id="drawerRelPane" style="display:none;">
+        <div class="rel-section-title">🕌 صلوات النهاردة</div>
+        <div class="prayer-chips-grid" id="drawerPrayerChips"></div>
+
+        <div class="dua-toast" id="drawerDuaToast" style="display:none;"></div>
+
+        <div class="rel-section-title" style="margin-top:6px;">📿 مهامك الدينية اليومية (بتظهر كل يوم)</div>
+        <div class="add-task-row" style="margin-bottom:5px;">
+          <input class="px-input" id="relTaskInput" placeholder="ضيف مهمة دينية يومية (مثلاً: سورة الملك)..." maxlength="50" style="flex:1; min-width:0;">
+          <button class="px-btn" id="addRelTaskBtn" type="button">+ ضيف</button>
+        </div>
+
+        <ul class="task-list" id="drawerRelList"></ul>
+
+        <div class="task-progress">
+          <span id="relProgressText">الصلوات: 0/5 • المهام الدينية: 0/0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./pixel-art.js"></script>
+  <script src="./widget.js"></script>
+</body>
+</html>

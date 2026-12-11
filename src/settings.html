@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>الإعدادات ومواعيد الصلاة</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="settings-page">
+  <div class="settings-win">
+    <div class="titlebar c-purple">
+      <span>⚙ الإعدادات ومواعيد الصلاة</span>
+      <button class="close-x" id="closeSettingsBtn" title="إغلاق">✕</button>
+    </div>
+
+    <!-- تبويبات الشاشة -->
+    <div class="settings-tabs">
+      <button class="tab-btn active" id="tabTimerBtn" type="button">⏱ التايمر والمكافآت</button>
+      <button class="tab-btn" id="tabPrayerBtn" type="button">🕌 مواعيد الصلاة</button>
+    </div>
+
+    <!-- التبويب الأول: التايمر والصلاة على النبي والمكافآت -->
+    <div class="settings-content" id="tabTimerPane">
+      <div class="card">
+        <div class="card-title">أوقات التذكير (بالدقائق)</div>
+        <div class="intervals-grid">
+          <div class="field">
+            <label for="standMinsInput">قوم افرد ضهرك كل (دقيقة)</label>
+            <input class="px-input" id="standMinsInput" type="number" min="1" step="1" value="30">
+          </div>
+          <div class="field">
+            <label for="rewardMinsInput">ساعة المكافأة كل (دقيقة)</label>
+            <input class="px-input" id="rewardMinsInput" type="number" min="1" step="1" value="60">
+          </div>
+        </div>
+
+        <div class="salawat-setting-row">
+          <label class="chk-label">
+            <input type="checkbox" id="salawatEnabledChk" checked>
+            <span>تفعيل عداد الصلاة على النبي ﷺ (من جنب الشاشة)</span>
+          </label>
+          <div class="inline-num">
+            <span>كل</span>
+            <input class="px-input" id="salawatEveryInput" type="number" min="5" max="180" step="5" value="30" style="width:56px; text-align:center; direction:ltr;">
+            <span>د</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">قائمة مكافآتك الاختيارية (<span id="rewardsCount">0</span>)</div>
+        <div class="rewards-list" id="rewardsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">إضافة مكافأة جديدة</div>
+        <div class="add-reward-grid">
+          <input class="px-input" id="newRewardTitle" placeholder="اسم المكافأة (مثلاً: فنجان قهوة)" maxlength="50">
+          <input class="px-input" id="newRewardSub" placeholder="وصف اختياري (مثلاً: مظبوط وعلى الهادي)" maxlength="90">
+
+          <div class="picker-row">
+            <span class="picker-label">الأيقونة:</span>
+            <div class="picker-group" id="iconPicker"></div>
+          </div>
+
+          <div class="picker-row">
+            <span class="picker-label">اللون:</span>
+            <div class="picker-group" id="colorPicker"></div>
+          </div>
+
+          <button class="pbtn alt" id="addRewardBtn" type="button">+ إضافة للقائمة</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- التبويب التاني: مواعيد الصلاة وتظبيط الدقائق -->
+    <div class="settings-content" id="tabPrayerPane" style="display:none;">
+      <div class="card">
+        <div class="card-title">إعدادات مواعيد الصلاة (بدون نت)</div>
+        <label class="chk-label" style="margin-bottom:6px;">
+          <input type="checkbox" id="prayerEnabledChk" checked>
+          <span>تفعيل تذكير مواعيد الصلاة</span>
+        </label>
+        <label class="chk-label" style="margin-bottom:8px;">
+          <input type="checkbox" id="adhkarEnabledChk" checked>
+          <span>تفعيل تذكير أذكار الصباح والمساء</span>
+        </label>
+
+        <div class="intervals-grid">
+          <div class="field">
+            <label for="prayerCitySelect">المدينة / المنطقة</label>
+            <select class="px-input" id="prayerCitySelect"></select>
+          </div>
+          <div class="field">
+            <label for="prayerBeforeInput">تذكير قبل الأذان بـ (دقيقة)</label>
+            <input class="px-input" id="prayerBeforeInput" type="number" min="0" max="30" step="1" value="10">
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="prayerFollowUpInput">تذكير "صليت ولا لسه؟" بعد الأذان بـ (دقيقة — 0 لإيقافه)</label>
+            <input class="px-input" id="prayerFollowUpInput" type="number" min="0" max="90" step="5" value="20">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">تظبيط الدقائق لكل صلاة (+ أو -)</div>
+        <div class="prayer-offsets-hint">لو الأذان في مسجدك متقدم أو متأخر دقيقة، ظبّطها هنا وهتتحدّث فوراً:</div>
+        <div class="prayer-offsets-list" id="prayerOffsetsList"></div>
+      </div>
+    </div>
+
+    <div class="settings-footer">
+      <div style="display:flex; gap:8px;">
+        <button class="pbtn" id="saveSettingsBtn" type="button">حفظ الإعدادات</button>
+        <button class="pbtn alt" id="openTxtBtn" type="button" title="فتح ملف rewards.txt في محرر النصوص">فتح rewards.txt</button>
+      </div>
+      <span class="save-status" id="saveStatus"></span>
+    </div>
+  </div>
+
+  <script src="./pixel-art.js"></script>
+  <script src="./settings.js"></script>
+</body>
+</html>

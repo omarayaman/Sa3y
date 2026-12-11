@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>تنبيه تايمر المكافآت</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="popup-page">
+  <div class="popup-win">
+    <div class="titlebar c-blue" id="popTitleBar">
+      <span id="popTitle">قوم اتمطّع شوية!</span>
+      <button class="close-x" id="popCloseX" title="إغلاق">✕</button>
+    </div>
+
+    <div class="popup-body">
+      <canvas id="popCanvas" width="96" height="96"></canvas>
+      <div class="popup-msg" id="popMsg"></div>
+      <div class="popup-sub" id="popSub"></div>
+      <div class="popup-motive" id="popMotive"></div>
+    </div>
+
+    <div class="popup-btns" id="popBtns"></div>
+  </div>
+
+  <script src="./pixel-art.js"></script>
+  <script src="./popup.js"></script>
+</body>
+</html>

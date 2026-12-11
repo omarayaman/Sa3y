@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>صليت؟ وتاسكات النهاردة</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="welcome-page">
+  <div class="welcome-win">
+    <div class="titlebar c-blue">
+      <span id="welcomeGreeting">صباح الفل يا بطل! ☀️</span>
+      <button class="close-x" id="closeWelcomeX" title="إغلاق">✕</button>
+    </div>
+
+    <div class="welcome-body">
+      <div class="welcome-hero" id="welcomeHero">
+        <canvas id="welcomeBuddy" width="44" height="54"></canvas>
+        <div>
+          <div class="welcome-headline" id="welcomeHeadline">تاسكات النهاردة إيه؟</div>
+          <div class="welcome-sub" id="welcomeSub">خلّي صلاتك دايماً في الأول — وبعدها مهامك خطوة خطوة</div>
+        </div>
+      </div>
+
+      <div class="welcome-prayer-pill" id="welcomePrayerPill">🕌 جاري حساب مواعيد الصلاة...</div>
+
+      <!-- تشيك بوكس "صليت النهاردة؟" + دعوة بعد كل صلاة -->
+      <div class="card compact-card" id="welcomePrayerCard">
+        <div class="card-title">🕌 صليت النهاردة؟ (علّم على اللي صليته)</div>
+        <div class="prayer-chips-grid" id="welcomePrayerChips"></div>
+        <div class="dua-toast" id="welcomeDuaBox" style="display:none;"></div>
+      </div>
+
+      <!-- هدف الأسبوع السريع (يظهر في الوضع الكامل فقط) -->
+      <div class="card compact-card" id="welcomeGoalCard">
+        <div class="card-title">🎯 هدف الأسبوع ده</div>
+        <div class="goal-inline-row">
+          <input class="px-input" id="welcomeGoalInput" placeholder="مثلاً: أخلّص كورس TypeScript..." maxlength="80">
+          <button class="mini-btn" id="saveWelcomeGoalBtn" type="button">حفظ</button>
+          <span class="goal-saved-tag" id="welcomeGoalSavedTag">تم الحفظ ✓</span>
+        </div>
+      </div>
+
+      <!-- إضافة مهام اليوم (تظهر في الوضع الكامل فقط) -->
+      <div class="card compact-card" id="welcomeTasksCard" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+        <div class="card-title">📝 ضيف مهام الشغل للنهاردة</div>
+        <div class="add-task-row">
+          <input class="px-input" id="welcomeTaskName" placeholder="اكتب المهمة..." maxlength="60">
+          <input class="px-input" id="welcomeTaskMins" type="number" min="1" step="5" value="30" style="width:56px; text-align:center; direction:ltr;">
+          <span class="mins-unit">د</span>
+          <button class="px-btn" id="welcomeAddBtn" type="button">ضيف</button>
+        </div>
+
+        <ul class="welcome-task-list" id="welcomeTaskList"></ul>
+      </div>
+    </div>
+
+    <div class="welcome-footer">
+      <button class="pbtn" id="startDayBtn" type="button">يلا نبدأ شغل! 🚀</button>
+      <button class="pbtn alt" id="laterBtn" type="button">بعدين</button>
+    </div>
+  </div>
+
+  <script src="./pixel-art.js"></script>
+  <script src="./welcome.js"></script>
+</body>
+</html>

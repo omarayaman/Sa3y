@@ -1,0 +1,372 @@
+/**
+ * src/settings.js
+ * -----------------------------------------------------------------------------
+ * كود شاشة الإعدادات (تبويب التايمر والمكافآت + تبويب مواعيد الصلاة وتظبيط الدقائق).
+ */
+
+const tabTimerBtn = document.getElementById('tabTimerBtn');
+const tabPrayerBtn = document.getElementById('tabPrayerBtn');
+const tabTimerPane = document.getElementById('tabTimerPane');
+const tabPrayerPane = document.getElementById('tabPrayerPane');
+
+const standMinsInput = document.getElementById('standMinsInput');
+const rewardMinsInput = document.getElementById('rewardMinsInput');
+const salawatEnabledChk = document.getElementById('salawatEnabledChk');
+const salawatEveryInput = document.getElementById('salawatEveryInput');
+
+const rewardsCountEl = document.getElementById('rewardsCount');
+const rewardsListEl = document.getElementById('rewardsList');
+
+const newRewardTitle = document.getElementById('newRewardTitle');
+const newRewardSub = document.getElementById('newRewardSub');
+const iconPickerEl = document.getElementById('iconPicker');
+const colorPickerEl = document.getElementById('colorPicker');
+const addRewardBtn = document.getElementById('addRewardBtn');
+
+// تبويب الصلاة
+const prayerEnabledChk = document.getElementById('prayerEnabledChk');
+const adhkarEnabledChk = document.getElementById('adhkarEnabledChk');
+const prayerCitySelect = document.getElementById('prayerCitySelect');
+const prayerBeforeInput = document.getElementById('prayerBeforeInput');
+const prayerFollowUpInput = document.getElementById('prayerFollowUpInput');
+const prayerOffsetsList = document.getElementById('prayerOffsetsList');
+
+const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+const openTxtBtn = document.getElementById('openTxtBtn');
+const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+const saveStatusEl = document.getElementById('saveStatus');
+
+const ICONS = [
+  { id: 'tea', label: 'شاي' },
+  { id: 'game', label: 'ألعاب' },
+  { id: 'match', label: 'كورة' },
+  { id: 'series', label: 'مسلسل' },
+  { id: 'coffee', label: 'قهوة' },
+  { id: 'gift', label: 'هدية' },
+];
+
+const COLORS = [
+  { id: 'red', hex: '#e0393e', label: 'أحمر' },
+  { id: 'green', hex: '#2e8b57', label: 'أخضر' },
+  { id: 'blue', hex: '#3b6fd4', label: 'أزرق' },
+  { id: 'pink', hex: '#e0559a', label: 'وردي' },
+  { id: 'purple', hex: '#7b5cd6', label: 'بنفسجي' },
+];
+
+const CITIES = [
+  { id: 'tenth_of_ramadan', nameAr: 'العاشر من رمضان - الشرقية' },
+  { id: 'zagazig', nameAr: 'الزقازيق - الشرقية' },
+  { id: 'cairo', nameAr: 'القاهرة' },
+  { id: 'giza', nameAr: 'الجيزة' },
+  { id: 'alexandria', nameAr: 'الإسكندرية' },
+  { id: 'mansoura', nameAr: 'المنصورة - الدقهلية' },
+  { id: 'tanta', nameAr: 'طنطا - الغربية' },
+  { id: 'assiut', nameAr: 'أسيوط' },
+  { id: 'suez', nameAr: 'السويس' },
+  { id: 'ismailia', nameAr: 'الإسماعيلية' },
+  { id: 'portsaid', nameAr: 'بورسعيد' },
+  { id: 'minya', nameAr: 'المنيا' },
+];
+
+let currentRewards = [];
+let selectedIcon = 'tea';
+let selectedColor = 'red';
+let prayerOffsets = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
+
+function switchTab(tab) {
+  const isTimer = tab === 'timer';
+  tabTimerBtn.classList.toggle('active', isTimer);
+  tabPrayerBtn.classList.toggle('active', !isTimer);
+  tabTimerPane.style.display = isTimer ? 'flex' : 'none';
+  tabPrayerPane.style.display = isTimer ? 'none' : 'flex';
+}
+
+function colorHex(colorId) {
+  const found = COLORS.find((c) => c.id === colorId);
+  return found ? found.hex : '#7b5cd6';
+}
+
+function populateCities() {
+  prayerCitySelect.innerHTML = '';
+  CITIES.forEach((c) => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = c.nameAr;
+    prayerCitySelect.appendChild(opt);
+  });
+}
+
+function renderPickers() {
+  iconPickerEl.innerHTML = '';
+  ICONS.forEach((icon) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `icon-pick${selectedIcon === icon.id ? ' selected' : ''}`;
+    btn.title = icon.label;
+
+    const cvs = document.createElement('canvas');
+    cvs.width = 24;
+    cvs.height = 24;
+    window.drawPixelArt(cvs, icon.id);
+    btn.appendChild(cvs);
+
+    btn.addEventListener('click', () => {
+      selectedIcon = icon.id;
+      renderPickers();
+    });
+    iconPickerEl.appendChild(btn);
+  });
+
+  colorPickerEl.innerHTML = '';
+  COLORS.forEach((color) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `swatch-pick${selectedColor === color.id ? ' selected' : ''}`;
+    btn.style.background = color.hex;
+    btn.title = color.label;
+
+    btn.addEventListener('click', () => {
+      selectedColor = color.id;
+      renderPickers();
+    });
+    colorPickerEl.appendChild(btn);
+  });
+}
+
+function renderRewardsList() {
+  rewardsListEl.innerHTML = '';
+  rewardsCountEl.textContent = String(currentRewards.length);
+
+  currentRewards.forEach((reward, index) => {
+    const row = document.createElement('div');
+    row.className = 'reward-row';
+
+    const iconCanvas = document.createElement('canvas');
+    iconCanvas.width = 26;
+    iconCanvas.height = 26;
+    window.drawPixelArt(iconCanvas, reward.icon || 'gift');
+
+    const dot = document.createElement('span');
+    dot.className = 'color-dot';
+    dot.style.background = colorHex(reward.color);
+
+    const info = document.createElement('div');
+    info.className = 'reward-info';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'reward-title-line';
+    titleEl.textContent = reward.title;
+
+    const subEl = document.createElement('div');
+    subEl.className = 'reward-sub-line';
+    subEl.textContent = reward.sub || '—';
+
+    info.appendChild(titleEl);
+    info.appendChild(subEl);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'task-del-btn';
+    delBtn.textContent = '✕';
+    delBtn.title = 'حذف المكافأة';
+    delBtn.addEventListener('click', () => {
+      if (currentRewards.length <= 1) {
+        saveStatusEl.textContent = 'لازم تفضل مكافأة واحدة على الأقل';
+        return;
+      }
+      currentRewards.splice(index, 1);
+      saveStatusEl.textContent = '';
+      renderRewardsList();
+    });
+
+    row.appendChild(iconCanvas);
+    row.appendChild(dot);
+    row.appendChild(info);
+    row.appendChild(delBtn);
+    rewardsListEl.appendChild(row);
+  });
+}
+
+async function renderPrayerOffsetsPreview() {
+  const schedule = await window.timerAPI.previewPrayerSchedule({
+    cityId: prayerCitySelect.value,
+    offsets: prayerOffsets,
+  });
+
+  prayerOffsetsList.innerHTML = '';
+  if (!schedule || !Array.isArray(schedule.todayList)) return;
+
+  schedule.todayList.forEach((p) => {
+    const row = document.createElement('div');
+    row.className = 'prayer-offset-row';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'prayer-name-col';
+    nameSpan.textContent = p.nameAr;
+
+    const timeSpan = document.createElement('span');
+    timeSpan.className = 'prayer-time-col';
+    timeSpan.textContent = p.timeText;
+
+    const controls = document.createElement('div');
+    controls.className = 'offset-controls';
+
+    const minusBtn = document.createElement('button');
+    minusBtn.type = 'button';
+    minusBtn.className = 'mini-btn';
+    minusBtn.textContent = '-';
+    minusBtn.title = 'تقديم دقيقة (-1)';
+    minusBtn.addEventListener('click', () => {
+      prayerOffsets[p.key] = Math.max(-30, (prayerOffsets[p.key] || 0) - 1);
+      renderPrayerOffsetsPreview();
+    });
+
+    const valSpan = document.createElement('span');
+    valSpan.className = 'offset-val';
+    const off = prayerOffsets[p.key] || 0;
+    valSpan.textContent = off > 0 ? `+${off} د` : off < 0 ? `${off} د` : '0 د';
+
+    const plusBtn = document.createElement('button');
+    plusBtn.type = 'button';
+    plusBtn.className = 'mini-btn';
+    plusBtn.textContent = '+';
+    plusBtn.title = 'تأخير دقيقة (+1)';
+    plusBtn.addEventListener('click', () => {
+      prayerOffsets[p.key] = Math.min(30, (prayerOffsets[p.key] || 0) + 1);
+      renderPrayerOffsetsPreview();
+    });
+
+    controls.appendChild(minusBtn);
+    controls.appendChild(valSpan);
+    controls.appendChild(plusBtn);
+
+    row.appendChild(nameSpan);
+    row.appendChild(timeSpan);
+    row.appendChild(controls);
+    prayerOffsetsList.appendChild(row);
+  });
+}
+
+function addRewardItem() {
+  const title = newRewardTitle.value.trim();
+  if (!title) {
+    newRewardTitle.focus();
+    return;
+  }
+  const sub = newRewardSub.value.trim();
+
+  currentRewards.push({
+    title,
+    sub,
+    icon: selectedIcon,
+    color: selectedColor,
+  });
+
+  newRewardTitle.value = '';
+  newRewardSub.value = '';
+  saveStatusEl.textContent = '';
+  renderRewardsList();
+  newRewardTitle.focus();
+}
+
+async function saveAllSettings() {
+  const standMinutes = Math.max(1, parseInt(standMinsInput.value, 10) || 30);
+  const rewardMinutes = Math.max(1, parseInt(rewardMinsInput.value, 10) || 60);
+
+  const cfgRes = await window.timerAPI.saveConfig({
+    standMinutes,
+    rewardMinutes,
+    rewards: currentRewards,
+  });
+
+  const appRes = await window.timerAPI.saveAppSettings({
+    prayer: {
+      enabled: prayerEnabledChk.checked,
+      adhkarEnabled: adhkarEnabledChk.checked,
+      cityId: prayerCitySelect.value,
+      remindBeforeMinutes: Math.max(0, Math.min(30, parseInt(prayerBeforeInput.value, 10) || 0)),
+      followUpAfterMinutes: (() => {
+        const v = parseInt(prayerFollowUpInput.value, 10);
+        return Math.max(0, Math.min(90, Number.isNaN(v) ? 20 : v));
+      })(),
+      offsets: prayerOffsets,
+    },
+    salawat: {
+      enabled: salawatEnabledChk.checked,
+      everyMinutes: Math.max(5, Math.min(180, parseInt(salawatEveryInput.value, 10) || 30)),
+    },
+  });
+
+  if (cfgRes && cfgRes.ok && cfgRes.config) {
+    standMinsInput.value = cfgRes.config.standMinutes;
+    rewardMinsInput.value = cfgRes.config.rewardMinutes;
+    currentRewards = cfgRes.config.rewards;
+    renderRewardsList();
+  }
+
+  if (appRes && appRes.ok) {
+    saveStatusEl.textContent = 'تم حفظ كل الإعدادات ✓';
+    setTimeout(() => {
+      if (saveStatusEl.textContent.includes('تم حفظ')) {
+        saveStatusEl.textContent = '';
+      }
+    }, 2500);
+  }
+}
+
+tabTimerBtn.addEventListener('click', () => switchTab('timer'));
+tabPrayerBtn.addEventListener('click', () => switchTab('prayer'));
+prayerCitySelect.addEventListener('change', renderPrayerOffsetsPreview);
+
+addRewardBtn.addEventListener('click', addRewardItem);
+newRewardTitle.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') addRewardItem();
+});
+
+saveSettingsBtn.addEventListener('click', saveAllSettings);
+openTxtBtn.addEventListener('click', () => window.timerAPI.openRewardsFile());
+closeSettingsBtn.addEventListener('click', () => window.timerAPI.closeSettings());
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    window.timerAPI.closeSettings();
+  }
+});
+
+// تهيئة الشاشة وتحميل الإعدادات
+populateCities();
+renderPickers();
+
+Promise.all([window.timerAPI.getConfig(), window.timerAPI.getAppSettings()]).then(
+  ([cfg, appCfg]) => {
+    if (cfg) {
+      standMinsInput.value = cfg.standMinutes;
+      rewardMinsInput.value = cfg.rewardMinutes;
+      currentRewards = Array.isArray(cfg.rewards) ? cfg.rewards : [];
+      renderRewardsList();
+    }
+
+    if (appCfg) {
+      if (appCfg.salawat) {
+        salawatEnabledChk.checked = appCfg.salawat.enabled !== false;
+        salawatEveryInput.value = appCfg.salawat.everyMinutes || 30;
+      }
+      if (appCfg.prayer) {
+        prayerEnabledChk.checked = appCfg.prayer.enabled !== false;
+        adhkarEnabledChk.checked = appCfg.prayer.adhkarEnabled !== false;
+        prayerCitySelect.value = appCfg.prayer.cityId || 'tenth_of_ramadan';
+        prayerBeforeInput.value =
+          appCfg.prayer.remindBeforeMinutes !== undefined
+            ? appCfg.prayer.remindBeforeMinutes
+            : 10;
+        prayerFollowUpInput.value =
+          appCfg.prayer.followUpAfterMinutes !== undefined
+            ? appCfg.prayer.followUpAfterMinutes
+            : 20;
+        prayerOffsets = { ...(appCfg.prayer.offsets || {}) };
+      }
+    }
+
+    renderPrayerOffsetsPreview();
+  }
+);

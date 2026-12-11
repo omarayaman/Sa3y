@@ -1,0 +1,1888 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas {
+  image-rendering: pixelated;
+  flex: none;
+}
+
+/* سكرول بار خفيف متناسق مع تصميم البيكسل */
+::-webkit-scrollbar {
+  width: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #e5dfd1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #8c8576;
+  border: 1px solid #111;
+}
+
+/* ============================================================================
+   1. الودجت العايم + درج المهام القابل للطي
+   ============================================================================ */
+body.widget-page {
+  padding: 6px;
+}
+
+.widget-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.widget-shell {
+  width: 100%;
+  height: 100px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  background: #f6f2ea;
+  border: 4px solid #111;
+  box-shadow:
+    inset -3px -3px 0 #d8d2c4,
+    inset 3px 3px 0 #ffffff,
+    4px 4px 0 rgba(17, 17, 17, 0.85);
+  padding: 6px 10px 5px;
+  direction: ltr;
+  -webkit-app-region: drag;
+  cursor: move;
+}
+
+.widget-top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prayer-strip {
+  direction: rtl;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1f5c3a;
+  background: #e6f3ea;
+  border: 2px solid #111;
+  padding: 2px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.widget-shell.is-paused {
+  background: #ece7dc;
+}
+
+.widget-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  direction: rtl;
+  text-align: right;
+}
+
+.clock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  direction: ltr;
+}
+
+#clock {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-weight: 700;
+  font-size: 23px;
+  letter-spacing: 1px;
+  color: #111;
+  line-height: 1.05;
+}
+
+.badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.badge {
+  display: none;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border: 2px solid #111;
+  color: #fff;
+}
+
+.badge.show {
+  display: inline-block;
+}
+
+.badge-pause {
+  background: #e0393e;
+}
+
+.badge-test {
+  background: #7b5cd6;
+}
+
+#nextline {
+  font-size: 11px;
+  color: #4a4a4a;
+  font-weight: 700;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.widget-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  direction: ltr;
+  -webkit-app-region: no-drag;
+}
+
+.wbtn {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Segoe UI', 'Consolas', monospace;
+  font-weight: 700;
+  font-size: 13px;
+  border: 3px solid #111;
+  background: #fff;
+  color: #111;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #111;
+}
+
+.wbtn:hover {
+  background: #fff7d6;
+}
+
+.wbtn.active {
+  background: #3b6fd4;
+  color: #fff;
+}
+
+.wbtn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.btn-count {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  background: #e0393e;
+  color: #fff;
+  border: 2px solid #111;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 12px;
+  text-align: center;
+  display: none;
+}
+
+.btn-count.show {
+  display: block;
+}
+
+/* ---------- درج قائمة المهام ---------- */
+.todo-panel {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  background: #f6f2ea;
+  border: 4px solid #111;
+  box-shadow:
+    inset -3px -3px 0 #d8d2c4,
+    inset 3px 3px 0 #ffffff,
+    4px 4px 0 rgba(17, 17, 17, 0.85);
+  padding: 10px 12px;
+  direction: rtl;
+  -webkit-app-region: no-drag;
+}
+
+.todo-panel.open {
+  display: flex;
+}
+
+.todo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.todo-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111;
+}
+
+.mini-btn {
+  border: 2px solid #111;
+  background: #fff;
+  color: #111;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #111;
+}
+
+.mini-btn:hover {
+  background: #fff7d6;
+}
+
+.mini-btn.danger {
+  background: #e0393e;
+  color: #fff;
+}
+
+.mini-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.motive-line {
+  font-size: 11px;
+  font-weight: 700;
+  color: #2e8b57;
+  margin: 4px 0 8px;
+}
+
+.add-task-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.add-reward-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.reward-select-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #444;
+  flex: none;
+}
+
+.reward-select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+
+.custom-reward-input {
+  display: none;
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.custom-reward-input.show {
+  display: block;
+}
+
+.px-input {
+  border: 3px solid #111;
+  background: #fff;
+  color: #111;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  outline: none;
+}
+
+.px-input:focus {
+  background: #fffdf5;
+}
+
+#taskName {
+  flex: 1;
+  min-width: 0;
+}
+
+#taskMins {
+  width: 58px;
+  text-align: center;
+  direction: ltr;
+}
+
+.mins-unit {
+  font-size: 11px;
+  font-weight: 700;
+  color: #555;
+}
+
+.px-btn {
+  border: 3px solid #111;
+  background: #4caf50;
+  color: #fff;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 12px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #111;
+  flex: none;
+}
+
+.px-btn:hover {
+  filter: brightness(1.06);
+}
+
+.px-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.task-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 2px solid #d8d2c4;
+  border-bottom: 2px solid #d8d2c4;
+  padding: 4px 0;
+}
+
+.task-empty {
+  text-align: center;
+  color: #777;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 28px 8px;
+}
+
+.task-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 5px;
+  border-bottom: 2px dashed #ded7c7;
+  font-size: 13px;
+  font-weight: 700;
+  color: #222;
+}
+
+.task-item.is-active {
+  background: #fff5cc;
+  border: 2px solid #111;
+  margin: 2px 0;
+}
+
+.task-item:last-child {
+  border-bottom: none;
+}
+
+.task-item.done .task-name {
+  text-decoration: line-through;
+  color: #888;
+}
+
+.task-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.task-name {
+  word-break: break-word;
+}
+
+.task-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.task-mins {
+  font-size: 11px;
+  color: #555;
+  font-family: 'Consolas', 'Courier New', monospace;
+  flex: none;
+}
+
+.task-item.is-active .task-mins {
+  color: #b83b00;
+  font-weight: 700;
+}
+
+.task-reward-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: #5b3da8;
+  background: #efe9ff;
+  border: 1px solid #111;
+  padding: 0 5px;
+}
+
+.task-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.task-play-btn {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #111;
+  background: #fff;
+  color: #111;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #111;
+}
+
+.task-play-btn.running {
+  background: #f5c518;
+}
+
+.task-play-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.task-done-btn {
+  border: 2px solid #111;
+  background: #3b6fd4;
+  color: #fff;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #111;
+  flex: none;
+}
+
+.task-done-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.task-del-btn {
+  border: none;
+  background: none;
+  color: #b00;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 3px;
+  flex: none;
+}
+
+.task-progress {
+  margin-top: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #444;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ============================================================================
+   2. النافذة المنبثقة (تذكير الوقفة / المكافأة / نهاية اليوم)
+   ============================================================================ */
+body.popup-page {
+  padding: 8px;
+}
+
+.popup-win {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #f6f2ea;
+  border: 4px solid #111;
+  box-shadow: 7px 7px 0 rgba(17, 17, 17, 0.78);
+  animation: popIn 0.16s steps(3);
+}
+
+@keyframes popIn {
+  from {
+    transform: scale(0.84);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-bottom: 4px solid #111;
+  font-weight: 700;
+  font-size: 16px;
+  color: #fff;
+  -webkit-app-region: drag;
+  cursor: move;
+}
+
+.titlebar .close-x {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  color: #111;
+  border: 3px solid #111;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.titlebar .close-x:hover {
+  background: #ffe0e0;
+}
+
+.c-red {
+  background: #e0393e;
+}
+.c-green {
+  background: #2e8b57;
+}
+.c-blue {
+  background: #3b6fd4;
+}
+.c-pink {
+  background: #e0559a;
+}
+.c-purple {
+  background: #7b5cd6;
+}
+
+.popup-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px 16px 10px;
+  background: repeating-linear-gradient(45deg, #f6f2ea 0 14px, #efe9dd 14px 28px);
+}
+
+.popup-msg {
+  font-size: 19px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-top: 10px;
+}
+
+.popup-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: #555;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+
+.popup-motive {
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #2e8b57;
+  background: rgba(255, 255, 255, 0.78);
+  border: 2px dashed #c8c0b0;
+  padding: 3px 10px;
+}
+
+.popup-btns {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  padding: 10px 14px 14px;
+  background: #f6f2ea;
+  border-top: 3px solid #d8d2c4;
+  -webkit-app-region: no-drag;
+}
+
+.pbtn {
+  border: 3px solid #111;
+  padding: 7px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #4caf50;
+  color: #fff;
+  box-shadow: 3px 3px 0 #111;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+
+.pbtn.alt {
+  background: #fff;
+  color: #111;
+}
+
+.pbtn:hover {
+  filter: brightness(1.05);
+}
+
+.pbtn:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+/* ============================================================================
+   3. شاشة الإعدادات والمكافآت جوا التطبيق
+   ============================================================================ */
+body.settings-page {
+  padding: 8px;
+}
+
+.settings-win {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #f6f2ea;
+  border: 4px solid #111;
+  box-shadow: 7px 7px 0 rgba(17, 17, 17, 0.78);
+}
+
+.settings-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card {
+  background: #fffdf8;
+  border: 3px solid #111;
+  padding: 10px;
+  box-shadow: inset -2px -2px 0 #e6e0d2;
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #111;
+  margin-bottom: 8px;
+}
+
+.intervals-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #444;
+}
+
+.rewards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 145px;
+  overflow-y: auto;
+}
+
+.reward-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  background: #f6f2ea;
+  border: 2px solid #111;
+}
+
+.reward-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.reward-title-line {
+  font-size: 12px;
+  font-weight: 700;
+  color: #111;
+}
+
+.reward-sub-line {
+  font-size: 11px;
+  color: #666;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.color-dot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #111;
+  flex: none;
+}
+
+.add-reward-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.picker-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #444;
+  flex: none;
+}
+
+.picker-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.icon-pick {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #111;
+  background: #f6f2ea;
+  cursor: pointer;
+}
+
+.icon-pick.selected {
+  background: #ffe885;
+  box-shadow: 2px 2px 0 #111;
+}
+
+.swatch-pick {
+  width: 24px;
+  height: 24px;
+  border: 2px solid #111;
+  cursor: pointer;
+}
+
+.swatch-pick.selected {
+  outline: 3px solid #111;
+  outline-offset: 1px;
+  transform: scale(1.08);
+}
+
+.settings-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #f6f2ea;
+  border-top: 3px solid #d8d2c4;
+}
+
+.save-status {
+  font-size: 12px;
+  font-weight: 700;
+  color: #2e8b57;
+}
+
+/* ============================================================================
+   4. هدف الأسبوع + اختيار المكافآت + التبويبات + مواعيد الصلاة
+   ============================================================================ */
+.weekly-goal-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  padding: 4px 8px;
+  background: #eef4ff;
+  border: 2px solid #111;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1d3f85;
+  cursor: pointer;
+  text-align: right;
+}
+
+.weekly-goal-banner:hover {
+  background: #dce8ff;
+}
+
+.weekly-goal-banner.goal-done {
+  background: #e3f6e8;
+  color: #1f5c3a;
+}
+
+.weekly-goal-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.choice-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+  max-height: 110px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.choice-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: #fff;
+  border: 2px solid #111;
+  box-shadow: 2px 2px 0 #111;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #111;
+  cursor: pointer;
+  text-align: right;
+}
+
+.choice-chip:hover {
+  background: #fff4c4;
+}
+
+.choice-chip:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.settings-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px 0;
+  background: #ebe4d5;
+  border-bottom: 3px solid #111;
+}
+
+.tab-btn {
+  border: 3px solid #111;
+  border-bottom: none;
+  background: #ddd5c3;
+  color: #333;
+  padding: 6px 12px;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  background: #f6f2ea;
+  color: #111;
+  transform: translateY(3px);
+  padding-bottom: 9px;
+}
+
+.salawat-setting-row {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 2px dashed #d8d2c4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chk-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #222;
+  cursor: pointer;
+}
+
+.inline-num {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #444;
+}
+
+.prayer-offsets-hint {
+  font-size: 11px;
+  color: #555;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.prayer-offsets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prayer-offset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #f6f2ea;
+  border: 2px solid #111;
+}
+
+.prayer-name-col {
+  font-size: 13px;
+  font-weight: 700;
+  color: #111;
+  width: 65px;
+}
+
+.prayer-time-col {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2e8b57;
+  flex: 1;
+}
+
+.offset-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.offset-val {
+  min-width: 42px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #222;
+  direction: ltr;
+}
+
+/* ============================================================================
+   5. بطاقة عداد الصلاة على النبي ﷺ الجانبية
+   ============================================================================ */
+body.salawat-page {
+  padding: 6px;
+}
+
+.salawat-win {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #f6f2ea;
+  border: 4px solid #111;
+  box-shadow: 5px 5px 0 rgba(17, 17, 17, 0.85);
+  animation: slideInRight 0.24s steps(4);
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(65px);
+    opacity: 0.2;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.salawat-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: repeating-linear-gradient(45deg, #f6f2ea 0 12px, #edf5ef 12px 24px);
+}
+
+.salawat-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: #184e30;
+  text-align: center;
+}
+
+.salawat-bars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  direction: ltr;
+}
+
+.salawat-cell {
+  width: 18px;
+  height: 10px;
+  border: 2px solid #111;
+  background: #fff;
+}
+
+.salawat-cell.filled {
+  background: #2e8b57;
+}
+
+.salawat-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  border: 3px solid #111;
+  background: #4caf50;
+  color: #fff;
+  box-shadow: 3px 3px 0 #111;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.salawat-btn:hover {
+  filter: brightness(1.06);
+}
+
+.salawat-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+.salawat-btn.done {
+  background: #2e8b57;
+}
+
+.salawat-hint {
+  font-size: 10px;
+  opacity: 0.92;
+}
+
+/* ============================================================================
+   6. رسالة بداية اليوم ("تاسكات النهاردة إيه؟")
+   ============================================================================ */
+body.welcome-page {
+  padding: 8px;
+}
+
+.welcome-win {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #f6f2ea;
+  border: 4px solid #111;
+  box-shadow: 7px 7px 0 rgba(17, 17, 17, 0.8);
+}
+
+.welcome-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.welcome-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.welcome-headline {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111;
+}
+
+.welcome-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+}
+
+.welcome-prayer-pill {
+  padding: 5px 10px;
+  background: #e6f3ea;
+  border: 2px solid #111;
+  font-size: 12px;
+  font-weight: 700;
+  color: #184e30;
+}
+
+.compact-card {
+  padding: 8px 10px;
+}
+
+.goal-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.goal-inline-row .px-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.welcome-task-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 2px dashed #d8d2c4;
+  padding-top: 4px;
+}
+
+.welcome-task-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  border-bottom: 1px dashed #e2dccf;
+}
+
+.welcome-task-item span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.welcome-footer {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #f6f2ea;
+  border-top: 3px solid #d8d2c4;
+}
+
+/* ============================================================================
+   7. الداشبورد الأسبوعي الظريف
+   ============================================================================ */
+body.dashboard-page {
+  padding: 8px;
+}
+
+.dashboard-win {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #f6f2ea;
+  border: 4px solid #111;
+  box-shadow: 7px 7px 0 rgba(17, 17, 17, 0.8);
+}
+
+.dashboard-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.week-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.week-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #111;
+}
+
+.goal-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.goal-status-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border: 2px solid #111;
+  background: #fff3c4;
+  color: #5a4300;
+}
+
+.goal-status-pill.is-done {
+  background: #c8f5d6;
+  color: #14522a;
+}
+
+.mini-btn.active-goal {
+  background: #4caf50;
+  color: #fff;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.stat-box {
+  background: #fffdf8;
+  border: 3px solid #111;
+  padding: 7px 6px;
+  text-align: center;
+  box-shadow: 2px 2px 0 #111;
+}
+
+.stat-num {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111;
+}
+
+.stat-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  color: #555;
+  margin-top: 2px;
+}
+
+.c-txt-green {
+  color: #2e8b57;
+}
+.c-txt-red {
+  color: #c92d32;
+}
+.c-txt-purple {
+  color: #6b46c1;
+}
+
+.dash-cheer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #fff8dc;
+  border: 2px dashed #111;
+  font-size: 12px;
+  font-weight: 700;
+  color: #333;
+}
+
+.week-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.day-col-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 3px;
+  background: #f6f2ea;
+  border: 2px solid #111;
+  cursor: pointer;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+
+.day-col-btn:hover {
+  background: #fff5cc;
+}
+
+.day-col-btn.selected {
+  background: #dce8ff;
+  box-shadow: 2px 2px 0 #111;
+}
+
+.day-col-btn.today {
+  border-color: #3b6fd4;
+}
+
+.day-bar-track {
+  position: relative;
+  width: 22px;
+  height: 54px;
+  background: #fff;
+  border: 2px solid #111;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.day-bar-total {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #e8d2d2;
+}
+
+.day-bar-done {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #4caf50;
+}
+
+.day-ratio {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #222;
+}
+
+.day-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: #111;
+}
+
+.day-short-date {
+  font-size: 9px;
+  color: #666;
+}
+
+.day-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.day-detail-meta {
+  font-size: 11px;
+  font-weight: 700;
+  color: #555;
+}
+
+.day-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.day-col {
+  background: #f6f2ea;
+  border: 2px solid #111;
+  padding: 7px 8px;
+}
+
+.day-col-title {
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.day-task-ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 92px;
+  overflow-y: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: #222;
+}
+
+.day-empty {
+  color: #777;
+  font-style: italic;
+}
+
+/* ============================================================================
+   8. تبويبات الدرج + الجزء الديني + تشيك بوكس الصلوات + الأذكار + سجل الأيام
+   ============================================================================ */
+.drawer-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+
+.drawer-tab-btn {
+  flex: 1;
+  border: 2px solid #111;
+  background: #e5dfd1;
+  color: #333;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #111;
+}
+
+.drawer-tab-btn.active {
+  background: #3b6fd4;
+  color: #fff;
+}
+
+.drawer-tab-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.drawer-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rel-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #184e30;
+  margin-bottom: 4px;
+}
+
+.prayer-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.prayer-chip {
+  border: 2px solid #111;
+  background: #fff;
+  color: #222;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 2px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #111;
+  text-align: center;
+}
+
+.prayer-chip:hover {
+  background: #eef9f1;
+}
+
+.prayer-chip.checked {
+  background: #4caf50;
+  color: #fff;
+}
+
+.prayer-chip.upcoming {
+  opacity: 0.72;
+  background: #f2eee4;
+}
+
+.prayer-chip:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.dua-toast {
+  margin-top: 6px;
+  padding: 6px 9px;
+  background: #fff8dc;
+  border: 2px dashed #2e8b57;
+  font-size: 11px;
+  font-weight: 700;
+  color: #184e30;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.px-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 4px;
+  border-bottom: 2px dashed #ded7c7;
+}
+
+.px-check-row:last-child {
+  border-bottom: none;
+}
+
+.px-check-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: right;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #222;
+}
+
+.px-box {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #111;
+  background: #fff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 1px 1px 0 #111;
+}
+
+.px-check-row.is-checked .px-box {
+  background: #4caf50;
+}
+
+.px-check-row.is-checked .px-check-text {
+  text-decoration: line-through;
+  color: #777;
+}
+
+.px-check-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.day-pills-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.day-pill-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 3px;
+  background: #fff;
+  border: 2px solid #111;
+  cursor: pointer;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  box-shadow: 2px 2px 0 #111;
+}
+
+.day-pill-btn:hover {
+  background: #fff7d6;
+}
+
+.day-pill-btn.selected {
+  background: #3b6fd4;
+  color: #fff;
+}
+
+.day-pill-btn.today {
+  border-color: #2e8b57;
+}
+
+.day-pill-name {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.day-pill-sub {
+  font-size: 9px;
+  opacity: 0.85;
+}
+
+.tracker-day-banner {
+  padding: 5px 10px;
+  background: #e6f3ea;
+  border: 2px solid #111;
+  font-size: 12px;
+  font-weight: 700;
+  color: #184e30;
+  text-align: center;
+}
+
+.tracker-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tracker-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.rel-sub-hdr {
+  font-size: 11px;
+  font-weight: 700;
+  color: #444;
+  margin: 8px 0 4px;
+}
+
+.tracker-check-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  max-height: 230px;
+  border-top: 2px solid #e2dccf;
+  padding-top: 3px;
+}
+
+.adhkar-box {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  list-style: none;
+  text-align: right;
+  background: #fffdf8;
+  border: 2px solid #111;
+  max-height: 112px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #222;
+}
+
+.task-edit-btn {
+  border: none;
+  background: none;
+  color: #3b6fd4;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0 3px;
+  flex: none;
+}
+
+.task-edit-btn:hover {
+  color: #1c4499;
+  transform: scale(1.1);
+}
+
+.inline-edit-input {
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.px-input.goal-input-saved {
+  border-color: #2e8b57;
+  outline: 3px solid #4caf50;
+  outline-offset: 1px;
+  background: #f0fff4;
+}
+
+.goal-saved-tag {
+  display: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: #14522a;
+  background: #c8f5d6;
+  border: 2px solid #2e8b57;
+  padding: 2px 7px;
+  white-space: nowrap;
+  flex: none;
+}
+
+.goal-saved-tag.show {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ============================================================================
+   9. وضع التايمر المصغّر الظريف في نص الشاشة من فوق
+   ============================================================================ */
+.mini-pill {
+  display: none;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 9px;
+  background: #f6f2ea;
+  border: 3px solid #111;
+  box-shadow:
+    inset -2px -2px 0 #d8d2c4,
+    inset 2px 2px 0 #ffffff,
+    3px 3px 0 rgba(17, 17, 17, 0.85);
+  direction: ltr;
+  -webkit-app-region: drag;
+  cursor: move;
+}
+
+.mini-pill.paused {
+  background: #ece7dc;
+}
+
+.mini-pill.has-task {
+  background: #fff7d6;
+}
+
+body.widget-page.is-mini {
+  padding: 4px;
+}
+
+body.widget-page.is-mini .widget-shell,
+body.widget-page.is-mini .todo-panel {
+  display: none !important;
+}
+
+body.widget-page.is-mini .mini-pill {
+  display: flex;
+}
+
+.mini-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 2px solid #111;
+  background: #4caf50;
+  animation: miniPulse 1.4s steps(2) infinite;
+}
+
+.mini-dot.paused {
+  background: #e0393e;
+  animation: none;
+}
+
+@keyframes miniPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.mini-clock {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: #111;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.mini-pill-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  -webkit-app-region: no-drag;
+}
+
+.mini-pill-btn {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #111;
+  background: #fff;
+  color: #111;
+  font-family: 'Segoe UI', 'Consolas', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 1px 1px 0 #111;
+}
+
+.mini-pill-btn:hover {
+  background: #fff7d6;
+}
+
+.mini-pill-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
