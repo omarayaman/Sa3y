@@ -2,134 +2,139 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>سجل الأيام والداشبورد</title>
+  <title>سبورة الحساب — قهوة الشغل</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="dashboard-page">
-  <div class="dashboard-win">
-    <div class="titlebar c-blue">
-      <span>📊 سجل الأيام وداشبورد الأسبوع</span>
-      <button class="close-x" id="closeDashBtn" title="إغلاق">✕</button>
-    </div>
+  <div class="dashboard-win ahwa-window ahwa-wall">
+    <div class="bunting-triangles" data-count="36"></div>
 
-    <!-- تبويبات الداشبورد -->
-    <div class="settings-tabs">
-      <button class="tab-btn active" id="tabTrackerBtn" type="button">☑ سجل الأيام (Checkbox)</button>
-      <button class="tab-btn" id="tabSummaryBtn" type="button">📊 ملخص الأسبوع وهدف الأسبوع</button>
-    </div>
-
-    <!-- التبويب الأول: Checkbox Tracker لكل يوم (النهاردة / امبارح / باقي الأسبوع) -->
-    <div class="dashboard-content" id="tabTrackerPane">
-      <div class="week-nav">
-        <button class="mini-btn" id="prevWeekBtn1" type="button">◀ الأسبوع اللي فات</button>
-        <span class="week-label" id="weekLabel1">...</span>
-        <button class="mini-btn" id="nextWeekBtn1" type="button">الأسبوع الجاي ▶</button>
+    <!-- يافطة القهوة -->
+    <div class="ahwa-sign-header">
+      <div class="dash-title-right">
+        <span class="ahwa-sign-title">قهوة الشغل — سبورة الحساب</span>
+        <span class="dash-streak-badge" id="dashStreakBadge">🔥 سلسلة 0</span>
       </div>
+      <div class="dash-title-left">
+        <button class="dash-nav-btn" id="prevWeekBtn" type="button" title="الأسبوع اللي فات">◀</button>
+        <span class="dash-week-chip mono" id="weekLabel">...</span>
+        <button class="dash-nav-btn" id="nextWeekBtn" type="button" title="الأسبوع الجاي">▶</button>
+        <button class="dash-nav-btn" id="dashThemeBtn" type="button" title="تبديل الوضع الليلي/النهاري">🌙</button>
+        <button class="close-x" id="minDashBtn" type="button" title="تصغير لشريط المهام">―</button>
+        <button class="close-x" id="closeDashBtn" type="button" title="إغلاق">✕</button>
+      </div>
+    </div>
 
-      <!-- شريط اختيار اليوم (السبت -> الجمعة) -->
-      <div class="day-pills-row" id="trackerDayPills"></div>
+    <!-- تبويبات القهوة -->
+    <div class="ahwa-tabs">
+      <button class="ahwa-tab-btn active" id="tabOverviewBtn" type="button">🟩 سبورة الحساب</button>
+      <button class="ahwa-tab-btn" id="tabMatrixBtn" type="button">🕌 جدول الالتزام</button>
+    </div>
 
-      <div class="tracker-day-banner" id="trackerDayBanner">النهاردة</div>
-
-      <div class="tracker-split">
-        <!-- عمود الجزء الديني والصلوات -->
-        <div class="card tracker-col">
-          <div class="card-title">🕌 الجزء الديني والصلوات</div>
-
-          <div class="prayer-chips-grid" id="trackerPrayerChips"></div>
-          <div class="dua-toast" id="trackerDuaToast" style="display:none;"></div>
-
-          <div class="rel-sub-hdr">مهامك الدينية اليومية (بتتكرر كل يوم)</div>
-          <div class="add-task-row" style="margin-bottom:6px;">
-            <input class="px-input" id="dashRelInput" placeholder="ضيف مهمة دينية يومية..." maxlength="50" style="flex:1; min-width:0;">
-            <button class="px-btn" id="dashAddRelBtn" type="button">+ ضيف</button>
+    <!-- التبويب الأول: السبورة الخضرا بطلة الشاشة + النوتة لليوم المختار -->
+    <div class="ahwa-scroll-body" id="tabOverviewPane">
+      <section class="hero-chalkboard">
+        <div class="chalk-top-row">
+          <div class="chalk-heading">
+            <div class="chalk-big-title">
+              <span>حساب الأسبوع</span>
+              <span class="chalk-status-chip" id="goalStatusPill">شغالين عليها 💪</span>
+            </div>
+            <div class="chalk-goal-row">
+              <button class="chalk-goal-chk" id="goalChkBtn" type="button" title="علّم إن النيّة اتحققت"></button>
+              <input class="chalk-goal-input" id="dashGoalInput" placeholder="نيّة الأسبوع: اكتب هدفك الكبير هنا..." maxlength="80">
+            </div>
           </div>
-          <ul class="tracker-check-list" id="trackerRelList"></ul>
-        </div>
 
-        <!-- عمود مهام الشغل لليوم المختار -->
-        <div class="card tracker-col">
-          <div class="card-title">💼 مهام الشغل لليوم ده</div>
-          <ul class="tracker-check-list" id="trackerWorkList"></ul>
-        </div>
-      </div>
-    </div>
-
-    <!-- التبويب التاني: ملخص الأسبوع وهدف الأسبوع -->
-    <div class="dashboard-content" id="tabSummaryPane" style="display:none;">
-      <div class="week-nav">
-        <button class="mini-btn" id="prevWeekBtn2" type="button">◀ الأسبوع اللي فات</button>
-        <span class="week-label" id="weekLabel2">...</span>
-        <button class="mini-btn" id="nextWeekBtn2" type="button">الأسبوع الجاي ▶</button>
-      </div>
-
-      <!-- خانة هدف الأسبوع -->
-      <div class="card goal-card">
-        <div class="goal-card-top">
-          <div class="card-title" style="margin-bottom:0;">🎯 هدف الأسبوع</div>
-          <span class="goal-status-pill" id="goalStatusPill">لسه شغالين عليه</span>
-        </div>
-        <div class="goal-inline-row" style="margin-top:6px;">
-          <input class="px-input" id="dashGoalInput" placeholder="اكتب هدف الأسبوع الكبير هنا..." maxlength="80">
-          <button class="mini-btn" id="saveDashGoalBtn" type="button">حفظ</button>
-          <span class="goal-saved-tag" id="dashGoalSavedTag">تم الحفظ ✓</span>
-          <button class="mini-btn" id="toggleDashGoalBtn" type="button">تم الهدف ✓</button>
-        </div>
-      </div>
-
-      <!-- بطاقات الإحصائيات -->
-      <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-num c-txt-green" id="statDone">0</div>
-          <div class="stat-lbl">مهام الشغل ✓</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num c-txt-green" id="statPrayers">0/35</div>
-          <div class="stat-lbl">الصلوات 🕌</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num c-txt-purple" id="statReligious">0</div>
-          <div class="stat-lbl">الجزء الديني 📿</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num" id="statWork">0 د</div>
-          <div class="stat-lbl">وقت الشغل ⏱</div>
-        </div>
-      </div>
-
-      <div class="dash-cheer" id="dashCheer">
-        <canvas id="dashTrophy" width="32" height="32"></canvas>
-        <span id="dashCheerText">خطوة خطوة، كل إنجاز بيتحسب!</span>
-      </div>
-
-      <!-- أعمدة أيام الأسبوع السبعة -->
-      <div class="card">
-        <div class="card-title">أيام الأسبوع (اضغط على أي يوم عشان تشوف تفاصيله)</div>
-        <div class="week-bars" id="weekBars"></div>
-      </div>
-
-      <!-- تفاصيل اليوم المختار -->
-      <div class="card">
-        <div class="day-detail-header">
-          <span class="card-title" id="dayDetailTitle" style="margin-bottom:0;">تفاصيل اليوم</span>
-          <span class="day-detail-meta" id="dayDetailMeta"></span>
-        </div>
-
-        <div class="day-split">
-          <div class="day-col">
-            <div class="day-col-title c-txt-green">✅ اللي اتعمل</div>
-            <ul class="day-task-ul" id="dayDoneList"></ul>
-          </div>
-          <div class="day-col">
-            <div class="day-col-title c-txt-red">⬜ اللي متعملش</div>
-            <ul class="day-task-ul" id="dayUndoneList"></ul>
+          <div class="chalk-mascot">
+            <div id="dashTrophy" class="ahwagi-3d-host ahwagi-3d-dash"></div>
+            <div style="min-width:0;">
+              <div class="chalk-cheer-title" id="dashCheerTitle">خطوة خطوة يا معلّم!</div>
+              <div class="chalk-cheer-sub" id="dashCheerText">كل طلب بيخلص بيتسجل هنا.</div>
+            </div>
           </div>
         </div>
-      </div>
+
+        <!-- 7 خانات بالطباشير + شُرَط عدّ القهوة -->
+        <div class="chalk-week-grid" id="weekBars"></div>
+
+        <!-- ملخص السبورة بالطباشير -->
+        <div class="chalk-summary-strip">
+          <span>☕ شربت: <b id="kpiTeaCups">0 شاي</b></span>
+          <span>⏱ قعدت: <b id="kpiTime">0 د</b> <span id="kpiDiff" style="font-size:11px;"></span></span>
+          <span>✅ خلّصت: <b id="kpiWork">0/0</b></span>
+          <span>🕌 صلوات: <b id="kpiPray">0/35</b></span>
+          <span>📿 صلّيت على النبي: <b id="kpiSalawat">0</b></span>
+        </div>
+      </section>
+
+      <!-- النوتة لتعديل اليوم المختار -->
+      <section class="ahwa-notebook dash-notebook-card">
+        <div class="day-editor-header" style="padding-right: 24px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="ahwa-tag" id="dayTitle" style="margin-bottom:0;">اليوم</span>
+            <span class="day-tag-pill" id="dayTag">النهاردة</span>
+          </div>
+          <span class="mono kpi-sub" id="dayMeta"></span>
+        </div>
+
+        <div class="dua-toast" id="dashDuaToast" style="display:none; margin-right:24px;"></div>
+
+        <div class="day-editor-split">
+          <!-- عمود الدين -->
+          <div class="day-editor-col">
+            <div>
+              <div class="card-title" style="margin-bottom:5px; font-size:12px;">🕌 صلوات اليوم (دوس تعلّم)</div>
+              <div class="prayer-chips-row" id="dayPrayers"></div>
+            </div>
+
+            <div>
+              <div class="card-title" style="margin-bottom:5px; font-size:12px;">📿 وردك اليومي</div>
+              <div class="prayer-chips-row" id="dayRels" style="margin-bottom:6px;"></div>
+              <div class="add-task-row">
+                <input class="note-dotted-input" id="dashRelInput" placeholder="ضيف ورد يومي (مثلاً: سورة الملك)..." maxlength="50" style="flex:1; min-width:0;">
+                <button class="mini-btn" id="dashAddRelBtn" type="button">+ ضيف</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- عمود الشغل -->
+          <div class="day-editor-col">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span class="card-title" style="margin-bottom:0; font-size:12px;">📒 طلبات اليوم</span>
+              <span class="mono kpi-sub" id="dayWorkCount">0/0</span>
+            </div>
+            <div class="add-task-row">
+              <input class="note-dotted-input" id="dashTaskInput" placeholder="سجّل طلب… (مثال: بانر 30)" maxlength="75" style="flex:1; min-width:0;">
+              <button class="px-btn" id="dashAddTaskBtn" type="button" style="padding:4px 10px;">سجّل</button>
+            </div>
+            <div class="day-tasks-list" id="dayTasks"></div>
+          </div>
+        </div>
+      </section>
     </div>
+
+    <!-- التبويب التاني: جدول الالتزام الأسبوعي -->
+    <div class="ahwa-scroll-body" id="tabMatrixPane" style="display:none;">
+      <div class="ahwa-card">
+        <div class="bars-header" style="margin-bottom:8px;">
+          <span class="ahwa-tag teal" style="margin-bottom:0;">🕌 جدول الالتزام الأسبوعي</span>
+          <span class="dash-week-chip mono" id="matrixScore">0%</span>
+        </div>
+        <div class="hm-wrap">
+          <table class="hm-table" id="matrixTable"></table>
+        </div>
+      </div>
+
+      <div class="ahwa-card hm-insight" id="matrixInsight"></div>
+    </div>
+
+    <div class="ahwa-floor"></div>
   </div>
 
+  <script src="./theme-sync.js"></script>
   <script src="./pixel-art.js"></script>
+  <script src="./ahwagi-3d.js"></script>
   <script src="./dashboard.js"></script>
 </body>
 </html>

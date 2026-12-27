@@ -21,19 +21,29 @@ contextBridge.exposeInMainWorld('timerAPI', {
   hideWidget: () => ipcRenderer.send('widget:hide'),
   setMiniMode: (mini) => ipcRenderer.send('widget:set-mini-mode', mini),
   setTodoExpanded: (expanded) => ipcRenderer.send('widget:set-todo-expanded', expanded),
+  setWidgetMenuOpen: (open) => ipcRenderer.send('widget:set-menu-open', open),
+  onResetAnim: (cb) => subscribe('timer:reset-anim', cb),
+  onWidgetCelebrate: (cb) => subscribe('widget:celebrate', cb),
+  onMiniPeek: (cb) => subscribe('widget:mini-peek', cb),
   openSettings: () => ipcRenderer.send('settings:open'),
+  minimizeSettings: () => ipcRenderer.send('settings:minimize'),
   openRewardsFile: () => ipcRenderer.send('config:open'),
+
+  // --- دوال المظهر والوضع الليلي ---
+  getTheme: () => ipcRenderer.invoke('ui:get-theme'),
+  toggleTheme: () => ipcRenderer.invoke('ui:toggle-theme'),
+  onThemeUpdate: (cb) => subscribe('ui:theme-update', cb),
 
   // --- دوال قائمة مهام الشغل ومؤقت المهمة ---
   getTasks: () => ipcRenderer.invoke('tasks:get'),
-  addTask: (name, mins, reward = null) =>
-    ipcRenderer.invoke('tasks:add', { name, mins, reward }),
+  addTask: (name, mins, reward = null, dateKey = null) =>
+    ipcRenderer.invoke('tasks:add', { name, mins, reward, dateKey }),
   startTaskTimer: (id) => ipcRenderer.invoke('tasks:start-timer', id),
   stopTaskTimer: () => ipcRenderer.invoke('tasks:stop-timer'),
   extendTask: (id, extraMins = 10) =>
     ipcRenderer.invoke('tasks:extend', { id, extraMins }),
   finishTask: (id) => ipcRenderer.invoke('tasks:finish', id),
-  deleteTask: (id) => ipcRenderer.invoke('tasks:delete', id),
+  deleteTask: (id, dateKey = null) => ipcRenderer.invoke('tasks:delete', { id, dateKey }),
   clearTasks: () => ipcRenderer.invoke('tasks:clear'),
   onTasksUpdate: (cb) => subscribe('tasks:update', cb),
 
@@ -70,6 +80,7 @@ contextBridge.exposeInMainWorld('timerAPI', {
 
   // --- دوال الداشبورد الأسبوعي، سجل الأيام (Checkbox)، والجزء الديني ---
   openDashboard: () => ipcRenderer.send('dashboard:open'),
+  minimizeDashboard: () => ipcRenderer.send('dashboard:minimize'),
   closeDashboard: () => ipcRenderer.send('dashboard:close'),
   getWeeklySummary: (weekOffset = 0) =>
     ipcRenderer.invoke('journal:get-weekly', weekOffset),

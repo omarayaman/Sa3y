@@ -2,33 +2,87 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>الإعدادات ومواعيد الصلاة</title>
+  <title>ظبّط مزاجك ومواعيد الصلاة</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="settings-page">
-  <div class="settings-win">
-    <div class="titlebar c-purple">
-      <span>⚙ الإعدادات ومواعيد الصلاة</span>
-      <button class="close-x" id="closeSettingsBtn" title="إغلاق">✕</button>
+  <div class="settings-win ahwa-window ahwa-wall">
+    <div class="bunting-triangles" data-count="28"></div>
+
+    <div class="ahwa-sign-header">
+      <span class="ahwa-sign-title">⚙ ظبّط مزاجك ومواعيد الصلاة</span>
+      <div style="display:flex; gap:5px;">
+        <button class="close-x" id="minSettingsBtn" type="button" title="تصغير لشريط المهام">―</button>
+        <button class="close-x" id="closeSettingsBtn" type="button" title="إغلاق">✕</button>
+      </div>
     </div>
 
-    <!-- تبويبات الشاشة -->
-    <div class="settings-tabs">
-      <button class="tab-btn active" id="tabTimerBtn" type="button">⏱ التايمر والمكافآت</button>
-      <button class="tab-btn" id="tabPrayerBtn" type="button">🕌 مواعيد الصلاة</button>
+    <div class="ahwa-tabs">
+      <button class="ahwa-tab-btn active" id="tabTimerBtn" type="button">⏱ الصينية والمكافآت</button>
+      <button class="ahwa-tab-btn" id="tabPrayerBtn" type="button">🕌 مواعيد الصلاة</button>
     </div>
 
-    <!-- التبويب الأول: التايمر والصلاة على النبي والمكافآت -->
+    <!-- التبويب الأول: الصينية والحركة + المنيو -->
     <div class="settings-content" id="tabTimerPane">
-      <div class="card">
-        <div class="card-title">أوقات التذكير (بالدقائق)</div>
+      <div class="ahwa-card">
+        <span class="ahwa-tag">🎨 الصينية والحركة</span>
         <div class="intervals-grid">
           <div class="field">
-            <label for="standMinsInput">قوم افرد ضهرك كل (دقيقة)</label>
+            <label for="trayShapeSelect">شكل الصينية</label>
+            <select class="px-input" id="trayShapeSelect">
+              <option value="hex">سداسي (⬡)</option>
+              <option value="oct">ثماني (⯃)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="trayFinishSelect">لون الصينية</label>
+            <select class="px-input" id="trayFinishSelect">
+              <option value="brass">نحاسي أصلي</option>
+              <option value="cream">كريمي</option>
+              <option value="night">ليلي</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="themeModeSelect">وضع الألوان</label>
+            <select class="px-input" id="themeModeSelect">
+              <option value="auto">تلقائي (ليلي بعد المغرب)</option>
+              <option value="light">نهاري دايماً</option>
+              <option value="dark">ليلي دايماً</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="resetAnimSelect">حركة «من الأول»</label>
+            <select class="px-input" id="resetAnimSelect">
+              <option value="stomp">ينط فوق الصينية (مرحة)</option>
+              <option value="sweep">يمسحها وهو ماشي (هادية)</option>
+            </select>
+          </div>
+          <div class="field" style="grid-column: 1 / -1; flex-direction:row; flex-wrap:wrap; gap:14px;">
+            <label class="chk-label">
+              <input type="checkbox" id="animationsEnabledChk" checked>
+              <span>حركات القهوجي والموشن جرافيك</span>
+            </label>
+            <label class="chk-label">
+              <input type="checkbox" id="alwaysOnTopChk" checked>
+              <span>الصينية تفضل فوق كل النوافذ</span>
+            </label>
+            <label class="chk-label">
+              <input type="checkbox" id="openAtLoginChk" checked>
+              <span>يفتح لوحده أول ما أشغّل اللاب</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="ahwa-card">
+        <span class="ahwa-tag teal">⏱ أوقات التذكير</span>
+        <div class="intervals-grid">
+          <div class="field">
+            <label for="standMinsInput">قوم فُكّ رجليك كل (دقيقة)</label>
             <input class="px-input" id="standMinsInput" type="number" min="1" step="1" value="30">
           </div>
           <div class="field">
-            <label for="rewardMinsInput">ساعة المكافأة كل (دقيقة)</label>
+            <label for="rewardMinsInput">دور الشاي / المكافأة كل (دقيقة)</label>
             <input class="px-input" id="rewardMinsInput" type="number" min="1" step="1" value="60">
           </div>
         </div>
@@ -46,16 +100,16 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">قائمة مكافآتك الاختيارية (<span id="rewardsCount">0</span>)</div>
+      <div class="ahwa-card">
+        <span class="ahwa-tag gold">🧾 منيو المكافآت (<span id="rewardsCount">0</span>)</span>
         <div class="rewards-list" id="rewardsList"></div>
       </div>
 
-      <div class="card">
-        <div class="card-title">إضافة مكافأة جديدة</div>
+      <div class="ahwa-card">
+        <span class="ahwa-tag">➕ إضافة طلب جديد للمنيو</span>
         <div class="add-reward-grid">
-          <input class="px-input" id="newRewardTitle" placeholder="اسم المكافأة (مثلاً: فنجان قهوة)" maxlength="50">
-          <input class="px-input" id="newRewardSub" placeholder="وصف اختياري (مثلاً: مظبوط وعلى الهادي)" maxlength="90">
+          <input class="px-input" id="newRewardTitle" placeholder="اسم المكافأة (مثلاً: قهوة مظبوط)" maxlength="50">
+          <input class="px-input" id="newRewardSub" placeholder="وصف اختياري (مثلاً: على رواقة)" maxlength="90">
 
           <div class="picker-row">
             <span class="picker-label">الأيقونة:</span>
@@ -67,15 +121,15 @@
             <div class="picker-group" id="colorPicker"></div>
           </div>
 
-          <button class="pbtn alt" id="addRewardBtn" type="button">+ إضافة للقائمة</button>
+          <button class="pbtn alt" id="addRewardBtn" type="button">+ ضيف للمنيو</button>
         </div>
       </div>
     </div>
 
     <!-- التبويب التاني: مواعيد الصلاة وتظبيط الدقائق -->
     <div class="settings-content" id="tabPrayerPane" style="display:none;">
-      <div class="card">
-        <div class="card-title">إعدادات مواعيد الصلاة (بدون نت)</div>
+      <div class="ahwa-card">
+        <span class="ahwa-tag teal">🕌 مواعيد الصلاة (بدون نت)</span>
         <label class="chk-label" style="margin-bottom:6px;">
           <input type="checkbox" id="prayerEnabledChk" checked>
           <span>تفعيل تذكير مواعيد الصلاة</span>
@@ -95,14 +149,14 @@
             <input class="px-input" id="prayerBeforeInput" type="number" min="0" max="30" step="1" value="10">
           </div>
           <div class="field" style="grid-column: 1 / -1;">
-            <label for="prayerFollowUpInput">تذكير "صليت ولا لسه؟" بعد الأذان بـ (دقيقة — 0 لإيقافه)</label>
+            <label for="prayerFollowUpInput">تذكير "صلّيت ولا لسه؟" بعد الأذان بـ (دقيقة — 0 لإيقافه)</label>
             <input class="px-input" id="prayerFollowUpInput" type="number" min="0" max="90" step="5" value="20">
           </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">تظبيط الدقائق لكل صلاة (+ أو -)</div>
+      <div class="ahwa-card">
+        <span class="ahwa-tag gold">⏱ تظبيط الدقائق لكل صلاة (+ أو -)</span>
         <div class="prayer-offsets-hint">لو الأذان في مسجدك متقدم أو متأخر دقيقة، ظبّطها هنا وهتتحدّث فوراً:</div>
         <div class="prayer-offsets-list" id="prayerOffsetsList"></div>
       </div>
@@ -110,13 +164,16 @@
 
     <div class="settings-footer">
       <div style="display:flex; gap:8px;">
-        <button class="pbtn" id="saveSettingsBtn" type="button">حفظ الإعدادات</button>
+        <button class="pbtn" id="saveSettingsBtn" type="button">حفظ التظبيط</button>
         <button class="pbtn alt" id="openTxtBtn" type="button" title="فتح ملف rewards.txt في محرر النصوص">فتح rewards.txt</button>
       </div>
       <span class="save-status" id="saveStatus"></span>
     </div>
+
+    <div class="ahwa-floor"></div>
   </div>
 
+  <script src="./theme-sync.js"></script>
   <script src="./pixel-art.js"></script>
   <script src="./settings.js"></script>
 </body>

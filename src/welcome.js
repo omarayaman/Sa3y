@@ -7,6 +7,7 @@
 
 const greetingEl = document.getElementById('welcomeGreeting');
 const buddyCanvas = document.getElementById('welcomeBuddy');
+const welcomeBuddyHost = document.getElementById('welcomeBuddyHost');
 const headlineEl = document.getElementById('welcomeHeadline');
 const subEl = document.getElementById('welcomeSub');
 const prayerPillEl = document.getElementById('welcomePrayerPill');
@@ -39,17 +40,21 @@ let currentDateKey = '';
 let currentPrayersDone = {};
 let prayerScheduleList = [];
 let lastSavedWelcomeGoal = '';
+let welcomeGoalDebounce = null;
 
-window.drawPixelArt(buddyCanvas, 'person');
+let welcomeIsPrayerOnly = false;
+if (welcomeBuddyHost && window.mountAhwagi3D) {
+  window.mountAhwagi3D(welcomeBuddyHost, { mode: 'full', state: 'serve' });
+}
 
 function setGreetingByHour() {
   const h = new Date().getHours();
   if (h >= 5 && h < 12) {
-    greetingEl.textContent = 'صباح الفل يا بطل! ☀️';
+    greetingEl.textContent = 'صباح الفل يا معلّم! ☀️';
   } else if (h >= 12 && h < 17) {
-    greetingEl.textContent = 'أهلاً يا بطل — يومك سعيد! 🌤️';
+    greetingEl.textContent = 'أهلاً يا معلّم — يومك بركة! 🌤️';
   } else {
-    greetingEl.textContent = 'مساء الفل يا بطل! 🌙';
+    greetingEl.textContent = 'مساء الفل يا معلّم! 🌙';
   }
 }
 
@@ -125,12 +130,19 @@ function renderTasks(tasks) {
 }
 
 async function addWelcomeTask() {
-  const name = taskNameInput.value.trim();
-  if (!name) {
+  const raw = taskNameInput.value.trim();
+  if (!raw) {
     taskNameInput.focus();
     return;
   }
-  const mins = Math.max(1, parseInt(taskMinsInput.value, 10) || 30);
+  const normalized = raw.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const match = normalized.match(/^(.*?)\s+(\d+)\s*(د|دقيقة|دقايق|m)?$/i);
+  const name = match && match[1] && match[1].trim() ? match[1].trim() : raw;
+  const fallbackMins = Math.max(1, parseInt(taskMinsInput.value, 10) || 30);
+  const mins = match && match[1] && match[1].trim()
+    ? Math.max(1, Math.min(600, parseInt(match[2], 10) || fallbackMins))
+    : fallbackMins;
+
   taskNameInput.value = '';
   const updated = await window.timerAPI.addTask(name, mins, null);
   renderTasks(updated);
@@ -158,7 +170,18 @@ taskNameInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') addWelcomeTask();
 });
 saveGoalBtn.addEventListener('click', saveGoal);
-goalInput.addEventListener('input', syncWelcomeGoalSavedUI);
+goalInput.addEventListener('input', () => {
+  syncWelcomeGoalSavedUI();
+  if (welcomeGoalDebounce) clearTimeout(welcomeGoalDebounce);
+  welcomeGoalDebounce = setTimeout(saveGoal, 450);
+});
+goalInput.addEventListener('blur', () => {
+  if (welcomeGoalDebounce) {
+    clearTimeout(welcomeGoalDebounce);
+    welcomeGoalDebounce = null;
+  }
+  if (goalInput.value.trim() !== lastSavedWelcomeGoal) saveGoal();
+});
 goalInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') saveGoal();
 });
@@ -180,14 +203,23 @@ window.timerAPI.getWelcomeData().then((data) => {
     data.prayer && Array.isArray(data.prayer.todayList) ? data.prayer.todayList : [];
 
   if (data.mode === 'prayers-only') {
+    welcomeIsPrayerOnly = true;
+    if (welcomeBuddyHost) welcomeBuddyHost.style.display = 'none';
+    buddyCanvas.style.display = 'block';
     window.drawPixelArt(buddyCanvas, 'mosque');
-    headlineEl.textContent = 'صليت يا بطل؟ 🕌';
-    subEl.textContent = 'طمني على صلاتك الأول وبعدها نكمل شغل بالبركة';
+    headlineEl.textContent = 'صلّيت يا معلّم؟ 🕌';
+    subEl.textContent = 'طمني على صلاتك الأول وبعدها نكمّل شغل بالبركة';
     goalCardEl.style.display = 'none';
     tasksCardEl.style.display = 'none';
-    startDayBtn.textContent = 'الحمد لله — يلا نكمل شغل 🚀';
+    startDayBtn.textContent = 'الحمد لله — يلا نكمّل شغل ☕';
     laterBtn.style.display = 'none';
   } else {
+    welcomeIsPrayerOnly = false;
+    if (welcomeBuddyHost) {
+      welcomeBuddyHost.style.display = 'inline-flex';
+      window.setAhwagiState(welcomeBuddyHost, 'serve');
+    }
+    buddyCanvas.style.display = 'none';
     goalCardEl.style.display = 'block';
     tasksCardEl.style.display = 'flex';
     renderTasks(data.tasks);

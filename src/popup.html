@@ -2,27 +2,42 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>تنبيه تايمر المكافآت</title>
+  <title>تنبيه قهوة الشغل</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="popup-page">
-  <div class="popup-win">
-    <div class="titlebar c-blue" id="popTitleBar">
-      <span id="popTitle">قوم اتمطّع شوية!</span>
-      <button class="close-x" id="popCloseX" title="إغلاق">✕</button>
+  <div class="popup-win ahwa-window ahwa-wall">
+    <div class="bunting-triangles" data-count="24"></div>
+
+    <div class="ahwa-sign-header" id="popTitleBar">
+      <span class="ahwa-sign-title" id="popTitle">القهوجي جه!</span>
+      <button class="close-x" id="popCloseX" type="button" title="إغلاق">✕</button>
     </div>
 
-    <div class="popup-body">
-      <canvas id="popCanvas" width="96" height="96"></canvas>
-      <div class="popup-msg" id="popMsg"></div>
-      <div class="popup-sub" id="popSub"></div>
-      <div class="popup-motive" id="popMotive"></div>
+    <div class="popup-body" id="popBody">
+      <div class="pop-confetti" id="popConfetti"></div>
+
+      <div class="ahwa-card popup-card-inner" id="popCard">
+        <div class="ahwagi-scene" id="ahwagiScene">
+          <div id="popAhwagiHost" class="ahwagi-3d-host ahwagi-3d-pop" style="display:none;"></div>
+          <canvas id="popCanvas" width="96" height="112"></canvas>
+          <div class="pop-bubble" id="popBubble" style="display:none;"></div>
+        </div>
+
+        <div class="popup-msg" id="popMsg"></div>
+        <div class="popup-sub" id="popSub"></div>
+        <div class="popup-motive" id="popMotive"></div>
+        <div class="streak-pill" id="popStreak" style="display:none;"></div>
+      </div>
     </div>
 
     <div class="popup-btns" id="popBtns"></div>
+    <div class="ahwa-floor"></div>
   </div>
 
+  <script src="./theme-sync.js"></script>
   <script src="./pixel-art.js"></script>
+  <script src="./ahwagi-3d.js"></script>
   <script src="./popup.js"></script>
 </body>
 </html>

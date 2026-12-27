@@ -39,6 +39,10 @@ function getJournalPath(app) {
   return path.join(app.getPath('userData'), 'journal.json');
 }
 
+function isValidDateKey(key) {
+  return typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key);
+}
+
 function getLocalDateKey(date = new Date()) {
   const d = date instanceof Date ? date : new Date(date);
   const y = d.getFullYear();
@@ -271,6 +275,7 @@ function getDaySnapshot(journal, dateKey, refDate = new Date()) {
     longDate: formatShortArDate(dateKey),
     isToday: dateKey === todayKey,
     isYesterday: dateKey === yesterdayKey,
+    isFuture: dateKey > todayKey,
     tasks,
     doneCount,
     undoneCount,
@@ -278,6 +283,39 @@ function getDaySnapshot(journal, dateKey, refDate = new Date()) {
     salawatCount,
     ...relInfo,
   };
+}
+
+function isDayActive(snap) {
+  return (
+    snap.doneCount > 0 ||
+    snap.prayersDoneCount > 0 ||
+    snap.religiousDoneCount > 0 ||
+    snap.workSeconds >= 300
+  );
+}
+
+function computeStreak(journal, refDate = new Date()) {
+  const todayKey = getLocalDateKey(refDate);
+  const todaySnap = getDaySnapshot(journal, todayKey, refDate);
+  const activeToday = isDayActive(todaySnap);
+
+  let cursorKey = activeToday ? todayKey : shiftDateKey(todayKey, -1);
+  let current = 0;
+  const maxLookback = 366;
+
+  for (let i = 0; i < maxLookback; i++) {
+    if (!journal || !journal.days || !journal.days[cursorKey]) {
+      break;
+    }
+    const snap = getDaySnapshot(journal, cursorKey, refDate);
+    if (!isDayActive(snap)) {
+      break;
+    }
+    current += 1;
+    cursorKey = shiftDateKey(cursorKey, -1);
+  }
+
+  return { current, activeToday };
 }
 
 function getWeeklySummary(journal, weekOffset = 0, refDate = new Date()) {
@@ -293,6 +331,8 @@ function getWeeklySummary(journal, weekOffset = 0, refDate = new Date()) {
   let prayersDoneTotal = 0;
   let religiousDoneTotal = 0;
   let religiousTotal = 0;
+  let activeDaysCount = 0;
+  let activeReligiousTotal = 0;
 
   for (let i = 0; i < 7; i++) {
     const dateKey = shiftDateKey(weekStartKey, i);
@@ -306,12 +346,29 @@ function getWeeklySummary(journal, weekOffset = 0, refDate = new Date()) {
     religiousDoneTotal += snap.religiousDoneCount;
     religiousTotal += snap.religiousTotalCount;
 
+    if (!snap.isFuture) {
+      activeDaysCount += 1;
+      activeReligiousTotal += snap.religiousTotalCount;
+    }
+
     days.push(snap);
+  }
+
+  const prevWeekStart = shiftDateKey(weekStartKey, -7);
+  let prevWorkSeconds = 0;
+  for (let i = 0; i < 7; i++) {
+    const prevKey = shiftDateKey(prevWeekStart, i);
+    const prevStored = journal && journal.days && journal.days[prevKey];
+    if (prevStored) {
+      prevWorkSeconds += Math.max(0, Number(prevStored.workSeconds) || 0);
+    }
   }
 
   const undoneTasks = totalTasks - doneTasks;
   const percent = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
   const goal = ensureWeeklyGoal(journal, weekStartKey);
+  const prayersMax = activeDaysCount > 0 ? activeDaysCount * 5 : 35;
+  const streak = computeStreak(journal, refDate);
 
   return {
     weekStartKey,
@@ -319,6 +376,7 @@ function getWeeklySummary(journal, weekOffset = 0, refDate = new Date()) {
     weekOffset: Number(weekOffset) || 0,
     weekLabel: `${formatShortArDate(weekStartKey)} — ${formatShortArDate(weekEndKey)}`,
     goal,
+    streak,
     religiousTemplates: sanitizeReligiousTemplates(journal && journal.religiousTemplates),
     days,
     totals: {
@@ -326,10 +384,14 @@ function getWeeklySummary(journal, weekOffset = 0, refDate = new Date()) {
       doneTasks,
       undoneTasks,
       workSeconds,
+      prevWorkSeconds,
       salawatCount,
       prayersDoneTotal,
+      prayersMax,
+      activeDaysCount,
       religiousDoneTotal,
       religiousTotal,
+      activeReligiousTotal: activeDaysCount > 0 ? activeReligiousTotal : religiousTotal,
       percent,
     },
   };
@@ -338,6 +400,7 @@ function getWeeklySummary(journal, weekOffset = 0, refDate = new Date()) {
 module.exports = {
   DEFAULT_RELIGIOUS_TEMPLATES,
   PRAYER_KEYS,
+  isValidDateKey,
   getJournalPath,
   getLocalDateKey,
   getWeekStartKey,
@@ -347,5 +410,6 @@ module.exports = {
   ensureDay,
   ensureWeeklyGoal,
   getDaySnapshot,
+  computeStreak,
   getWeeklySummary,
 };

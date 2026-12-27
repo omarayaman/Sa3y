@@ -1,11 +1,13 @@
 {
   "name": "reward-timer",
   "version": "3.2.0",
-  "description": "تايمر المكافآت — تطبيق ديسكتوب للتركيز والمكافآت",
+  "author": "RewardTimer",
+  "description": "قهوة الشغل — تايمر المكافآت والتركيز والصلاة",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "test-mode": "electron . --test",
+    "build:installer": "electron-builder --win nsis",
     "build:exe": "electron-builder --win portable"
   },
   "build": {
@@ -30,13 +32,25 @@
     "win": {
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
         }
       ],
-      "icon": "build/icon.ico",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RewardTimer",
+      "runAfterFinish": true,
+      "artifactName": "RewardTimer-Setup-${version}.exe"
+    },
+    "portable": {
       "artifactName": "RewardTimer-Portable.exe"
     }
   },

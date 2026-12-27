@@ -57,6 +57,9 @@ function incrementCount() {
   count += 1;
   counterEl.textContent = `${count} / ${TARGET}`;
   renderBars();
+  countBtn.classList.remove('tap-pop');
+  void countBtn.offsetWidth;
+  countBtn.classList.add('tap-pop');
 
   if (count >= TARGET) {
     finished = true;

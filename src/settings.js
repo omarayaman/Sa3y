@@ -13,6 +13,13 @@ const standMinsInput = document.getElementById('standMinsInput');
 const rewardMinsInput = document.getElementById('rewardMinsInput');
 const salawatEnabledChk = document.getElementById('salawatEnabledChk');
 const salawatEveryInput = document.getElementById('salawatEveryInput');
+const trayShapeSelect = document.getElementById('trayShapeSelect');
+const trayFinishSelect = document.getElementById('trayFinishSelect');
+const alwaysOnTopChk = document.getElementById('alwaysOnTopChk');
+const openAtLoginChk = document.getElementById('openAtLoginChk');
+const themeModeSelect = document.getElementById('themeModeSelect');
+const animationsEnabledChk = document.getElementById('animationsEnabledChk');
+const resetAnimSelect = document.getElementById('resetAnimSelect');
 
 const rewardsCountEl = document.getElementById('rewardsCount');
 const rewardsListEl = document.getElementById('rewardsList');
@@ -33,6 +40,7 @@ const prayerOffsetsList = document.getElementById('prayerOffsetsList');
 
 const saveSettingsBtn = document.getElementById('saveSettingsBtn');
 const openTxtBtn = document.getElementById('openTxtBtn');
+const minSettingsBtn = document.getElementById('minSettingsBtn');
 const closeSettingsBtn = document.getElementById('closeSettingsBtn');
 const saveStatusEl = document.getElementById('saveStatus');
 
@@ -295,6 +303,18 @@ async function saveAllSettings() {
       enabled: salawatEnabledChk.checked,
       everyMinutes: Math.max(5, Math.min(180, parseInt(salawatEveryInput.value, 10) || 30)),
     },
+    ui: {
+      theme: themeModeSelect.value || 'auto',
+      animations: animationsEnabledChk.checked,
+      resetAnim: resetAnimSelect.value === 'sweep' ? 'sweep' : 'stomp',
+      trayShape: trayShapeSelect.value === 'oct' ? 'oct' : 'hex',
+      trayFinish:
+        trayFinishSelect.value === 'cream' || trayFinishSelect.value === 'night'
+          ? trayFinishSelect.value
+          : 'brass',
+      alwaysOnTop: alwaysOnTopChk.checked,
+      openAtLogin: openAtLoginChk.checked,
+    },
   });
 
   if (cfgRes && cfgRes.ok && cfgRes.config) {
@@ -325,6 +345,7 @@ newRewardTitle.addEventListener('keydown', (e) => {
 
 saveSettingsBtn.addEventListener('click', saveAllSettings);
 openTxtBtn.addEventListener('click', () => window.timerAPI.openRewardsFile());
+minSettingsBtn.addEventListener('click', () => window.timerAPI.minimizeSettings());
 closeSettingsBtn.addEventListener('click', () => window.timerAPI.closeSettings());
 
 document.addEventListener('keydown', (e) => {
@@ -364,6 +385,18 @@ Promise.all([window.timerAPI.getConfig(), window.timerAPI.getAppSettings()]).the
             ? appCfg.prayer.followUpAfterMinutes
             : 20;
         prayerOffsets = { ...(appCfg.prayer.offsets || {}) };
+      }
+      if (appCfg.ui) {
+        themeModeSelect.value = appCfg.ui.theme || 'auto';
+        animationsEnabledChk.checked = appCfg.ui.animations !== false;
+        resetAnimSelect.value = appCfg.ui.resetAnim === 'sweep' ? 'sweep' : 'stomp';
+        trayShapeSelect.value = appCfg.ui.trayShape === 'oct' ? 'oct' : 'hex';
+        trayFinishSelect.value =
+          appCfg.ui.trayFinish === 'cream' || appCfg.ui.trayFinish === 'night'
+            ? appCfg.ui.trayFinish
+            : 'brass';
+        alwaysOnTopChk.checked = appCfg.ui.alwaysOnTop !== false;
+        openAtLoginChk.checked = appCfg.ui.openAtLogin !== false;
       }
     }
 

@@ -1,51 +1,59 @@
 /**
  * src/dashboard.js
  * -----------------------------------------------------------------------------
- * كود سجل الأيام (Checkbox Tracker للنهاردة وامبارح وأي يوم) + ملخص الأسبوع وهدف الأسبوع.
+ * الداشبورد الموحد:
+ * - هدف الأسبوع (حفظ تلقائي) + شارة السلسلة 🔥
+ * - 4 كروت KPI بأشرطة تقدّم ومقارنة بالأسبوع اللي فات
+ * - أعمدة الأيام المزدوجة (الشغل أزرق + الصلاة والورد أخضر)
+ * - محرر اليوم المختار مباشرة + جدول Heatmap للصلوات والأوراد
  */
 
+const minDashBtn = document.getElementById('minDashBtn');
 const closeDashBtn = document.getElementById('closeDashBtn');
-const tabTrackerBtn = document.getElementById('tabTrackerBtn');
-const tabSummaryBtn = document.getElementById('tabSummaryBtn');
-const tabTrackerPane = document.getElementById('tabTrackerPane');
-const tabSummaryPane = document.getElementById('tabSummaryPane');
+const dashThemeBtn = document.getElementById('dashThemeBtn');
+const dashStreakBadge = document.getElementById('dashStreakBadge');
+const prevWeekBtn = document.getElementById('prevWeekBtn');
+const nextWeekBtn = document.getElementById('nextWeekBtn');
+const weekLabelEl = document.getElementById('weekLabel');
 
-const prevWeekBtn1 = document.getElementById('prevWeekBtn1');
-const nextWeekBtn1 = document.getElementById('nextWeekBtn1');
-const weekLabel1 = document.getElementById('weekLabel1');
-const prevWeekBtn2 = document.getElementById('prevWeekBtn2');
-const nextWeekBtn2 = document.getElementById('nextWeekBtn2');
-const weekLabel2 = document.getElementById('weekLabel2');
+const tabOverviewBtn = document.getElementById('tabOverviewBtn');
+const tabMatrixBtn = document.getElementById('tabMatrixBtn');
+const tabOverviewPane = document.getElementById('tabOverviewPane');
+const tabMatrixPane = document.getElementById('tabMatrixPane');
 
-// عناصر تبويب السجل (Checkbox)
-const trackerDayPills = document.getElementById('trackerDayPills');
-const trackerDayBanner = document.getElementById('trackerDayBanner');
-const trackerPrayerChips = document.getElementById('trackerPrayerChips');
-const trackerDuaToast = document.getElementById('trackerDuaToast');
-const dashRelInput = document.getElementById('dashRelInput');
-const dashAddRelBtn = document.getElementById('dashAddRelBtn');
-const trackerRelList = document.getElementById('trackerRelList');
-const trackerWorkList = document.getElementById('trackerWorkList');
-
-// عناصر تبويب الملخص
+const goalChkBtn = document.getElementById('goalChkBtn');
 const dashGoalInput = document.getElementById('dashGoalInput');
-const saveDashGoalBtn = document.getElementById('saveDashGoalBtn');
-const dashGoalSavedTag = document.getElementById('dashGoalSavedTag');
-const toggleDashGoalBtn = document.getElementById('toggleDashGoalBtn');
 const goalStatusPill = document.getElementById('goalStatusPill');
-
-const statDoneEl = document.getElementById('statDone');
-const statPrayersEl = document.getElementById('statPrayers');
-const statReligiousEl = document.getElementById('statReligious');
-const statWorkEl = document.getElementById('statWork');
 const dashTrophy = document.getElementById('dashTrophy');
+const dashCheerTitle = document.getElementById('dashCheerTitle');
 const dashCheerText = document.getElementById('dashCheerText');
 
+const kpiTeaCupsEl = document.getElementById('kpiTeaCups');
+const kpiWorkEl = document.getElementById('kpiWork');
+const kpiPrayEl = document.getElementById('kpiPray');
+const kpiSalawatEl = document.getElementById('kpiSalawat');
+const kpiTimeEl = document.getElementById('kpiTime');
+const kpiDiffEl = document.getElementById('kpiDiff');
+
 const weekBarsEl = document.getElementById('weekBars');
-const dayDetailTitle = document.getElementById('dayDetailTitle');
-const dayDetailMeta = document.getElementById('dayDetailMeta');
-const dayDoneList = document.getElementById('dayDoneList');
-const dayUndoneList = document.getElementById('dayUndoneList');
+const dayTitleEl = document.getElementById('dayTitle');
+const dayTagEl = document.getElementById('dayTag');
+const dayMetaEl = document.getElementById('dayMeta');
+const dashDuaToast = document.getElementById('dashDuaToast');
+
+const dayPrayersEl = document.getElementById('dayPrayers');
+const dayRelsEl = document.getElementById('dayRels');
+const dashRelInput = document.getElementById('dashRelInput');
+const dashAddRelBtn = document.getElementById('dashAddRelBtn');
+
+const dayWorkCountEl = document.getElementById('dayWorkCount');
+const dashTaskInput = document.getElementById('dashTaskInput');
+const dashAddTaskBtn = document.getElementById('dashAddTaskBtn');
+const dayTasksEl = document.getElementById('dayTasks');
+
+const matrixScoreEl = document.getElementById('matrixScore');
+const matrixTableEl = document.getElementById('matrixTable');
+const matrixInsightEl = document.getElementById('matrixInsight');
 
 const PRAYER_LABELS = [
   { key: 'fajr', nameAr: 'الفجر' },
@@ -55,20 +63,30 @@ const PRAYER_LABELS = [
   { key: 'isha', nameAr: 'العشاء' },
 ];
 
-window.drawPixelArt(dashTrophy, 'trophy');
+let dashCheerMode = 'serve';
+window.mountAhwagi3D(dashTrophy, { mode: 'full', state: 'serve' });
 
 let weekOffset = 0;
 let currentSummary = null;
 let selectedDateKey = null;
 let duaTimer = null;
+let goalDebounceTimer = null;
 let lastSavedGoalText = '';
 
+function updateThemeButton(info) {
+  const isNight = info && info.resolvedTheme === 'dark';
+  dashThemeBtn.textContent = isNight ? '☀️' : '🌙';
+}
+
+window.addEventListener('app-theme-change', (e) => updateThemeButton(e.detail));
+if (window.__appThemeState) updateThemeButton(window.__appThemeState);
+
 function switchDashTab(tab) {
-  const isTracker = tab === 'tracker';
-  tabTrackerBtn.classList.toggle('active', isTracker);
-  tabSummaryBtn.classList.toggle('active', !isTracker);
-  tabTrackerPane.style.display = isTracker ? 'flex' : 'none';
-  tabSummaryPane.style.display = isTracker ? 'none' : 'flex';
+  const isOverview = tab === 'overview';
+  tabOverviewBtn.classList.toggle('active', isOverview);
+  tabMatrixBtn.classList.toggle('active', !isOverview);
+  tabOverviewPane.style.display = isOverview ? 'flex' : 'none';
+  tabMatrixPane.style.display = isOverview ? 'none' : 'flex';
 }
 
 function formatWorkTime(seconds) {
@@ -79,100 +97,33 @@ function formatWorkTime(seconds) {
   return m === 0 ? `${h} س` : `${h} س ${m} د`;
 }
 
-function showTrackerDua(text) {
+function parseQuickTask(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return null;
+  const normalized = text.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const match = normalized.match(/^(.*?)\s+(\d+)\s*(د|دقيقة|دقايق|m)?$/i);
+  if (match && match[1] && match[1].trim()) {
+    const mins = Math.max(1, Math.min(600, parseInt(match[2], 10) || 30));
+    return { name: match[1].trim().slice(0, 75), mins };
+  }
+  return { name: text.slice(0, 75), mins: 30 };
+}
+
+function showDua(text) {
   if (!text) return;
-  trackerDuaToast.textContent = `🤲 ${text}`;
-  trackerDuaToast.style.display = 'block';
+  dashDuaToast.textContent = `🤲 ${text}`;
+  dashDuaToast.style.display = 'block';
   if (duaTimer) clearTimeout(duaTimer);
   duaTimer = setTimeout(() => {
-    trackerDuaToast.style.display = 'none';
-  }, 5500);
-}
-
-function pickCheerMessage(totals) {
-  if (totals.totalTasks === 0 && totals.prayersDoneTotal === 0) {
-    return 'لسه الأسبوع بيبدأ — علّم على صلاتك ومهامك وشوف الإنجاز!';
-  }
-  if (totals.percent >= 85) {
-    return `ما شاء الله! منجز ${totals.percent}% من مهام الشغل + ${totals.salawatCount} صلاة على النبي ﷺ 🔥`;
-  }
-  if (totals.percent >= 50) {
-    return `عاش! خلّصت ${totals.percent}% من مهامك — كمّل على نفس النسق 💪`;
-  }
-  return `خلّصت ${totals.doneTasks} من ${totals.totalTasks} شغل • وصليت ${totals.prayersDoneTotal} صلاة 🕌`;
-}
-
-function syncDashGoalSavedUI() {
-  const current = dashGoalInput.value.trim();
-  const isSaved = Boolean(lastSavedGoalText) && current === lastSavedGoalText;
-  dashGoalInput.classList.toggle('goal-input-saved', isSaved);
-  dashGoalSavedTag.classList.toggle('show', isSaved);
-}
-
-function renderGoal(goal) {
-  const g = goal || { text: '', done: false };
-  lastSavedGoalText = String(g.text || '').trim();
-  if (document.activeElement !== dashGoalInput) {
-    dashGoalInput.value = lastSavedGoalText;
-  }
-  syncDashGoalSavedUI();
-  if (!g.text) {
-    goalStatusPill.textContent = 'لسه ما اتحددش';
-    goalStatusPill.className = 'goal-status-pill';
-    toggleDashGoalBtn.textContent = 'تم الهدف ✓';
-    toggleDashGoalBtn.classList.remove('active-goal');
-  } else if (g.done) {
-    goalStatusPill.textContent = 'الحمد لله اتحقق! 🏆';
-    goalStatusPill.className = 'goal-status-pill is-done';
-    toggleDashGoalBtn.textContent = 'رجّعه قيد التنفيذ';
-    toggleDashGoalBtn.classList.add('active-goal');
-  } else {
-    goalStatusPill.textContent = 'شغالين عليه 💪';
-    goalStatusPill.className = 'goal-status-pill';
-    toggleDashGoalBtn.textContent = 'تم الهدف ✓';
-    toggleDashGoalBtn.classList.remove('active-goal');
-  }
-}
-
-function getDayTagLabel(day) {
-  if (day.isToday) return 'النهاردة';
-  if (day.isYesterday) return 'امبارح';
-  return day.arabicDayName;
-}
-
-function renderTrackerPills(summary) {
-  trackerDayPills.innerHTML = '';
-  summary.days.forEach((day) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `day-pill-btn${day.dateKey === selectedDateKey ? ' selected' : ''}${day.isToday ? ' today' : ''}`;
-
-    const totalAll = day.tasks.length + day.religiousTotalCount + 5;
-    const doneAll = day.doneCount + day.religiousDoneCount + day.prayersDoneCount;
-
-    const label = document.createElement('span');
-    label.className = 'day-pill-name';
-    label.textContent = getDayTagLabel(day);
-
-    const sub = document.createElement('span');
-    sub.className = 'day-pill-sub';
-    sub.textContent = `${day.shortDate} (${doneAll}/${totalAll})`;
-
-    btn.appendChild(label);
-    btn.appendChild(sub);
-    btn.addEventListener('click', () => {
-      selectedDateKey = day.dateKey;
-      renderAllViews();
-    });
-    trackerDayPills.appendChild(btn);
-  });
+    dashDuaToast.style.display = 'none';
+  }, 4800);
 }
 
 function startInlineRename(targetEl, currentName, onCommit, onCancel) {
   const input = document.createElement('input');
   input.type = 'text';
   input.className = 'px-input inline-edit-input';
-  input.maxLength = 60;
+  input.maxLength = 75;
   input.value = currentName;
 
   let finished = false;
@@ -204,50 +155,207 @@ function startInlineRename(targetEl, currentName, onCommit, onCancel) {
   input.select();
 }
 
-function renderTrackerDay(day) {
+function renderGoal(goal) {
+  const g = goal || { text: '', done: false };
+  lastSavedGoalText = String(g.text || '').trim();
+  if (document.activeElement !== dashGoalInput) {
+    dashGoalInput.value = lastSavedGoalText;
+  }
+  goalChkBtn.classList.toggle('on', Boolean(g.done));
+  goalChkBtn.textContent = g.done ? '✓' : '';
+
+  if (!g.text) {
+    goalStatusPill.textContent = 'لسه ما اتكتبتش';
+  } else if (g.done) {
+    goalStatusPill.textContent = 'اتحققت الحمد لله 🏆';
+  } else {
+    goalStatusPill.textContent = 'شغالين عليها 💪';
+  }
+}
+
+function renderKPIs(summary) {
+  const t = summary.totals || {};
+  const workTotal = t.totalTasks || 0;
+  const workDone = t.doneTasks || 0;
+  const workPct = workTotal > 0 ? Math.round((workDone / workTotal) * 100) : 0;
+
+  const prayDone = t.prayersDoneTotal || 0;
+  const prayMax = t.prayersMax || 35;
+  const prayPct = prayMax > 0 ? Math.round((prayDone / prayMax) * 100) : 0;
+
+  const workSec = t.workSeconds || 0;
+  const prevSec = t.prevWorkSeconds || 0;
+  const teaCups = Math.max(workDone, Math.floor(workSec / 3600));
+
+  kpiTeaCupsEl.textContent = `${teaCups} شاي`;
+  kpiWorkEl.textContent = `${workDone} من ${workTotal}`;
+  kpiPrayEl.textContent = `${prayDone}/${prayMax}`;
+  kpiSalawatEl.textContent = String(t.salawatCount || 0);
+  kpiTimeEl.textContent = formatWorkTime(workSec);
+
+  if (prevSec > 0) {
+    const diffSec = workSec - prevSec;
+    kpiDiffEl.textContent = `(${diffSec >= 0 ? '+' : '-'}${formatWorkTime(Math.abs(diffSec))})`;
+    kpiDiffEl.style.color = diffSec >= 0 ? '#7ce08f' : '#ff9e8f';
+  } else {
+    kpiDiffEl.textContent = '';
+  }
+
+  // رسالة التشجيع وحالة القهوجي
+  if (workTotal === 0 && prayDone === 0) {
+    dashCheerMode = 'idle';
+    dashCheerTitle.textContent = 'لسه الأسبوع بيبدأ يا معلّم!';
+    dashCheerText.textContent = 'علّم على صلاتك وطلباتك هنا.';
+  } else if (prayPct >= 85 && workPct >= 75) {
+    dashCheerMode = 'cheer';
+    dashCheerTitle.textContent = 'توازن عالي دين ودنيا! 🏆';
+    dashCheerText.textContent = `${workPct}% شغل · ${prayPct}% صلاة`;
+  } else if (prayPct >= 80) {
+    dashCheerMode = 'serve';
+    dashCheerTitle.textContent = 'صلواتك ثابتة ما شاء الله 🕌';
+    dashCheerText.textContent = `فاضلك ${Math.max(0, workTotal - workDone)} طلب بس.`;
+  } else {
+    dashCheerMode = 'serve';
+    dashCheerTitle.textContent = 'خطوة خطوة يا معلّم 💪';
+    dashCheerText.textContent = `${workDone} طلب · ${prayDone} صلاة`;
+  }
+  window.setAhwagiState(dashTrophy, dashCheerMode);
+}
+
+function buildTallyElement(count) {
+  const wrap = document.createElement('div');
+  wrap.className = 'tally-group mono';
+  const n = Math.max(0, Math.min(5, Number(count) || 0));
+  if (n === 0) {
+    wrap.textContent = '—';
+    return wrap;
+  }
+  if (n === 5) {
+    const bundle = document.createElement('span');
+    bundle.className = 'tally-five';
+    bundle.textContent = '||||';
+    wrap.appendChild(bundle);
+  } else {
+    wrap.textContent = '|'.repeat(n);
+  }
+  return wrap;
+}
+
+function renderWeekBars(summary) {
+  weekBarsEl.innerHTML = '';
+  summary.days.forEach((day) => {
+    const wPct = day.tasks.length > 0 ? Math.round((day.doneCount / day.tasks.length) * 100) : 0;
+    const dDone = day.prayersDoneCount + day.religiousDoneCount;
+    const dMax = 5 + day.religiousTotalCount;
+    const dPct = dMax > 0 ? Math.round((dDone / dMax) * 100) : 0;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `chalk-day-box${day.dateKey === selectedDateKey ? ' selected' : ''}${day.isToday ? ' today' : ''}${day.isFuture ? ' future' : ''}`;
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'chalk-day-name';
+    nameEl.textContent = day.isToday ? `${day.arabicDayName} ★` : day.arabicDayName;
+
+    const tallyEl = buildTallyElement(day.prayersDoneCount);
+    tallyEl.classList.add('chalk-day-tally');
+    tallyEl.title = `صلوات اليوم: ${day.prayersDoneCount}/5`;
+
+    const prayMeta = document.createElement('div');
+    prayMeta.className = 'chalk-day-meta mono';
+    prayMeta.textContent = `🕌 ${day.prayersDoneCount}/5`;
+
+    const workMeta = document.createElement('div');
+    workMeta.className = 'chalk-day-meta mono';
+    workMeta.textContent = `✅ ${day.doneCount}/${day.tasks.length}`;
+
+    const miniBars = document.createElement('div');
+    miniBars.className = 'chalk-mini-bars';
+
+    const wTrack = document.createElement('div');
+    wTrack.className = 'chalk-mini-track';
+    const wFill = document.createElement('i');
+    wFill.style.width = `${wPct}%`;
+    wFill.style.background = '#f6c945';
+    wTrack.appendChild(wFill);
+
+    const dTrack = document.createElement('div');
+    dTrack.className = 'chalk-mini-track';
+    const dFill = document.createElement('i');
+    dFill.style.width = `${dPct}%`;
+    dFill.style.background = '#7ce08f';
+    dTrack.appendChild(dFill);
+
+    miniBars.appendChild(wTrack);
+    miniBars.appendChild(dTrack);
+
+    btn.appendChild(nameEl);
+    btn.appendChild(tallyEl);
+    btn.appendChild(prayMeta);
+    btn.appendChild(workMeta);
+    btn.appendChild(miniBars);
+
+    btn.addEventListener('click', () => {
+      selectedDateKey = day.dateKey;
+      renderAllViews();
+    });
+    weekBarsEl.appendChild(btn);
+  });
+}
+
+function renderSelectedDay(day) {
   if (!day) return;
-  trackerDayBanner.textContent =
-    `${getDayTagLabel(day)} (${day.longDate}) — شغل: ${formatWorkTime(day.workSeconds)} • صلاة على النبي ﷺ: ${day.salawatCount}`;
+
+  dayTitleEl.textContent = `${day.arabicDayName} — ${day.longDate}`;
+  if (day.isToday) {
+    dayTagEl.textContent = 'النهاردة';
+    dayTagEl.style.background = 'var(--teal)';
+  } else if (day.isYesterday) {
+    dayTagEl.textContent = 'امبارح';
+    dayTagEl.style.background = 'var(--purple)';
+  } else if (day.isFuture) {
+    dayTagEl.textContent = 'يوم جاي';
+    dayTagEl.style.background = 'var(--muted)';
+  } else {
+    dayTagEl.textContent = 'يوم فات';
+    dayTagEl.style.background = 'var(--purple)';
+  }
+
+  dayMetaEl.textContent =
+    `⏱ ${formatWorkTime(day.workSeconds)} · 🕌 ${day.prayersDoneCount}/5 · 📿 ${day.salawatCount} ﷺ`;
 
   // 1. الصلوات الخمس
-  trackerPrayerChips.innerHTML = '';
+  dayPrayersEl.innerHTML = '';
   PRAYER_LABELS.forEach((p) => {
-    const checked = Boolean(day.prayersDone && day.prayersDone[p.key]);
+    const on = Boolean(day.prayersDone && day.prayersDone[p.key]);
     const chip = document.createElement('button');
     chip.type = 'button';
-    chip.className = `prayer-chip${checked ? ' checked' : ''}`;
-    chip.textContent = `${checked ? '☑' : '☐'} ${p.nameAr}`;
+    chip.className = `chip-toggle${on ? ' on' : ''}`;
+    chip.textContent = `${on ? '✓ ' : ''}${p.nameAr}`;
     chip.addEventListener('click', async () => {
-      const res = await window.timerAPI.togglePrayer(day.dateKey, p.key, !checked);
-      if (res && res.dua) showTrackerDua(res.dua);
+      const res = await window.timerAPI.togglePrayer(day.dateKey, p.key, !on);
+      if (res && res.dua) showDua(res.dua);
       await loadWeek(weekOffset);
     });
-    trackerPrayerChips.appendChild(chip);
+    dayPrayersEl.appendChild(chip);
   });
 
-  // 2. الجزء الديني اليومي
-  trackerRelList.innerHTML = '';
+  // 2. الأوراد والمهام الدينية اليومية
+  dayRelsEl.innerHTML = '';
   if (!day.religiousItems || day.religiousItems.length === 0) {
-    const empty = document.createElement('li');
-    empty.className = 'day-empty';
-    empty.textContent = 'ضيف أول مهمة دينية يومية فوق';
-    trackerRelList.appendChild(empty);
+    const empty = document.createElement('span');
+    empty.className = 'kpi-sub';
+    empty.textContent = 'ضيف أول ورد يومي تحت';
+    dayRelsEl.appendChild(empty);
   } else {
     day.religiousItems.forEach((item) => {
-      const li = document.createElement('li');
-      li.className = `px-check-row${item.done ? ' is-checked' : ''}`;
+      const wrap = document.createElement('div');
+      wrap.className = `rel-editor-item${item.done ? ' on' : ''}`;
 
       const toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';
-      toggleBtn.className = 'px-check-toggle';
-      const boxSpan = document.createElement('span');
-      boxSpan.className = 'px-box';
-      boxSpan.textContent = item.done ? '✓' : '';
-      const textSpan = document.createElement('span');
-      textSpan.className = 'px-check-text';
-      textSpan.textContent = item.name;
-      toggleBtn.appendChild(boxSpan);
-      toggleBtn.appendChild(textSpan);
+      toggleBtn.className = 'chip-toggle rel';
+      toggleBtn.textContent = `${item.done ? '✓ ' : ''}${item.name}`;
       toggleBtn.addEventListener('click', async () => {
         await window.timerAPI.toggleReligiousTask(day.dateKey, item.id, !item.done);
         await loadWeek(weekOffset);
@@ -255,7 +363,7 @@ function renderTrackerDay(day) {
 
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
-      editBtn.className = 'task-edit-btn';
+      editBtn.className = 'mini-icon';
       editBtn.textContent = '✎';
       editBtn.title = 'تعديل الاسم';
       editBtn.addEventListener('click', () => {
@@ -272,61 +380,59 @@ function renderTrackerDay(day) {
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
-      delBtn.className = 'task-del-btn';
+      delBtn.className = 'mini-icon';
       delBtn.textContent = '✕';
-      delBtn.title = 'حذف المهمة المتكررة';
+      delBtn.title = 'حذف من الأوراد اليومية';
       delBtn.addEventListener('click', async () => {
         await window.timerAPI.deleteReligiousTemplate(item.id);
         await loadWeek(weekOffset);
       });
 
-      li.appendChild(toggleBtn);
-      li.appendChild(editBtn);
-      li.appendChild(delBtn);
-      trackerRelList.appendChild(li);
+      wrap.appendChild(toggleBtn);
+      wrap.appendChild(editBtn);
+      wrap.appendChild(delBtn);
+      dayRelsEl.appendChild(wrap);
     });
   }
 
-  // 3. مهام الشغل لليوم ده (قابلة للتعليم بالـ Checkbox حتى للأيام السابقة)
-  trackerWorkList.innerHTML = '';
+  // 3. مهام الشغل لليوم المختار
+  dayWorkCountEl.textContent = `${day.doneCount}/${day.tasks.length} خلصوا`;
+  dayTasksEl.innerHTML = '';
   if (!day.tasks || day.tasks.length === 0) {
-    const empty = document.createElement('li');
+    const empty = document.createElement('div');
     empty.className = 'day-empty';
-    empty.textContent = 'مفيش مهام شغل متسجلة لليوم ده';
-    trackerWorkList.appendChild(empty);
+    empty.textContent = 'مفيش مهام شغل متسجلة لليوم ده — ضيف أول مهمة فوق';
+    dayTasksEl.appendChild(empty);
   } else {
     day.tasks.forEach((t) => {
-      const li = document.createElement('li');
-      li.className = `px-check-row${t.done ? ' is-checked' : ''}`;
+      const row = document.createElement('div');
+      row.className = `day-task-row${t.done ? ' done' : ''}`;
 
-      const toggleBtn = document.createElement('button');
-      toggleBtn.type = 'button';
-      toggleBtn.className = 'px-check-toggle';
-      const boxSpan = document.createElement('span');
-      boxSpan.className = 'px-box';
-      boxSpan.textContent = t.done ? '✓' : '';
-      const textSpan = document.createElement('span');
-      textSpan.className = 'px-check-text';
-      textSpan.textContent = t.name;
-      const minsSpan = document.createElement('span');
-      minsSpan.className = 'task-mins';
-      minsSpan.textContent = `${t.mins} د`;
-      toggleBtn.appendChild(boxSpan);
-      toggleBtn.appendChild(textSpan);
-      toggleBtn.appendChild(minsSpan);
-      toggleBtn.addEventListener('click', async () => {
+      const chk = document.createElement('button');
+      chk.type = 'button';
+      chk.className = `px-box${t.done ? ' on' : ''}`;
+      chk.textContent = t.done ? '✓' : '';
+      chk.addEventListener('click', async () => {
         await window.timerAPI.toggleDayTask(day.dateKey, t.id, !t.done);
         await loadWeek(weekOffset);
       });
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'day-task-name';
+      nameSpan.textContent = t.name;
+
+      const minsSpan = document.createElement('span');
+      minsSpan.className = 'task-mins mono';
+      minsSpan.textContent = `${t.mins}د`;
 
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
       editBtn.className = 'task-edit-btn';
       editBtn.textContent = '✎';
-      editBtn.title = 'تعديل اسم المهمة';
+      editBtn.title = 'تعديل الاسم';
       editBtn.addEventListener('click', () => {
         startInlineRename(
-          toggleBtn,
+          nameSpan,
           t.name,
           async (newName) => {
             await window.timerAPI.renameTask(day.dateKey, t.id, newName);
@@ -336,117 +442,136 @@ function renderTrackerDay(day) {
         );
       });
 
-      li.appendChild(toggleBtn);
-      li.appendChild(editBtn);
-      trackerWorkList.appendChild(li);
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'task-del-btn';
+      delBtn.textContent = '✕';
+      delBtn.title = 'حذف المهمة';
+      delBtn.addEventListener('click', async () => {
+        await window.timerAPI.deleteTask(t.id, day.dateKey);
+        await loadWeek(weekOffset);
+      });
+
+      row.appendChild(chk);
+      row.appendChild(nameSpan);
+      row.appendChild(minsSpan);
+      row.appendChild(editBtn);
+      row.appendChild(delBtn);
+      dayTasksEl.appendChild(row);
     });
   }
 }
 
-function renderDayDetails(day) {
-  if (!day) return;
-  dayDetailTitle.textContent = `تفاصيل ${getDayTagLabel(day)} — ${day.longDate}`;
-  dayDetailMeta.textContent =
-    `الصلوات: ${day.prayersDoneCount}/5 • الجزء الديني: ${day.religiousDoneCount}/${day.religiousTotalCount} • شغل: ${formatWorkTime(day.workSeconds)}`;
+function renderMatrix(summary) {
+  matrixTableEl.innerHTML = '';
+  const templates = Array.isArray(summary.religiousTemplates) ? summary.religiousTemplates : [];
+  const rows = [
+    ...PRAYER_LABELS.map((p) => ({ type: 'pray', id: p.key, label: `🕌 ${p.nameAr}` })),
+    ...templates.map((r) => ({ type: 'rel', id: r.id, label: `📿 ${r.name}` })),
+  ];
 
-  dayDoneList.innerHTML = '';
-  dayUndoneList.innerHTML = '';
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  const firstTh = document.createElement('th');
+  firstTh.textContent = 'العبادة / الورد';
+  headRow.appendChild(firstTh);
 
-  const doneWork = day.tasks.filter((t) => t.done).map((t) => `💼 ${t.name} (${t.mins} د)`);
-  const doneRel = (day.religiousItems || []).filter((r) => r.done).map((r) => `🕌 ${r.name}`);
-  const donePrayers = PRAYER_LABELS.filter((p) => day.prayersDone && day.prayersDone[p.key]).map(
-    (p) => `🤲 صلاة ${p.nameAr}`
-  );
-  const allDone = [...donePrayers, ...doneRel, ...doneWork];
+  summary.days.forEach((d) => {
+    const th = document.createElement('th');
+    const nameDiv = document.createElement('div');
+    nameDiv.textContent = d.arabicDayName;
+    if (d.isToday) nameDiv.style.textDecoration = 'underline';
+    const dtDiv = document.createElement('div');
+    dtDiv.className = 'mono';
+    dtDiv.style.fontWeight = '400';
+    dtDiv.style.fontSize = '10px';
+    dtDiv.style.color = 'var(--muted)';
+    dtDiv.textContent = d.isToday ? 'النهاردة' : d.shortDate;
+    th.appendChild(nameDiv);
+    th.appendChild(dtDiv);
+    headRow.appendChild(th);
+  });
 
-  const undoneWork = day.tasks.filter((t) => !t.done).map((t) => `💼 ${t.name} (${t.mins} د)`);
-  const undoneRel = (day.religiousItems || []).filter((r) => !r.done).map((r) => `🕌 ${r.name}`);
-  const allUndone = [...undoneWork, ...undoneRel];
+  const sumTh = document.createElement('th');
+  sumTh.textContent = 'المجموع';
+  headRow.appendChild(sumTh);
+  thead.appendChild(headRow);
+  matrixTableEl.appendChild(thead);
 
-  if (allDone.length === 0) {
-    const li = document.createElement('li');
-    li.className = 'day-empty';
-    li.textContent = 'مفيش حاجة اتعملت اليوم ده';
-    dayDoneList.appendChild(li);
-  } else {
-    allDone.forEach((text) => {
-      const li = document.createElement('li');
-      li.textContent = `✓ ${text}`;
-      dayDoneList.appendChild(li);
+  const tbody = document.createElement('tbody');
+  let totalChecked = 0;
+  let totalPossible = 0;
+  let worstPrayer = { label: '', count: 999, max: 0 };
+
+  rows.forEach((row) => {
+    const tr = document.createElement('tr');
+    const labelTd = document.createElement('td');
+    labelTd.textContent = row.label;
+    tr.appendChild(labelTd);
+
+    let rowCount = 0;
+    let rowMax = 0;
+
+    summary.days.forEach((d) => {
+      const td = document.createElement('td');
+      const isPray = row.type === 'pray';
+      const relObj = !isPray && (d.religiousItems || []).find((x) => x.id === row.id);
+      const on = isPray ? Boolean(d.prayersDone && d.prayersDone[row.id]) : Boolean(relObj && relObj.done);
+
+      if (!d.isFuture) {
+        rowMax += 1;
+        totalPossible += 1;
+        if (on) {
+          rowCount += 1;
+          totalChecked += 1;
+        }
+      }
+
+      const cellBtn = document.createElement('button');
+      cellBtn.type = 'button';
+      cellBtn.className = `hm-cell${d.isFuture ? ' future' : ''}${on ? (isPray ? ' on' : ' rel-on') : ''}`;
+      cellBtn.textContent = on ? '✓' : '';
+      cellBtn.disabled = Boolean(d.isFuture);
+      cellBtn.addEventListener('click', async () => {
+        if (d.isFuture) return;
+        if (isPray) {
+          await window.timerAPI.togglePrayer(d.dateKey, row.id, !on);
+        } else {
+          await window.timerAPI.toggleReligiousTask(d.dateKey, row.id, !on);
+        }
+        await loadWeek(weekOffset);
+      });
+
+      td.appendChild(cellBtn);
+      tr.appendChild(td);
     });
-  }
 
-  if (allUndone.length === 0) {
-    const li = document.createElement('li');
-    li.className = 'day-empty';
-    li.textContent = 'كله تمام ما شاء الله! 🎉';
-    dayUndoneList.appendChild(li);
-  } else {
-    allUndone.forEach((text) => {
-      const li = document.createElement('li');
-      li.textContent = `• ${text}`;
-      dayUndoneList.appendChild(li);
-    });
-  }
-}
-
-function renderWeekBars(summary) {
-  weekBarsEl.innerHTML = '';
-  const maxItems = Math.max(
-    1,
-    ...summary.days.map((d) => d.tasks.length + d.religiousTotalCount + 5)
-  );
-
-  summary.days.forEach((day) => {
-    const col = document.createElement('button');
-    col.type = 'button';
-    col.className = `day-col-btn${day.dateKey === selectedDateKey ? ' selected' : ''}${day.isToday ? ' today' : ''}`;
-
-    const totalItems = day.tasks.length + day.religiousTotalCount + 5;
-    const doneItems = day.doneCount + day.religiousDoneCount + day.prayersDoneCount;
-
-    const barTrack = document.createElement('div');
-    barTrack.className = 'day-bar-track';
-
-    const totalPct = Math.round((totalItems / maxItems) * 100);
-    const donePct = totalItems > 0 ? Math.round((doneItems / totalItems) * totalPct) : 0;
-
-    const totalFill = document.createElement('div');
-    totalFill.className = 'day-bar-total';
-    totalFill.style.height = `${Math.max(12, totalPct)}%`;
-    barTrack.appendChild(totalFill);
-
-    if (doneItems > 0) {
-      const doneFill = document.createElement('div');
-      doneFill.className = 'day-bar-done';
-      doneFill.style.height = `${Math.max(12, donePct)}%`;
-      barTrack.appendChild(doneFill);
+    if (row.type === 'pray' && rowMax > 0 && rowCount < worstPrayer.count) {
+      worstPrayer = { label: row.label, count: rowCount, max: rowMax };
     }
 
-    const ratio = document.createElement('div');
-    ratio.className = 'day-ratio';
-    ratio.textContent = `${doneItems}/${totalItems}`;
-
-    const name = document.createElement('div');
-    name.className = 'day-name';
-    name.textContent = getDayTagLabel(day);
-
-    const dt = document.createElement('div');
-    dt.className = 'day-short-date';
-    dt.textContent = day.shortDate;
-
-    col.appendChild(barTrack);
-    col.appendChild(ratio);
-    col.appendChild(name);
-    col.appendChild(dt);
-
-    col.addEventListener('click', () => {
-      selectedDateKey = day.dateKey;
-      renderAllViews();
-    });
-
-    weekBarsEl.appendChild(col);
+    const totalTd = document.createElement('td');
+    totalTd.className = 'mono';
+    totalTd.style.fontWeight = '800';
+    totalTd.textContent = `${rowCount}/${rowMax}`;
+    tr.appendChild(totalTd);
+    tbody.appendChild(tr);
   });
+
+  matrixTableEl.appendChild(tbody);
+
+  const pct = totalPossible > 0 ? Math.round((totalChecked / totalPossible) * 100) : 0;
+  matrixScoreEl.textContent = `التزام الأسبوع: ${pct}%`;
+
+  if (totalPossible === 0) {
+    matrixInsightEl.textContent = '📅 ده أسبوع جاي — لسه مفيش أيام متاحة للتقييم.';
+  } else if (worstPrayer.max > 0 && worstPrayer.count < worstPrayer.max) {
+    matrixInsightEl.textContent =
+      `💡 ملاحظة سريعة: أكتر صلاة محتاجة تركيز الأسبوع ده هي ${worstPrayer.label} (${worstPrayer.count}/${worstPrayer.max}) — ممكن تظبّط تذكير قبلها من الإعدادات.`;
+  } else {
+    matrixInsightEl.textContent =
+      '🔥 ما شاء الله! محافظ على كل الصلوات في الأيام اللي عدّت بنسبة 100%.';
+  }
 }
 
 function renderAllViews() {
@@ -457,10 +582,9 @@ function renderAllViews() {
     currentSummary.days[0];
   selectedDateKey = day ? day.dateKey : null;
 
-  renderTrackerPills(currentSummary);
-  renderTrackerDay(day);
   renderWeekBars(currentSummary);
-  renderDayDetails(day);
+  renderSelectedDay(day);
+  renderMatrix(currentSummary);
 }
 
 async function loadWeek(offset) {
@@ -469,19 +593,16 @@ async function loadWeek(offset) {
   currentSummary = summary;
 
   let labelText = summary.weekLabel;
-  if (weekOffset === 0) labelText = `الأسبوع ده (${summary.weekLabel})`;
-  else if (weekOffset === 1) labelText = `الأسبوع الجاي (${summary.weekLabel})`;
-  else if (weekOffset === -1) labelText = `الأسبوع اللي فات (${summary.weekLabel})`;
-  weekLabel1.textContent = labelText;
-  weekLabel2.textContent = labelText;
+  if (weekOffset === 0) labelText = `${summary.weekLabel} (الأسبوع ده)`;
+  else if (weekOffset === 1) labelText = `${summary.weekLabel} (الأسبوع الجاي)`;
+  else if (weekOffset === -1) labelText = `${summary.weekLabel} (الأسبوع اللي فات)`;
+  weekLabelEl.textContent = labelText;
 
-  statDoneEl.textContent = `${summary.totals.doneTasks}/${summary.totals.totalTasks}`;
-  statPrayersEl.textContent = `${summary.totals.prayersDoneTotal}/35`;
-  statReligiousEl.textContent = `${summary.totals.religiousDoneTotal}/${summary.totals.religiousTotal}`;
-  statWorkEl.textContent = formatWorkTime(summary.totals.workSeconds);
-  dashCheerText.textContent = pickCheerMessage(summary.totals);
+  const streakNum = summary.streak && typeof summary.streak.current === 'number' ? summary.streak.current : 0;
+  dashStreakBadge.textContent = `🔥 سلسلة ${streakNum}`;
 
   renderGoal(summary.goal);
+  renderKPIs(summary);
 
   const todayDay = summary.days.find((d) => d.isToday);
   const firstActive = summary.days.find((d) => d.tasks.length > 0);
@@ -521,34 +642,69 @@ async function addDashReligiousTask() {
   dashRelInput.focus();
 }
 
-tabTrackerBtn.addEventListener('click', () => switchDashTab('tracker'));
-tabSummaryBtn.addEventListener('click', () => switchDashTab('summary'));
+async function addDashWorkTask() {
+  const parsed = parseQuickTask(dashTaskInput.value);
+  if (!parsed || !selectedDateKey) {
+    dashTaskInput.focus();
+    return;
+  }
+  dashTaskInput.value = '';
+  await window.timerAPI.addTask(parsed.name, parsed.mins, null, selectedDateKey);
+  await loadWeek(weekOffset);
+  dashTaskInput.focus();
+}
 
-prevWeekBtn1.addEventListener('click', () => loadWeek(weekOffset - 1));
-prevWeekBtn2.addEventListener('click', () => loadWeek(weekOffset - 1));
-nextWeekBtn1.addEventListener('click', () => loadWeek(weekOffset + 1));
-nextWeekBtn2.addEventListener('click', () => loadWeek(weekOffset + 1));
+tabOverviewBtn.addEventListener('click', () => switchDashTab('overview'));
+tabMatrixBtn.addEventListener('click', () => switchDashTab('matrix'));
+
+prevWeekBtn.addEventListener('click', () => loadWeek(weekOffset - 1));
+nextWeekBtn.addEventListener('click', () => loadWeek(weekOffset + 1));
+dashThemeBtn.addEventListener('click', () => window.timerAPI.toggleTheme());
 
 dashAddRelBtn.addEventListener('click', addDashReligiousTask);
 dashRelInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') addDashReligiousTask();
 });
 
-saveDashGoalBtn.addEventListener('click', async () => {
-  await saveCurrentGoal();
+dashAddTaskBtn.addEventListener('click', addDashWorkTask);
+dashTaskInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') addDashWorkTask();
 });
 
-dashGoalInput.addEventListener('input', syncDashGoalSavedUI);
+dashGoalInput.addEventListener('input', () => {
+  if (goalDebounceTimer) clearTimeout(goalDebounceTimer);
+  goalDebounceTimer = setTimeout(() => {
+    saveCurrentGoal();
+  }, 400);
+});
+
+dashGoalInput.addEventListener('blur', () => {
+  if (goalDebounceTimer) {
+    clearTimeout(goalDebounceTimer);
+    goalDebounceTimer = null;
+  }
+  if (dashGoalInput.value.trim() !== lastSavedGoalText) {
+    saveCurrentGoal();
+  }
+});
+
 dashGoalInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') saveCurrentGoal();
+  if (e.key === 'Enter') {
+    if (goalDebounceTimer) {
+      clearTimeout(goalDebounceTimer);
+      goalDebounceTimer = null;
+    }
+    saveCurrentGoal();
+  }
 });
 
-toggleDashGoalBtn.addEventListener('click', async () => {
+goalChkBtn.addEventListener('click', async () => {
   if (!currentSummary) return;
   const currentDone = Boolean(currentSummary.goal && currentSummary.goal.done);
   await saveCurrentGoal(!currentDone);
 });
 
+minDashBtn.addEventListener('click', () => window.timerAPI.minimizeDashboard());
 closeDashBtn.addEventListener('click', () => window.timerAPI.closeDashboard());
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') window.timerAPI.closeDashboard();

@@ -29,7 +29,22 @@ const DEFAULT_APP_SETTINGS = {
     enabled: true,
     everyMinutes: 30,
   },
+  ui: {
+    theme: 'auto',
+    animations: true,
+    resetAnim: 'stomp',
+    trayShape: 'hex',
+    trayFinish: 'brass',
+    alwaysOnTop: true,
+    openAtLogin: true,
+    widgetPos: null,
+  },
 };
+
+const VALID_THEMES = ['auto', 'light', 'dark'];
+const VALID_RESET_ANIMS = ['stomp', 'sweep'];
+const VALID_TRAY_SHAPES = ['hex', 'oct'];
+const VALID_TRAY_FINISHES = ['brass', 'cream', 'night'];
 
 function getAppSettingsPath(app) {
   return path.join(app.getPath('userData'), 'app-settings.json');
@@ -46,10 +61,41 @@ function sanitizeSettings(raw) {
   const rawPrayer = src.prayer && typeof src.prayer === 'object' ? src.prayer : {};
   const rawOffsets = rawPrayer.offsets && typeof rawPrayer.offsets === 'object' ? rawPrayer.offsets : {};
   const rawSalawat = src.salawat && typeof src.salawat === 'object' ? src.salawat : {};
+  const rawUi = src.ui && typeof src.ui === 'object' ? src.ui : {};
 
   const offsets = {};
   for (const key of PRAYER_KEYS) {
     offsets[key] = clampInt(rawOffsets[key], -30, 30, 0);
+  }
+
+  const themeRaw = typeof rawUi.theme === 'string' ? rawUi.theme.trim() : '';
+  const theme = VALID_THEMES.includes(themeRaw) ? themeRaw : DEFAULT_APP_SETTINGS.ui.theme;
+  const resetAnimRaw = typeof rawUi.resetAnim === 'string' ? rawUi.resetAnim.trim() : '';
+  const resetAnim = VALID_RESET_ANIMS.includes(resetAnimRaw)
+    ? resetAnimRaw
+    : DEFAULT_APP_SETTINGS.ui.resetAnim;
+  const trayShapeRaw = typeof rawUi.trayShape === 'string' ? rawUi.trayShape.trim() : '';
+  const trayShape = VALID_TRAY_SHAPES.includes(trayShapeRaw)
+    ? trayShapeRaw
+    : DEFAULT_APP_SETTINGS.ui.trayShape;
+  const trayFinishRaw = typeof rawUi.trayFinish === 'string' ? rawUi.trayFinish.trim() : '';
+  const trayFinish = VALID_TRAY_FINISHES.includes(trayFinishRaw)
+    ? trayFinishRaw
+    : DEFAULT_APP_SETTINGS.ui.trayFinish;
+  const alwaysOnTop = rawUi.alwaysOnTop !== undefined ? Boolean(rawUi.alwaysOnTop) : true;
+  const openAtLogin = rawUi.openAtLogin !== undefined ? Boolean(rawUi.openAtLogin) : true;
+  let widgetPos = null;
+  if (
+    rawUi.widgetPos &&
+    typeof rawUi.widgetPos === 'object' &&
+    Number.isFinite(Number(rawUi.widgetPos.x)) &&
+    Number.isFinite(Number(rawUi.widgetPos.y))
+  ) {
+    const x = Math.round(Number(rawUi.widgetPos.x));
+    const y = Math.round(Number(rawUi.widgetPos.y));
+    if (Math.abs(x) <= 20000 && Math.abs(y) <= 20000) {
+      widgetPos = { x, y };
+    }
   }
 
   return {
@@ -83,6 +129,16 @@ function sanitizeSettings(raw) {
         180,
         DEFAULT_APP_SETTINGS.salawat.everyMinutes
       ),
+    },
+    ui: {
+      theme,
+      animations: rawUi.animations !== undefined ? Boolean(rawUi.animations) : true,
+      resetAnim,
+      trayShape,
+      trayFinish,
+      alwaysOnTop,
+      openAtLogin,
+      widgetPos,
     },
   };
 }

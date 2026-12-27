@@ -6,10 +6,12 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="salawat-page">
-  <div class="salawat-win" id="salawatWin">
-    <div class="titlebar c-green">
-      <span>🤍 صلّ على النبي ﷺ</span>
-      <button class="close-x" id="closeSalawatBtn" title="إغلاق">✕</button>
+  <div class="salawat-win ahwa-window ahwa-wall" id="salawatWin">
+    <div class="bunting-triangles" data-count="18"></div>
+
+    <div class="ahwa-sign-header">
+      <span class="ahwa-sign-title" style="font-size:14px;">🤍 صلّ على النبي ﷺ</span>
+      <button class="close-x" id="closeSalawatBtn" type="button" title="إغلاق">✕</button>
     </div>
 
     <div class="salawat-body">
@@ -21,8 +23,10 @@
         <span class="salawat-hint">اضغط أو Space</span>
       </button>
     </div>
+    <div class="ahwa-floor" style="height:10px;"></div>
   </div>
 
+  <script src="./theme-sync.js"></script>
   <script src="./salawat.js"></script>
 </body>
 </html>

@@ -30,22 +30,47 @@ function getConfigPath(app) {
     return path.join(__dirname, '..', 'rewards.txt');
   }
 
-  // عند تشغيل النسخة الـ Portable يكون الملف بجانب الـ .exe ليسهل على المستخدم تعديله
-  const exeDir = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
-  const externalPath = path.join(exeDir, 'rewards.txt');
+  const userDataPath = path.join(app.getPath('userData'), 'rewards.txt');
 
-  if (!fs.existsSync(externalPath)) {
-    const bundledPath = path.join(process.resourcesPath, 'rewards.txt');
-    if (fs.existsSync(bundledPath)) {
-      try {
-        fs.copyFileSync(bundledPath, externalPath);
-      } catch (_err) {
-        return bundledPath;
+  // لو النسخة Portable حقيقية نحاول استخدام الملف بجانب الـ .exe أولاً
+  if (process.env.PORTABLE_EXECUTABLE_DIR) {
+    const portablePath = path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'rewards.txt');
+    try {
+      if (!fs.existsSync(portablePath)) {
+        const bundledPath = path.join(process.resourcesPath, 'rewards.txt');
+        if (fs.existsSync(bundledPath)) {
+          fs.copyFileSync(bundledPath, portablePath);
+        }
       }
+      fs.accessSync(path.dirname(portablePath), fs.constants.W_OK);
+      return portablePath;
+    } catch (_err) {
+      // فولباك آمن لـ userData لو الفولدر للقراءة فقط
     }
   }
 
-  return externalPath;
+  // النسخة المثبّتة (NSIS): نحفظ rewards.txt بأمان داخل userData
+  if (!fs.existsSync(userDataPath)) {
+    try {
+      fs.mkdirSync(path.dirname(userDataPath), { recursive: true });
+      const legacyExePath = path.join(path.dirname(app.getPath('exe')), 'rewards.txt');
+      const bundledPath = process.resourcesPath
+        ? path.join(process.resourcesPath, 'rewards.txt')
+        : null;
+      if (fs.existsSync(legacyExePath)) {
+        fs.copyFileSync(legacyExePath, userDataPath);
+      } else if (bundledPath && fs.existsSync(bundledPath)) {
+        fs.copyFileSync(bundledPath, userDataPath);
+      }
+    } catch (_err) {
+      const bundledPath = process.resourcesPath
+        ? path.join(process.resourcesPath, 'rewards.txt')
+        : null;
+      if (bundledPath && fs.existsSync(bundledPath)) return bundledPath;
+    }
+  }
+
+  return userDataPath;
 }
 
 /**
