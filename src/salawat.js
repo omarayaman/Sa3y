@@ -78,6 +78,7 @@ closeBtn.addEventListener('click', () => window.timerAPI.closeSalawat());
 
 document.addEventListener('keydown', (e) => {
   if (e.key === ' ' || e.key === 'Enter') {
+    if (document.activeElement === closeBtn) return;
     e.preventDefault();
     incrementCount();
   } else if (e.key === 'Escape') {

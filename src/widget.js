@@ -98,6 +98,9 @@ let currentTasks = [];
 let currentActiveTaskId = null;
 let currentDaySnap = null;
 let duaToastTimer = null;
+let isInlineRenamingWork = false;
+let pendingTasksSnapshot = null;
+let lastRenderedTasksKey = '';
 
 // حالة المظهر والأنيميشن
 let animationsEnabled = true;
@@ -767,16 +770,29 @@ function startInlineRename(targetEl, currentName, onCommit, onCancel) {
   input.maxLength = 75;
   input.value = currentName;
 
+  isInlineRenamingWork = true;
   let finished = false;
-  const finish = (save) => {
+  const finish = async (save) => {
     if (finished) return;
     finished = true;
     const nextVal = input.value.trim();
     if (save && nextVal && nextVal !== currentName) {
-      onCommit(nextVal);
-    } else {
-      onCancel();
+      try {
+        await onCommit(nextVal);
+      } finally {
+        isInlineRenamingWork = false;
+        const nextTasks = pendingTasksSnapshot;
+        pendingTasksSnapshot = null;
+        if (nextTasks) renderTasks(nextTasks);
+        else renderTasks(currentTasks);
+      }
+      return;
     }
+    isInlineRenamingWork = false;
+    const nextTasks = pendingTasksSnapshot;
+    pendingTasksSnapshot = null;
+    if (nextTasks) renderTasks(nextTasks);
+    else onCancel();
   };
 
   input.addEventListener('click', (e) => e.stopPropagation());
@@ -924,10 +940,59 @@ function renderState(state) {
   renderFooterStats();
 }
 
+function formatTaskTimeText(task, isRunning) {
+  const fullSec = task.mins * 60;
+  if (!task.done && (isRunning || (typeof task.remainingSec === 'number' && task.remainingSec < fullSec))) {
+    return isRunning
+      ? `\u2066${formatCountdown(task.remainingSec)}\u2069`
+      : `\u2066${formatCountdown(task.remainingSec)}\u2069 / ${task.mins} د`;
+  }
+  return `${task.mins} د`;
+}
+
+function buildTasksStructureKey(list) {
+  return JSON.stringify(
+    list.map((t) => [
+      t.id,
+      t.name,
+      Boolean(t.done),
+      t.mins,
+      !t.done && t.id === currentActiveTaskId,
+    ])
+  );
+}
+
+function updateTaskTimesInPlace(list) {
+  list.forEach((task) => {
+    const isRunning = !task.done && task.id === currentActiveTaskId;
+    const chip = taskListEl.querySelector(`.task-mins[data-task-id="${CSS.escape(String(task.id))}"]`);
+    if (chip) {
+      chip.textContent = formatTaskTimeText(task, isRunning);
+    }
+  });
+}
+
 function renderTasks(tasks) {
   const list = Array.isArray(tasks) ? tasks : [];
   currentTasks = list;
+
+  if (isInlineRenamingWork) {
+    pendingTasksSnapshot = list;
+    updateTaskTimesInPlace(list);
+    renderFooterStats();
+    return;
+  }
+
+  const nextKey = buildTasksStructureKey(list);
+  if (list.length > 0 && nextKey === lastRenderedTasksKey) {
+    updateTaskTimesInPlace(list);
+    renderFooterStats();
+    return;
+  }
+
+  const prevScroll = taskListEl.scrollTop;
   taskListEl.innerHTML = '';
+  lastRenderedTasksKey = nextKey;
 
   if (list.length === 0) {
     const emptyEl = document.createElement('li');
@@ -979,14 +1044,8 @@ function renderTasks(tasks) {
 
     const timeSpan = document.createElement('span');
     timeSpan.className = 'task-mins mono';
-    const fullSec = task.mins * 60;
-    if (!task.done && (isRunning || (typeof task.remainingSec === 'number' && task.remainingSec < fullSec))) {
-      timeSpan.textContent = isRunning
-        ? formatCountdown(task.remainingSec)
-        : `${formatCountdown(task.remainingSec)} / ${task.mins}د`;
-    } else {
-      timeSpan.textContent = `${task.mins} د`;
-    }
+    timeSpan.dataset.taskId = String(task.id);
+    timeSpan.textContent = formatTaskTimeText(task, isRunning);
     li.appendChild(timeSpan);
 
     if (!task.done) {
@@ -1021,6 +1080,7 @@ function renderTasks(tasks) {
     taskListEl.appendChild(li);
   });
 
+  taskListEl.scrollTop = prevScroll;
   renderFooterStats();
 }
 

@@ -49,11 +49,11 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // =============================================================================
 // أبعاد النوافذ وحالة التطبيق
 // =============================================================================
-const WIDGET_WIDTH = 424;
+const WIDGET_WIDTH = 436;
 const WIDGET_COMPACT_HEIGHT = 266;
 const WIDGET_MENU_HEIGHT = 430;
 const WIDGET_EXPANDED_HEIGHT = 720;
-const WIDGET_MINI_WIDTH = 192;
+const WIDGET_MINI_WIDTH = 216;
 const WIDGET_MINI_HEIGHT = 58;
 const WIDGET_MINI_PEEK_HEIGHT = 84;
 const EDGE_SNAP_PX = 18;
@@ -437,6 +437,19 @@ function scheduleSaveWidgetPos(x, y) {
   }, 400);
 }
 
+function clampWindowBounds(workArea, desiredWidth, desiredHeight, desiredX = null, desiredY = null) {
+  const width = Math.min(desiredWidth, Math.max(200, workArea.width - 16));
+  const height = Math.min(desiredHeight, Math.max(120, workArea.height - 16));
+
+  let x = desiredX === null ? Math.round(workArea.x + (workArea.width - width) / 2) : Math.round(desiredX);
+  let y = desiredY === null ? Math.round(workArea.y + (workArea.height - height) / 2) : Math.round(desiredY);
+
+  x = Math.min(Math.max(x, workArea.x), workArea.x + workArea.width - width);
+  y = Math.min(Math.max(y, workArea.y), workArea.y + workArea.height - height);
+
+  return { x, y, width, height };
+}
+
 function createWidgetWindow() {
   const { x, y } = getInitialWidgetPosition(WIDGET_WIDTH, WIDGET_COMPACT_HEIGHT);
 
@@ -515,26 +528,20 @@ function resizeWidgetForTodo(expanded) {
   const targetHeight = todoExpanded ? expandedH : WIDGET_COMPACT_HEIGHT;
 
   let targetX = bounds.x;
-  let targetY = bounds.y;
+  const targetY = bounds.y;
   if (miniMode && todoExpanded) {
     miniMode = false;
     if (miniPeekTimer) {
       clearTimeout(miniPeekTimer);
       miniPeekTimer = null;
     }
-    targetX = Math.round(workArea.x + (workArea.width - WIDGET_WIDTH) / 2);
-  }
-  if (targetY + targetHeight > workArea.y + workArea.height) {
-    targetY = Math.max(workArea.y, workArea.y + workArea.height - targetHeight);
+    targetX = null;
   }
 
+  const nextBounds = clampWindowBounds(workArea, WIDGET_WIDTH, targetHeight, targetX, targetY);
+
   widgetWindow.setResizable(true);
-  widgetWindow.setBounds({
-    x: targetX,
-    y: targetY,
-    width: WIDGET_WIDTH,
-    height: targetHeight,
-  });
+  widgetWindow.setBounds(nextBounds);
   widgetWindow.setResizable(false);
   broadcastState();
   updateTrayMenu();
@@ -547,18 +554,10 @@ function setWidgetMenuOpen(open) {
   const bounds = widgetWindow.getBounds();
   const workArea = screen.getDisplayMatching(bounds).workArea;
   const targetHeight = widgetMenuOpen ? WIDGET_MENU_HEIGHT : WIDGET_COMPACT_HEIGHT;
-  let targetY = bounds.y;
-  if (targetY + targetHeight > workArea.y + workArea.height) {
-    targetY = Math.max(workArea.y, workArea.y + workArea.height - targetHeight);
-  }
+  const nextBounds = clampWindowBounds(workArea, WIDGET_WIDTH, targetHeight, bounds.x, bounds.y);
 
   widgetWindow.setResizable(true);
-  widgetWindow.setBounds({
-    x: bounds.x,
-    y: targetY,
-    width: WIDGET_WIDTH,
-    height: targetHeight,
-  });
+  widgetWindow.setBounds(nextBounds);
   widgetWindow.setResizable(false);
 }
 
@@ -581,11 +580,16 @@ function setWidgetMiniMode(mini) {
     : todoExpanded
       ? expandedH
       : WIDGET_COMPACT_HEIGHT;
-  const x = Math.round(workArea.x + (workArea.width - width) / 2);
-  const y = miniMode ? workArea.y + 6 : workArea.y + 8;
+  const nextBounds = clampWindowBounds(
+    workArea,
+    width,
+    height,
+    null,
+    miniMode ? workArea.y + 6 : workArea.y + 8
+  );
 
   widgetWindow.setResizable(true);
-  widgetWindow.setBounds({ x, y, width, height });
+  widgetWindow.setBounds(nextBounds);
   widgetWindow.setResizable(false);
   applyWidgetAlwaysOnTop();
   broadcastState();
@@ -770,16 +774,10 @@ function openPopup(kind, payload = null) {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea;
-  const width = 486;
-  const height = Math.min(570, workArea.height - 30);
-  const x = Math.round(workArea.x + (workArea.width - width) / 2);
-  const y = Math.round(workArea.y + (workArea.height - height) / 2);
+  const popupBounds = clampWindowBounds(workArea, 486, Math.min(570, workArea.height - 30));
 
   popupWindow = new BrowserWindow({
-    width,
-    height,
-    x,
-    y,
+    ...popupBounds,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
@@ -821,16 +819,16 @@ function openSalawatWindow() {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea;
-  const width = 308;
-  const height = 192;
-  const x = Math.round(workArea.x + workArea.width - width - 12);
-  const y = Math.round(workArea.y + workArea.height - height - 16);
+  const salawatBounds = clampWindowBounds(
+    workArea,
+    328,
+    226,
+    workArea.x + workArea.width - 328 - 12,
+    workArea.y + workArea.height - 226 - 16
+  );
 
   salawatWindow = new BrowserWindow({
-    width,
-    height,
-    x,
-    y,
+    ...salawatBounds,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
@@ -864,14 +862,15 @@ function openSalawatWindow() {
 
 function openWelcomeWindow(mode = 'full') {
   welcomeMode = mode;
-  const width = mode === 'prayers-only' ? 436 : 460;
-  const height = mode === 'prayers-only' ? 375 : 570;
+  const desiredWidth = mode === 'prayers-only' ? 468 : 500;
+  const desiredHeight = mode === 'prayers-only' ? 455 : 692;
 
   if (welcomeWindow && !welcomeWindow.isDestroyed()) {
+    const workArea = screen.getDisplayMatching(welcomeWindow.getBounds()).workArea;
+    const bounds = clampWindowBounds(workArea, desiredWidth, desiredHeight);
     welcomeWindow.setResizable(true);
-    welcomeWindow.setSize(width, height);
+    welcomeWindow.setBounds(bounds);
     welcomeWindow.setResizable(false);
-    welcomeWindow.center();
     welcomeWindow.webContents.reload();
     welcomeWindow.show();
     welcomeWindow.focus();
@@ -879,14 +878,10 @@ function openWelcomeWindow(mode = 'full') {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea;
-  const x = Math.round(workArea.x + (workArea.width - width) / 2);
-  const y = Math.round(workArea.y + (workArea.height - height) / 2);
+  const bounds = clampWindowBounds(workArea, desiredWidth, desiredHeight);
 
   welcomeWindow = new BrowserWindow({
-    width,
-    height,
-    x,
-    y,
+    ...bounds,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
@@ -930,18 +925,16 @@ function openDashboardWindow() {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea;
-  const width = Math.min(820, workArea.width - 40);
-  const height = Math.min(730, workArea.height - 40);
-  const x = Math.round(workArea.x + (workArea.width - width) / 2);
-  const y = Math.round(workArea.y + (workArea.height - height) / 2);
+  const dashBounds = clampWindowBounds(
+    workArea,
+    Math.min(820, workArea.width - 40),
+    Math.min(730, workArea.height - 40)
+  );
 
   dashboardWindow = new BrowserWindow({
-    width,
-    height,
+    ...dashBounds,
     minWidth: 660,
     minHeight: 560,
-    x,
-    y,
     frame: false,
     transparent: false,
     backgroundColor: '#1f7f7a',
@@ -975,16 +968,10 @@ function openSettingsWindow() {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea;
-  const width = 540;
-  const height = Math.min(680, workArea.height - 30);
-  const x = Math.round(workArea.x + (workArea.width - width) / 2);
-  const y = Math.round(workArea.y + (workArea.height - height) / 2);
+  const settingsBounds = clampWindowBounds(workArea, 540, Math.min(680, workArea.height - 30));
 
   settingsWindow = new BrowserWindow({
-    width,
-    height,
-    x,
-    y,
+    ...settingsBounds,
     frame: false,
     transparent: false,
     backgroundColor: '#1f7f7a',

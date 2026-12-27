@@ -747,7 +747,7 @@ document.addEventListener('keydown', (event) => {
     if (typeof openChestAction === 'function') openChestAction();
     return;
   }
-  if (event.key === 'Enter' && document.activeElement && document.activeElement.tagName !== 'BUTTON') {
+  if (event.key === 'Enter' && !(event.target && event.target.closest('button, a, input, select, textarea'))) {
     window.timerAPI.closePopup();
   }
 });

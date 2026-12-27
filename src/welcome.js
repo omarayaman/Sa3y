@@ -71,7 +71,17 @@ function renderPrayerCheckboxes() {
     chip.type = 'button';
     chip.className = `prayer-chip${checked ? ' checked' : ''}${!hasPassed && !checked ? ' upcoming' : ''}`;
     chip.title = info ? `موعدها ${info.timeText}` : p.nameAr;
-    chip.textContent = `${checked ? '☑' : '☐'} ${p.nameAr}`;
+
+    const box = document.createElement('span');
+    box.className = 'chip-box';
+    box.textContent = checked ? '✓' : '';
+
+    const lbl = document.createElement('span');
+    lbl.className = 'chip-label';
+    lbl.textContent = p.nameAr;
+
+    chip.appendChild(box);
+    chip.appendChild(lbl);
 
     chip.addEventListener('click', async () => {
       const nextVal = !currentPrayersDone[p.key];
@@ -235,8 +245,9 @@ window.timerAPI.getWelcomeData().then((data) => {
 
   if (data.prayer && data.prayer.enabled && data.prayer.nextPrayer) {
     const np = data.prayer.nextPrayer;
+    const tomorrowTag = np.isTomorrow ? ' (بكرة)' : '';
     prayerPillEl.textContent =
-      `🕌 ${data.prayer.city.nameAr} • الصلاة الجاية: ${np.nameAr} ${np.timeText} (بعد ${np.remainingText})`;
+      `🕌 ${data.prayer.city.nameAr} • الصلاة الجاية: ${np.nameAr}${tomorrowTag} ${np.timeText} (بعد ${np.remainingText})`;
   } else {
     prayerPillEl.textContent = '🕌 تذكير الصلاة متوقف حالياً من الإعدادات';
   }

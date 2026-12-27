@@ -2921,7 +2921,7 @@ html.night .todo-panel.notebook-panel {
 .ahwagi-scene {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   gap: 10px;
   width: 100%;
@@ -2964,9 +2964,11 @@ html.night .todo-panel.notebook-panel {
 .pop-bubble::after {
   content: "";
   position: absolute;
-  right: -12px;
-  bottom: 16px;
-  border: 6px solid transparent;
+  right: -14px;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  border: 7px solid transparent;
   border-left-color: #1a1410;
 }
 
@@ -2995,7 +2997,7 @@ html.night .todo-panel.notebook-panel {
   text-align: center;
   box-shadow: 3px 3px 0 rgba(26, 20, 16, 0.35);
   transition: transform 0.14s ease, opacity 0.2s ease, box-shadow 0.14s ease;
-  animation: slipPop 0.34s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+  animation: slipPop 0.3s ease-out both;
   -webkit-mask:
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom/12px 51% repeat-x,
     linear-gradient(#000 0 0) top/100% 50% no-repeat;
@@ -3005,7 +3007,7 @@ html.night .todo-panel.notebook-panel {
 }
 
 .order-slip:hover {
-  transform: translateY(-5px) rotate(-2deg);
+  transform: translateY(-4px);
   box-shadow: 5px 6px 0 rgba(26, 20, 16, 0.45);
 }
 
@@ -3016,11 +3018,11 @@ html.night .todo-panel.notebook-panel {
 @keyframes slipPop {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.86) rotate(2deg);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1) rotate(0deg);
+    transform: translateY(0);
   }
 }
 
@@ -4185,17 +4187,20 @@ body.salawat-page {
   display: none;
 }
 
-.aw-rig,
 .aw-head,
-.aw-arm-tray,
-.aw-arm-thumb,
 .aw-tray-group,
-.aw-leg-l,
-.aw-leg-r,
-.aw-eyes-open,
-.aw-arms-stretch {
+.aw-eyes-open {
   transform-box: fill-box;
   transform-origin: center center;
+}
+
+.aw-rig,
+.aw-arm-tray,
+.aw-arm-thumb,
+.aw-leg-l,
+.aw-leg-r,
+.aw-arms-stretch {
+  transform-box: view-box;
 }
 
 .aw-rig {
@@ -4268,7 +4273,7 @@ body.salawat-page {
 
 @keyframes awThumbEncourage {
   0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-7deg) translateY(-1.5px); }
+  50% { transform: rotate(7deg); }
 }
 
 @keyframes awTrayHover {
@@ -4282,7 +4287,7 @@ body.salawat-page {
 }
 
 .ahwagi-3d-host[data-state="serve"] .aw-arm-tray {
-  transform: rotate(-6deg) translateY(-3px);
+  transform: rotate(-6deg);
 }
 
 .ahwagi-3d-host[data-state="serve"] .aw-sparkles {
@@ -4345,11 +4350,11 @@ body.salawat-page {
 }
 
 .ahwagi-3d-host[data-state="cheer"] .aw-arm-tray {
-  transform: rotate(-10deg) translateY(-5px);
+  transform: rotate(-10deg);
 }
 
 .ahwagi-3d-host[data-state="cheer"] .aw-arm-thumb {
-  transform: rotate(-18deg) translateY(-4px);
+  transform: rotate(16deg);
 }
 
 .ahwagi-3d-host[data-state="cheer"] .aw-sparkles * {
@@ -4397,11 +4402,11 @@ body.salawat-page {
 }
 
 .ahwagi-3d-host[data-state="sleep"] .aw-arm-tray {
-  transform: rotate(10deg) translateY(8px);
+  transform: rotate(8deg);
 }
 
 .ahwagi-3d-host[data-state="sleep"] .aw-arm-thumb {
-  transform: rotate(18deg) translateY(6px);
+  transform: rotate(-14deg);
 }
 
 @keyframes awSleep {
@@ -4454,3 +4459,278 @@ body.salawat-page {
   width: 60px;
   height: 70px;
 }
+
+/* ============================================================================
+ * 10. تحسينات التناسق، التباين الليلي، المحاذاة العربية RTL، وتوزيع العناصر
+ * ============================================================================ */
+
+/* حجم القهوجي الكامل في الودجت (تجاوز القاعدة القديمة #miniBuddy) */
+#miniBuddy.ahwagi-3d-widget {
+  width: 98px;
+  height: 118px;
+  image-rendering: auto;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.36));
+}
+
+.buddy-zz {
+  top: 4px;
+  right: 6px;
+}
+
+.buddy-bubble {
+  bottom: 114px;
+  right: 0;
+}
+
+/* شاشة الترحيب وبداية اليوم */
+.welcome-body {
+  overflow-y: auto;
+}
+
+.welcome-win.ahwa-wall .welcome-body {
+  padding: 6px 12px;
+  gap: 6px;
+}
+
+#welcomeTasksCard {
+  min-height: 175px;
+}
+
+.welcome-footer {
+  flex: none;
+  position: relative;
+  z-index: 2;
+}
+
+.welcome-prayer-pill {
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.4;
+  padding: 4px 8px;
+}
+
+.prayer-chips-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.prayer-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 5px 4px;
+}
+
+.chip-box {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #1a1410;
+  background: #fff;
+  color: #2e8b57;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* عداد الصلاة على النبي ﷺ */
+#salawatCounter {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+.salawat-win.ahwa-wall .salawat-body {
+  margin: 5px 10px 6px;
+  padding: 8px 12px;
+  gap: 7px;
+}
+
+/* تباين الوضع الليلي ومحاذاة النوتة */
+html.night .task-item.is-active .task-mins {
+  color: #ffd166;
+}
+
+.ahwa-notebook .note-dotted-input::placeholder {
+  color: #7a6f62;
+  opacity: 1;
+}
+
+html.night .ahwa-notebook .note-dotted-input::placeholder {
+  color: rgba(245, 236, 215, 0.54);
+  opacity: 1;
+}
+
+html.night .ahwa-notebook .task-item.done .task-name,
+html.night .dash-notebook-card .day-task-row.done .day-task-name {
+  color: #96abb4;
+}
+
+html.night .task-del-btn {
+  color: #ff7b72;
+}
+
+.task-del-btn,
+.task-edit-btn {
+  min-width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.ahwa-notebook .active-task-bar {
+  width: calc(100% - 24px);
+  margin-right: 24px;
+  box-sizing: border-box;
+}
+
+.ahwa-notebook .notebook-list {
+  min-height: 112px;
+}
+
+.dash-notebook-card #dashDuaToast {
+  width: calc(100% - 24px);
+  margin-right: 24px;
+  box-sizing: border-box;
+}
+
+/* الداشبورد والعرض الضيق (660px) وعزل النسب الرقمية */
+.dash-streak-badge,
+.dash-week-chip {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dash-title-right,
+.dash-title-left {
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 740px) {
+  .dashboard-win .ahwa-sign-header {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  .dashboard-win .ahwa-sign-title {
+    font-size: 13px;
+  }
+
+  .dashboard-win .dash-week-chip {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+
+  .dashboard-win .dash-streak-badge {
+    font-size: 10px;
+    padding: 2px 5px;
+  }
+
+  .chalk-summary-strip {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 12px;
+  }
+}
+
+.day-editor-split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+#kpiPray,
+.hm-table td:last-child,
+#taskCountText,
+#relProgressMini {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+html.night .hm-insight {
+  background: rgba(246, 201, 69, 0.14);
+  color: var(--ink);
+}
+
+/* شاشة الإعدادات وتظبيط مواعيد الصلاة */
+.intervals-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.field {
+  min-width: 0;
+}
+
+.field .px-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.chk-label input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: #2e8b57;
+  cursor: pointer;
+  flex: none;
+}
+
+.offset-controls {
+  direction: ltr;
+  flex: none;
+}
+
+.offset-controls .mini-btn {
+  min-width: 26px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prayer-time-col {
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-win.ahwa-wall .settings-content {
+  padding: 8px 14px 10px;
+  gap: 9px;
+}
+
+.prayer-offset-row {
+  padding: 5px 8px;
+}
+
+/* أمان التمرير داخل التنبيهات وإبراز التركيز بلوحة المفاتيح */
+.popup-win.ahwa-wall .popup-body {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+button:focus-visible,
+.pbtn:focus-visible,
+.mini-btn:focus-visible,
+.px-btn:focus-visible,
+.prayer-chip:focus-visible,
+.ahwa-tab-btn:focus-visible,
+.dash-nav-btn:focus-visible,
+.chalk-day-box:focus-visible,
+.order-slip:focus-visible,
+.choice-chip:focus-visible,
+.close-x:focus-visible,
+.salawat-btn:focus-visible,
+.mini-pill-btn:focus-visible,
+.expand-today-btn:focus-visible {
+  outline: 2px solid #3b6fd4;
+  outline-offset: 2px;
+}
+

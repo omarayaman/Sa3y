@@ -72,6 +72,8 @@ let selectedDateKey = null;
 let duaTimer = null;
 let goalDebounceTimer = null;
 let lastSavedGoalText = '';
+let isInlineRenaming = false;
+let pendingReloadAfterRename = false;
 
 function updateThemeButton(info) {
   const isNight = info && info.resolvedTheme === 'dark';
@@ -126,13 +128,28 @@ function startInlineRename(targetEl, currentName, onCommit, onCancel) {
   input.maxLength = 75;
   input.value = currentName;
 
+  isInlineRenaming = true;
   let finished = false;
-  const finish = (save) => {
+  const finish = async (save) => {
     if (finished) return;
     finished = true;
     const nextVal = input.value.trim();
     if (save && nextVal && nextVal !== currentName) {
-      onCommit(nextVal);
+      try {
+        await onCommit(nextVal);
+      } finally {
+        isInlineRenaming = false;
+        if (pendingReloadAfterRename) {
+          pendingReloadAfterRename = false;
+          loadWeek(weekOffset);
+        }
+      }
+      return;
+    }
+    isInlineRenaming = false;
+    if (pendingReloadAfterRename) {
+      pendingReloadAfterRename = false;
+      loadWeek(weekOffset);
     } else {
       onCancel();
     }
@@ -296,6 +313,11 @@ function renderWeekBars(summary) {
     btn.appendChild(miniBars);
 
     btn.addEventListener('click', () => {
+      if (duaTimer) {
+        clearTimeout(duaTimer);
+        duaTimer = null;
+      }
+      dashDuaToast.style.display = 'none';
       selectedDateKey = day.dateKey;
       renderAllViews();
     });
@@ -711,6 +733,10 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.timerAPI.onJournalUpdate(() => {
+  if (isInlineRenaming) {
+    pendingReloadAfterRename = true;
+    return;
+  }
   loadWeek(weekOffset);
 });
 
