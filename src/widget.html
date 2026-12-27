@@ -21,7 +21,7 @@
 
         <!-- الصينية النحاس السداسية / الثمانية الناعمة + حلقة SVG + كوباية ازاز -->
         <div class="tray-wrap" id="trayWrap">
-          <div class="tray-smooth" id="trayUnit" title="دبل كليك يصغّر لكوباية شاي">
+          <div class="tray-smooth" id="trayUnit" title="اسحب الصينية لأي مكان على الشاشة">
             <div class="tray-clip tray-shadow"></div>
             <div class="tray-clip tray-outer"></div>
             <div class="tray-clip tray-body"></div>
@@ -57,6 +57,7 @@
               <button type="button" data-act="dashboard">🟩 سبورة الحساب</button>
               <button type="button" data-act="settings">⚙️ ظبّط مزاجك</button>
               <button type="button" data-act="theme" id="menuThemeBtn">🌙 وضع ليلي</button>
+              <button type="button" data-act="pin" id="menuPinBtn">📌 عائم فوق الكل: شغّال</button>
               <button type="button" data-act="reset">↺ من الأول</button>
               <button type="button" data-act="mini">🍵 صغّره لكوباية</button>
               <button type="button" data-act="hide">✕ خبّيه جنب الساعة</button>
@@ -71,7 +72,7 @@
       <!-- الشريط السفلي الرفيع: نقط الصلاة + الصلاة الجاية + زرار النوتة -->
       <div class="widget-bottom-strip">
         <div class="prayer-dots" id="prayerDots" title="صلوات النهاردة — دوس على النقطة تعلّمها"></div>
-        <div class="prayer-strip-inline" id="prayerStrip">🕌 جاري حساب الصلاة...</div>
+        <div class="prayer-strip-inline" id="prayerStrip" title="اسحب لتحريك الصينية">🕌 جاري حساب الصلاة...</div>
         <button class="expand-today-btn" id="todoToggleBtn" type="button" title="النوتة وورد النهاردة">
           📒 النوتة <span id="taskCountText" class="mono">0/0</span> <span id="expandArrow">▾</span>
         </button>
@@ -81,7 +82,7 @@
     <!-- الوضع المصغّر: كوباية الشاي الازاز + القهوجي 3D بيطلّ في الأحداث -->
     <div class="mini-wrap" id="miniWrap">
       <div id="miniPeekHead" class="mini-peek-head ahwagi-3d-host ahwagi-3d-head"></div>
-      <div class="mini-pill" id="miniPill" title="دبل كليك يرجّع الصينية">
+      <div class="mini-pill" id="miniPill" title="اسحب لأي مكان على الشاشة">
         <div class="mini-glass"><i class="mini-glass-tea" id="miniTeaFill"></i></div>
         <span class="mini-dot" id="miniDot"></span>
         <span class="mini-clock mono" id="miniClock">0:00:00</span>
@@ -94,7 +95,7 @@
 
     <!-- الكراسة الحقيقية (النوتة) -->
     <div class="todo-panel ahwa-notebook" id="todoPanel">
-      <div class="todo-header">
+      <div class="todo-header" title="اسحب لتحريك الصينية">
         <span class="todo-title note-blue-title" id="noteDayLabel">طلبات النهاردة</span>
         <button class="mini-btn" id="newDayBtn" type="button" title="مسح طلبات الشغل والبدء من جديد">صباحية جديدة</button>
       </div>

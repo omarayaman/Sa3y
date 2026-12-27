@@ -31,6 +31,7 @@ const pauseBtn = document.getElementById('pauseBtn');
 const moreBtn = document.getElementById('moreBtn');
 const widgetMenuEl = document.getElementById('widgetMenu');
 const menuThemeBtn = document.getElementById('menuThemeBtn');
+const menuPinBtn = document.getElementById('menuPinBtn');
 
 const prayerDotsEl = document.getElementById('prayerDots');
 const prayerStripEl = document.getElementById('prayerStrip');
@@ -655,11 +656,17 @@ function setMenuOpen(open) {
   window.timerAPI.setWidgetMenuOpen(isMenuOpen);
 }
 
+function syncPinMenuLabel(onTop) {
+  if (!menuPinBtn) return;
+  menuPinBtn.textContent = onTop !== false ? '📌 عائم فوق الكل: شغّال' : '📌 عائم فوق الكل: مقفول';
+}
+
 function applyThemeInfo(info) {
   if (!info) return;
   isNightMode = info.resolvedTheme === 'dark';
   document.documentElement.classList.toggle('no-anim', info.animations === false);
   menuThemeBtn.textContent = isNightMode ? '☀️ وضع نهاري' : '🌙 وضع ليلي';
+  if (typeof info.alwaysOnTop === 'boolean') syncPinMenuLabel(info.alwaysOnTop);
   if (typeof info.animations === 'boolean') animationsEnabled = info.animations;
   if (info.resetAnim === 'sweep' || info.resetAnim === 'stomp') resetAnimStyle = info.resetAnim;
   if (info.trayShape === 'oct' || info.trayShape === 'hex') trayShape = info.trayShape;
@@ -879,6 +886,7 @@ function renderDayReligious(snapshot) {
 function renderState(state) {
   if (!state) return;
   latestState = state;
+  if (typeof state.alwaysOnTop === 'boolean') syncPinMenuLabel(state.alwaysOnTop);
   if (typeof state.animations === 'boolean') {
     animationsEnabled = state.animations;
     document.documentElement.classList.toggle('no-anim', !animationsEnabled);
@@ -1145,6 +1153,7 @@ widgetMenuEl.addEventListener('click', (e) => {
   if (act === 'dashboard') window.timerAPI.openDashboard();
   else if (act === 'settings') window.timerAPI.openSettings();
   else if (act === 'theme') window.timerAPI.toggleTheme();
+  else if (act === 'pin') window.timerAPI.toggleAlwaysOnTop();
   else if (act === 'reset') window.timerAPI.resetTimer();
   else if (act === 'mini') window.timerAPI.setMiniMode(true);
   else if (act === 'hide') window.timerAPI.hideWidget();

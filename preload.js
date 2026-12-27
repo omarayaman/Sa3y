@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('timerAPI', {
   setMiniMode: (mini) => ipcRenderer.send('widget:set-mini-mode', mini),
   setTodoExpanded: (expanded) => ipcRenderer.send('widget:set-todo-expanded', expanded),
   setWidgetMenuOpen: (open) => ipcRenderer.send('widget:set-menu-open', open),
+  resetWidgetPosition: () => ipcRenderer.send('widget:reset-position'),
   onResetAnim: (cb) => subscribe('timer:reset-anim', cb),
   onWidgetCelebrate: (cb) => subscribe('widget:celebrate', cb),
   onMiniPeek: (cb) => subscribe('widget:mini-peek', cb),
@@ -32,6 +33,7 @@ contextBridge.exposeInMainWorld('timerAPI', {
   // --- دوال المظهر والوضع الليلي ---
   getTheme: () => ipcRenderer.invoke('ui:get-theme'),
   toggleTheme: () => ipcRenderer.invoke('ui:toggle-theme'),
+  toggleAlwaysOnTop: () => ipcRenderer.invoke('ui:toggle-always-on-top'),
   onThemeUpdate: (cb) => subscribe('ui:theme-update', cb),
 
   // --- دوال قائمة مهام الشغل ومؤقت المهمة ---

@@ -2499,7 +2499,9 @@ body.widget-page {
   gap: 5px;
   direction: rtl;
   -webkit-app-region: drag;
-  cursor: move;
+  app-region: drag;
+  user-select: none;
+  cursor: grab;
 }
 
 .widget-shell.tray-shell.is-paused {
@@ -2617,7 +2619,10 @@ body.widget-page {
   display: flex;
   align-items: center;
   justify-content: center;
-  -webkit-app-region: no-drag;
+  -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
+  cursor: grab;
 }
 
 #trayCanvas {
@@ -2655,7 +2660,8 @@ body.widget-page {
   padding-bottom: 18px;
   width: 58px;
   flex: none;
-  -webkit-app-region: no-drag;
+  -webkit-app-region: drag;
+  app-region: drag;
 }
 
 .tray-side-actions .more-btn {
@@ -2733,7 +2739,10 @@ body.widget-page {
   background: var(--paper);
   border: 3px solid var(--border);
   box-shadow: 3px 3px 0 var(--shadow);
-  -webkit-app-region: no-drag;
+  -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
+  cursor: grab;
 }
 
 .widget-shell.tray-shell .prayer-strip-inline {
@@ -3294,14 +3303,18 @@ html.night {
   box-shadow: 0 0 0 5px #1a1410, 4px 5px 0 5px rgba(0, 0, 0, 0.42);
   color: #1a1410;
   -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
   cursor: move;
   flex: none;
 }
 
 .ahwa-sign-header button,
 .ahwa-sign-header input,
+.ahwa-sign-header select,
 .ahwa-sign-header .no-drag {
   -webkit-app-region: no-drag;
+  app-region: no-drag;
 }
 
 .ahwa-sign-title {
@@ -3420,7 +3433,10 @@ html.night {
   align-items: center;
   justify-content: center;
   position: relative;
-  -webkit-app-region: no-drag;
+  -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
+  cursor: grab;
 }
 
 .tray-smooth {
@@ -4732,5 +4748,79 @@ button:focus-visible,
 .expand-today-btn:focus-visible {
   outline: 2px solid #3b6fd4;
   outline-offset: 2px;
+}
+
+/* تحريك الودجت العائم ومناطق السحب */
+.widget-shell.tray-shell,
+.tray-stage,
+.ahwagi-stage,
+#miniBuddy,
+.tray-wrap,
+.tray-smooth,
+.tray-smooth .tray-clip,
+.tray-readout,
+.tray-side-actions,
+.tray-side-actions .status-pill,
+.widget-shell.tray-shell .widget-bottom-strip,
+.widget-shell.tray-shell .prayer-strip-inline,
+.mini-pill,
+.todo-header,
+.drawer-footer-stats,
+.bunting-triangles {
+  -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
+}
+
+.tray-wrap,
+.tray-smooth,
+.widget-shell.tray-shell .widget-bottom-strip,
+.mini-pill,
+.todo-header,
+.drawer-footer-stats {
+  cursor: grab;
+}
+
+.tray-wrap:active,
+.tray-smooth:active,
+.widget-shell.tray-shell .widget-bottom-strip:active,
+.mini-pill:active,
+.todo-header:active,
+.drawer-footer-stats:active {
+  cursor: grabbing;
+}
+
+.tray-top-btn,
+.more-wrap,
+.more-btn,
+.widget-menu,
+.widget-menu button,
+.tray-pause-mini,
+.prayer-dots,
+.prayer-dot,
+.expand-today-btn,
+.mini-pill-btns,
+.mini-pill-btn,
+.todo-header button,
+.todo-panel button,
+.todo-panel input,
+.todo-panel select,
+.todo-panel textarea,
+.todo-panel a,
+.no-drag {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.mini-pill .mini-pill-btns {
+  max-width: 64px;
+  opacity: 1;
+  overflow: visible;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.widget-menu button {
+  padding: 6px 10px;
 }
 

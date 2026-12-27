@@ -406,14 +406,15 @@ function getInitialWidgetPosition(width, height) {
   const saved = appSettings && appSettings.ui && appSettings.ui.widgetPos;
   if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
     const displays = screen.getAllDisplays();
-    const overlaps = displays.some((d) => {
+    const matched = displays.find((d) => {
       const wa = d.workArea;
       const overlapX = Math.min(saved.x + width, wa.x + wa.width) - Math.max(saved.x, wa.x);
       const overlapY = Math.min(saved.y + height, wa.y + wa.height) - Math.max(saved.y, wa.y);
       return overlapX >= 80 && overlapY >= 60;
     });
-    if (overlaps) {
-      return { x: Math.round(saved.x), y: Math.round(saved.y) };
+    if (matched) {
+      const clamped = clampWindowBounds(matched.workArea, width, height, saved.x, saved.y);
+      return { x: clamped.x, y: clamped.y };
     }
   }
   return {
@@ -426,7 +427,7 @@ function scheduleSaveWidgetPos(x, y) {
   if (widgetPosSaveTimer) clearTimeout(widgetPosSaveTimer);
   widgetPosSaveTimer = setTimeout(() => {
     widgetPosSaveTimer = null;
-    if (miniMode || !appSettingsPath) return;
+    if (!appSettingsPath) return;
     appSettings = saveAppSettings(appSettingsPath, {
       ...(appSettings || {}),
       ui: {
@@ -450,6 +451,35 @@ function clampWindowBounds(workArea, desiredWidth, desiredHeight, desiredX = nul
   return { x, y, width, height };
 }
 
+function resetWidgetPosition() {
+  if (!widgetWindow || widgetWindow.isDestroyed()) return;
+  const bounds = widgetWindow.getBounds();
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const width = bounds.width;
+  const height = bounds.height;
+  const nextBounds = clampWindowBounds(
+    workArea,
+    width,
+    height,
+    Math.round(workArea.x + (workArea.width - width) / 2),
+    workArea.y + 12
+  );
+  widgetWindow.setResizable(true);
+  widgetWindow.setBounds(nextBounds);
+  widgetWindow.setResizable(false);
+  applyWidgetAlwaysOnTop();
+  const saveX = miniMode
+    ? Math.min(
+        Math.max(
+          Math.round(nextBounds.x + (nextBounds.width - WIDGET_WIDTH) / 2),
+          workArea.x
+        ),
+        workArea.x + workArea.width - WIDGET_WIDTH
+      )
+    : nextBounds.x;
+  scheduleSaveWidgetPos(saveX, nextBounds.y);
+}
+
 function createWidgetWindow() {
   const { x, y } = getInitialWidgetPosition(WIDGET_WIDTH, WIDGET_COMPACT_HEIGHT);
 
@@ -462,6 +492,7 @@ function createWidgetWindow() {
     transparent: true,
     backgroundColor: '#00000000',
     hasShadow: false,
+    movable: true,
     resizable: false,
     maximizable: false,
     fullscreenable: false,
@@ -476,6 +507,10 @@ function createWidgetWindow() {
 
   applyWidgetAlwaysOnTop();
   widgetWindow.loadFile(path.join(__dirname, 'src', 'widget.html'));
+
+  widgetWindow.on('show', () => {
+    applyWidgetAlwaysOnTop();
+  });
 
   widgetWindow.on('moved', () => {
     if (isSnappingWidget || !widgetWindow || widgetWindow.isDestroyed()) return;
@@ -504,9 +539,15 @@ function createWidgetWindow() {
       }, 60);
     }
 
-    if (!miniMode) {
-      scheduleSaveWidgetPos(nextX, nextY);
-    }
+    applyWidgetAlwaysOnTop();
+
+    const saveX = miniMode
+      ? Math.min(
+          Math.max(Math.round(nextX + (bounds.width - WIDGET_WIDTH) / 2), wa.x),
+          wa.x + wa.width - WIDGET_WIDTH
+        )
+      : nextX;
+    scheduleSaveWidgetPos(saveX, nextY);
   });
 
   widgetWindow.on('close', (event) => {
@@ -535,7 +576,7 @@ function resizeWidgetForTodo(expanded) {
       clearTimeout(miniPeekTimer);
       miniPeekTimer = null;
     }
-    targetX = null;
+    targetX = Math.round(bounds.x + (bounds.width - WIDGET_WIDTH) / 2);
   }
 
   const nextBounds = clampWindowBounds(workArea, WIDGET_WIDTH, targetHeight, targetX, targetY);
@@ -543,6 +584,7 @@ function resizeWidgetForTodo(expanded) {
   widgetWindow.setResizable(true);
   widgetWindow.setBounds(nextBounds);
   widgetWindow.setResizable(false);
+  applyWidgetAlwaysOnTop();
   broadcastState();
   updateTrayMenu();
 }
@@ -559,6 +601,7 @@ function setWidgetMenuOpen(open) {
   widgetWindow.setResizable(true);
   widgetWindow.setBounds(nextBounds);
   widgetWindow.setResizable(false);
+  applyWidgetAlwaysOnTop();
 }
 
 function setWidgetMiniMode(mini) {
@@ -572,7 +615,8 @@ function setWidgetMiniMode(mini) {
   }
   if (!widgetWindow || widgetWindow.isDestroyed()) return;
 
-  const workArea = screen.getDisplayMatching(widgetWindow.getBounds()).workArea;
+  const curBounds = widgetWindow.getBounds();
+  const workArea = screen.getDisplayMatching(curBounds).workArea;
   const width = miniMode ? WIDGET_MINI_WIDTH : WIDGET_WIDTH;
   const expandedH = Math.min(WIDGET_EXPANDED_HEIGHT, Math.max(460, workArea.height - 20));
   const height = miniMode
@@ -580,18 +624,17 @@ function setWidgetMiniMode(mini) {
     : todoExpanded
       ? expandedH
       : WIDGET_COMPACT_HEIGHT;
-  const nextBounds = clampWindowBounds(
-    workArea,
-    width,
-    height,
-    null,
-    miniMode ? workArea.y + 6 : workArea.y + 8
-  );
+  const targetX = Math.round(curBounds.x + (curBounds.width - width) / 2);
+  const targetY = curBounds.y;
+  const nextBounds = clampWindowBounds(workArea, width, height, targetX, targetY);
 
   widgetWindow.setResizable(true);
   widgetWindow.setBounds(nextBounds);
   widgetWindow.setResizable(false);
   applyWidgetAlwaysOnTop();
+  if (!miniMode) {
+    scheduleSaveWidgetPos(nextBounds.x, nextBounds.y);
+  }
   broadcastState();
   updateTrayMenu();
 }
@@ -606,14 +649,19 @@ function triggerMiniPeek(emoji = '') {
   }
 
   const bounds = widgetWindow.getBounds();
+  const prevY = bounds.y;
+  const workArea = screen.getDisplayMatching(bounds).workArea;
+  const peekBounds = clampWindowBounds(
+    workArea,
+    WIDGET_MINI_WIDTH,
+    WIDGET_MINI_PEEK_HEIGHT,
+    bounds.x,
+    bounds.y
+  );
   widgetWindow.setResizable(true);
-  widgetWindow.setBounds({
-    x: bounds.x,
-    y: bounds.y,
-    width: WIDGET_MINI_WIDTH,
-    height: WIDGET_MINI_PEEK_HEIGHT,
-  });
+  widgetWindow.setBounds(peekBounds);
   widgetWindow.setResizable(false);
+  applyWidgetAlwaysOnTop();
   widgetWindow.webContents.send('widget:mini-peek', { active: true, emoji });
 
   miniPeekTimer = setTimeout(() => {
@@ -623,14 +671,18 @@ function triggerMiniPeek(emoji = '') {
     setTimeout(() => {
       if (!miniMode || !widgetWindow || widgetWindow.isDestroyed()) return;
       const cur = widgetWindow.getBounds();
+      const curWa = screen.getDisplayMatching(cur).workArea;
+      const collapsedBounds = clampWindowBounds(
+        curWa,
+        WIDGET_MINI_WIDTH,
+        WIDGET_MINI_HEIGHT,
+        cur.x,
+        prevY
+      );
       widgetWindow.setResizable(true);
-      widgetWindow.setBounds({
-        x: cur.x,
-        y: cur.y,
-        width: WIDGET_MINI_WIDTH,
-        height: WIDGET_MINI_HEIGHT,
-      });
+      widgetWindow.setBounds(collapsedBounds);
       widgetWindow.setResizable(false);
+      applyWidgetAlwaysOnTop();
     }, 240);
   }, 1750);
 }
@@ -782,6 +834,7 @@ function openPopup(kind, payload = null) {
     transparent: true,
     backgroundColor: '#00000000',
     hasShadow: false,
+    movable: true,
     resizable: false,
     maximizable: false,
     fullscreenable: false,
@@ -833,6 +886,7 @@ function openSalawatWindow() {
     transparent: true,
     backgroundColor: '#00000000',
     hasShadow: false,
+    movable: true,
     resizable: false,
     maximizable: false,
     fullscreenable: false,
@@ -886,6 +940,7 @@ function openWelcomeWindow(mode = 'full') {
     transparent: true,
     backgroundColor: '#00000000',
     hasShadow: false,
+    movable: true,
     resizable: false,
     maximizable: false,
     fullscreenable: false,
@@ -939,6 +994,7 @@ function openDashboardWindow() {
     transparent: false,
     backgroundColor: '#1f7f7a',
     hasShadow: true,
+    movable: true,
     resizable: true,
     minimizable: true,
     maximizable: true,
@@ -976,6 +1032,7 @@ function openSettingsWindow() {
     transparent: false,
     backgroundColor: '#1f7f7a',
     hasShadow: true,
+    movable: true,
     resizable: false,
     minimizable: true,
     maximizable: false,
@@ -1137,6 +1194,31 @@ function updateTrayMenu() {
       click: () => {
         showWidget();
         resizeWidgetForTodo(true);
+      },
+    },
+    {
+      label: 'دايماً فوق النوافذ (عائم)',
+      type: 'checkbox',
+      checked: getWidgetAlwaysOnTop(),
+      click: (menuItem) => {
+        appSettings = saveAppSettings(appSettingsPath, {
+          ...(appSettings || {}),
+          ui: {
+            ...((appSettings && appSettings.ui) || {}),
+            alwaysOnTop: Boolean(menuItem.checked),
+          },
+        });
+        applyWidgetAlwaysOnTop();
+        broadcastTheme(true);
+        broadcastState();
+        updateTrayMenu();
+      },
+    },
+    {
+      label: 'رجّع الصينية لمكانها',
+      click: () => {
+        showWidget();
+        resetWidgetPosition();
       },
     },
     {
@@ -1377,6 +1459,9 @@ ipcMain.on('widget:set-todo-expanded', (_event, expanded) => {
 ipcMain.on('widget:set-menu-open', (_event, open) => {
   setWidgetMenuOpen(open);
 });
+ipcMain.on('widget:reset-position', () => {
+  resetWidgetPosition();
+});
 
 ipcMain.handle('ui:get-theme', () => resolveTheme());
 ipcMain.handle('ui:toggle-theme', () => {
@@ -1390,6 +1475,21 @@ ipcMain.handle('ui:toggle-theme', () => {
     },
   });
   return broadcastTheme(true);
+});
+ipcMain.handle('ui:toggle-always-on-top', () => {
+  const nextOnTop = !getWidgetAlwaysOnTop();
+  appSettings = saveAppSettings(appSettingsPath, {
+    ...(appSettings || {}),
+    ui: {
+      ...((appSettings && appSettings.ui) || {}),
+      alwaysOnTop: nextOnTop,
+    },
+  });
+  applyWidgetAlwaysOnTop();
+  const info = broadcastTheme(true);
+  broadcastState();
+  updateTrayMenu();
+  return info;
 });
 
 ipcMain.on('settings:open', () => openSettingsWindow());
