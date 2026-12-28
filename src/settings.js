@@ -17,6 +17,9 @@ const trayShapeSelect = document.getElementById('trayShapeSelect');
 const trayFinishSelect = document.getElementById('trayFinishSelect');
 const alwaysOnTopChk = document.getElementById('alwaysOnTopChk');
 const openAtLoginChk = document.getElementById('openAtLoginChk');
+const appVersionLabel = document.getElementById('appVersionLabel');
+const updateStatusText = document.getElementById('updateStatusText');
+const checkUpdateBtn = document.getElementById('checkUpdateBtn');
 const themeModeSelect = document.getElementById('themeModeSelect');
 const animationsEnabledChk = document.getElementById('animationsEnabledChk');
 const resetAnimSelect = document.getElementById('resetAnimSelect');
@@ -347,6 +350,39 @@ saveSettingsBtn.addEventListener('click', saveAllSettings);
 openTxtBtn.addEventListener('click', () => window.timerAPI.openRewardsFile());
 minSettingsBtn.addEventListener('click', () => window.timerAPI.minimizeSettings());
 closeSettingsBtn.addEventListener('click', () => window.timerAPI.closeSettings());
+
+let currentUpdateState = null;
+function renderUpdateState(st) {
+  if (!st) return;
+  currentUpdateState = st;
+  appVersionLabel.textContent = `الإصدار v${st.currentVersion || '3.2.0'}`;
+  updateStatusText.textContent = st.message || '';
+
+  if (st.status === 'downloaded') {
+    checkUpdateBtn.disabled = false;
+    checkUpdateBtn.textContent = `✨ تثبيت v${st.latestVersion || ''}`;
+  } else if (st.status === 'downloading') {
+    checkUpdateBtn.disabled = true;
+    checkUpdateBtn.textContent = `⬇ جاري التحميل ${st.progress || 0}%`;
+  } else if (st.status === 'checking') {
+    checkUpdateBtn.disabled = true;
+    checkUpdateBtn.textContent = '⏳ جاري الفحص...';
+  } else {
+    checkUpdateBtn.disabled = false;
+    checkUpdateBtn.textContent = '🔄 فحص التحديثات';
+  }
+}
+
+checkUpdateBtn.addEventListener('click', async () => {
+  if (currentUpdateState && currentUpdateState.status === 'downloaded') {
+    window.timerAPI.installUpdateNow();
+    return;
+  }
+  await window.timerAPI.checkForUpdates();
+});
+
+window.timerAPI.onUpdateStatus(renderUpdateState);
+window.timerAPI.getUpdateState().then(renderUpdateState).catch(() => {});
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {

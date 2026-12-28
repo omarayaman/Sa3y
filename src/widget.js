@@ -41,6 +41,7 @@ const expandArrowEl = document.getElementById('expandArrow');
 
 const miniWrapEl = document.getElementById('miniWrap');
 const miniPeekHeadEl = document.getElementById('miniPeekHead');
+const miniRingSvg = document.getElementById('miniRingSvg');
 const miniTeaFillEl = document.getElementById('miniTeaFill');
 const miniPillEl = document.getElementById('miniPill');
 const miniDotEl = document.getElementById('miniDot');
@@ -87,6 +88,8 @@ const PRAYER_LABELS = [
 
 const RING_TICKS = 40;
 let ringRects = [];
+const MINI_RING_TICKS = 28;
+let miniRingRects = [];
 
 let isTodoOpen = false;
 let isMenuOpen = false;
@@ -192,6 +195,25 @@ function initTrayRing() {
   }
 }
 
+function initMiniRing() {
+  if (!miniRingSvg) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  miniRingSvg.textContent = '';
+  miniRingRects = [];
+  for (let i = 0; i < MINI_RING_TICKS; i++) {
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', '-1.7');
+    rect.setAttribute('y', '-47');
+    rect.setAttribute('width', '3.4');
+    rect.setAttribute('height', '7.5');
+    rect.setAttribute('rx', '0.9');
+    rect.setAttribute('transform', `rotate(${(i * 360) / MINI_RING_TICKS})`);
+    rect.setAttribute('fill', '#3a3026');
+    miniRingSvg.appendChild(rect);
+    miniRingRects.push(rect);
+  }
+}
+
 function getCurrentTrayProgress() {
   if (typeof displayedProgressOverride === 'number') {
     return Math.max(0, Math.min(1, displayedProgressOverride));
@@ -203,11 +225,17 @@ function getCurrentTrayProgress() {
 }
 
 function applyTrayAppearanceClasses() {
-  if (!trayUnitEl) return;
-  trayUnitEl.classList.toggle('shape-oct', trayShape === 'oct');
-  trayUnitEl.classList.toggle('finish-cream', trayFinish === 'cream');
-  trayUnitEl.classList.toggle('finish-night', trayFinish === 'night');
-  trayUnitEl.classList.toggle('is-flashing', trayFlashTicks > 0);
+  const isOct = trayShape === 'oct';
+  const isCream = trayFinish === 'cream';
+  const isNight = trayFinish === 'night';
+  const isFlash = trayFlashTicks > 0;
+  [trayUnitEl, miniPillEl].forEach((el) => {
+    if (!el) return;
+    el.classList.toggle('shape-oct', isOct);
+    el.classList.toggle('finish-cream', isCream);
+    el.classList.toggle('finish-night', isNight);
+    el.classList.toggle('is-flashing', isFlash);
+  });
 }
 
 function renderSmoothTray() {
@@ -231,6 +259,17 @@ function renderSmoothTray() {
     ringRects[i].setAttribute('fill', color);
   }
 
+  const miniFilled = Math.floor(p * MINI_RING_TICKS);
+  for (let i = 0; i < miniRingRects.length; i++) {
+    let color = offColor;
+    if (trayFlashTicks > 0) {
+      color = (i + trayFlashTicks * 2) % 8 < 4 ? '#ffe47a' : '#d4a640';
+    } else if (i < miniFilled || (i === miniFilled && running && blinkOn && animationsEnabled)) {
+      color = running ? onColor : dimColor;
+    }
+    miniRingRects[i].setAttribute('fill', color);
+  }
+
   const pctStr = `${Math.round(p * 100)}%`;
   if (trayTeaFillEl) trayTeaFillEl.style.height = pctStr;
   if (miniTeaFillEl) miniTeaFillEl.style.height = pctStr;
@@ -250,6 +289,10 @@ function renderSmoothTray() {
   if (trayClockEl) {
     trayClockEl.textContent = clockStr;
     trayClockEl.classList.toggle('blink-dim', !running && !blinkOn && animationsEnabled && !clockAnimLocked);
+  }
+
+  if (miniClockEl) {
+    miniClockEl.classList.toggle('blink-dim', !running && !blinkOn && animationsEnabled && !clockAnimLocked);
   }
 
   if (traySubEl) {
@@ -1171,9 +1214,18 @@ window.addEventListener('blur', () => {
   if (isMenuOpen) setMenuOpen(false);
 });
 
-miniPauseBtn.addEventListener('click', () => window.timerAPI.togglePause());
-miniExpandBtn.addEventListener('click', () => window.timerAPI.setMiniMode(false));
-miniPillEl.addEventListener('dblclick', () => window.timerAPI.setMiniMode(false));
+miniPauseBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  window.timerAPI.togglePause();
+});
+miniExpandBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  window.timerAPI.setMiniMode(false);
+});
+miniPillEl.addEventListener('dblclick', (e) => {
+  if (e.target.closest('.mini-pill-btns')) return;
+  window.timerAPI.setMiniMode(false);
+});
 
 addTaskBtn.addEventListener('click', handleAddTask);
 quickTaskInput.addEventListener('keydown', (e) => {
@@ -1223,6 +1275,7 @@ window.timerAPI.onMiniPeek((payload) => {
 });
 
 initTrayRing();
+initMiniRing();
 renderSmoothTray();
 window.timerAPI.getState().then(renderState);
 window.timerAPI.getTasks().then(renderTasks);

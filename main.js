@@ -17,6 +17,7 @@ const {
   Tray,
   Menu,
   Notification,
+  dialog,
   ipcMain,
   screen,
   nativeImage,
@@ -42,6 +43,7 @@ const {
   getWeeklySummary,
 } = require('./src/journal-store');
 const { createTrayIcon } = require('./src/tray-icon');
+const { createUpdater } = require('./src/updater');
 
 app.setAppUserModelId('RewardTimer.DesktopApp');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -53,9 +55,9 @@ const WIDGET_WIDTH = 436;
 const WIDGET_COMPACT_HEIGHT = 266;
 const WIDGET_MENU_HEIGHT = 430;
 const WIDGET_EXPANDED_HEIGHT = 720;
-const WIDGET_MINI_WIDTH = 216;
-const WIDGET_MINI_HEIGHT = 58;
-const WIDGET_MINI_PEEK_HEIGHT = 84;
+const WIDGET_MINI_WIDTH = 150;
+const WIDGET_MINI_HEIGHT = 140;
+const WIDGET_MINI_PEEK_HEIGHT = 172;
 const EDGE_SNAP_PX = 18;
 
 let isSnappingWidget = false;
@@ -70,6 +72,7 @@ let salawatWindow = null;
 let welcomeWindow = null;
 let dashboardWindow = null;
 let tray = null;
+let updater = null;
 
 let tickInterval = null;
 let prayerCheckInterval = null;
@@ -649,14 +652,14 @@ function triggerMiniPeek(emoji = '') {
   }
 
   const bounds = widgetWindow.getBounds();
-  const prevY = bounds.y;
+  const deltaH = WIDGET_MINI_PEEK_HEIGHT - WIDGET_MINI_HEIGHT;
   const workArea = screen.getDisplayMatching(bounds).workArea;
   const peekBounds = clampWindowBounds(
     workArea,
     WIDGET_MINI_WIDTH,
     WIDGET_MINI_PEEK_HEIGHT,
     bounds.x,
-    bounds.y
+    bounds.y - deltaH
   );
   widgetWindow.setResizable(true);
   widgetWindow.setBounds(peekBounds);
@@ -672,12 +675,13 @@ function triggerMiniPeek(emoji = '') {
       if (!miniMode || !widgetWindow || widgetWindow.isDestroyed()) return;
       const cur = widgetWindow.getBounds();
       const curWa = screen.getDisplayMatching(cur).workArea;
+      const collapsedY = cur.y + (cur.height - WIDGET_MINI_HEIGHT);
       const collapsedBounds = clampWindowBounds(
         curWa,
         WIDGET_MINI_WIDTH,
         WIDGET_MINI_HEIGHT,
         cur.x,
-        prevY
+        collapsedY
       );
       widgetWindow.setResizable(true);
       widgetWindow.setBounds(collapsedBounds);
@@ -1263,6 +1267,7 @@ function updateTrayMenu() {
         updateTrayMenu();
       },
     },
+    ...(updater ? [updater.getTrayMenuItem()] : []),
     {
       label: 'تعديل ملف rewards.txt في Notepad',
       click: () => shell.openPath(configPath),
@@ -1490,6 +1495,16 @@ ipcMain.handle('ui:toggle-always-on-top', () => {
   broadcastState();
   updateTrayMenu();
   return info;
+});
+
+ipcMain.handle('updater:get-state', () =>
+  updater ? updater.getState() : { supported: false, status: 'idle', currentVersion: app.getVersion(), latestVersion: null, progress: 0, message: '' }
+);
+ipcMain.handle('updater:check', () =>
+  updater ? updater.checkForUpdates(true) : { ok: false, reason: 'unavailable' }
+);
+ipcMain.on('updater:install', () => {
+  if (updater) updater.installNow();
 });
 
 ipcMain.on('settings:open', () => openSettingsWindow());
@@ -1944,6 +1959,25 @@ app.whenReady().then(() => {
 
   createWidgetWindow();
   createTray();
+  updater = createUpdater({
+    app,
+    dialog,
+    Notification,
+    onStateChange: (nextState) => {
+      updateTrayMenu();
+      if (settingsWindow && !settingsWindow.isDestroyed()) {
+        settingsWindow.webContents.send('updater:status', nextState);
+      }
+    },
+    onBeforeInstall: () => {
+      isQuitting = true;
+      if (journal && journalPath) {
+        saveJournal(journalPath, journal);
+      }
+    },
+  });
+  updateTrayMenu();
+  updater.start();
   startTimerLoop();
   checkPrayers();
   prayerCheckInterval = setInterval(checkPrayers, 15000);
@@ -1965,6 +1999,7 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   isQuitting = true;
+  if (updater) updater.stop();
   if (tickInterval) clearInterval(tickInterval);
   if (prayerCheckInterval) clearInterval(prayerCheckInterval);
   if (journal && journalPath) {

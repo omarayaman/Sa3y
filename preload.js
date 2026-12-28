@@ -30,6 +30,12 @@ contextBridge.exposeInMainWorld('timerAPI', {
   minimizeSettings: () => ipcRenderer.send('settings:minimize'),
   openRewardsFile: () => ipcRenderer.send('config:open'),
 
+  // --- دوال التحديث التلقائي (GitHub Releases) ---
+  getUpdateState: () => ipcRenderer.invoke('updater:get-state'),
+  checkForUpdates: () => ipcRenderer.invoke('updater:check'),
+  installUpdateNow: () => ipcRenderer.send('updater:install'),
+  onUpdateStatus: (cb) => subscribe('updater:status', cb),
+
   // --- دوال المظهر والوضع الليلي ---
   getTheme: () => ipcRenderer.invoke('ui:get-theme'),
   toggleTheme: () => ipcRenderer.invoke('ui:toggle-theme'),

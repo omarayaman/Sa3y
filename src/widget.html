@@ -59,7 +59,7 @@
               <button type="button" data-act="theme" id="menuThemeBtn">🌙 وضع ليلي</button>
               <button type="button" data-act="pin" id="menuPinBtn">📌 عائم فوق الكل: شغّال</button>
               <button type="button" data-act="reset">↺ من الأول</button>
-              <button type="button" data-act="mini">🍵 صغّره لكوباية</button>
+              <button type="button" data-act="mini">⬡ صغّره لسداسي</button>
               <button type="button" data-act="hide">✕ خبّيه جنب الساعة</button>
             </div>
           </div>
@@ -79,16 +79,26 @@
       </div>
     </div>
 
-    <!-- الوضع المصغّر: كوباية الشاي الازاز + القهوجي 3D بيطلّ في الأحداث -->
+    <!-- الوضع المصغّر: سداسي نحاس صغير + حلقة SVG + كوباية الشاي + القهوجي 3D بيطلّ في الأحداث -->
     <div class="mini-wrap" id="miniWrap">
       <div id="miniPeekHead" class="mini-peek-head ahwagi-3d-host ahwagi-3d-head"></div>
-      <div class="mini-pill" id="miniPill" title="اسحب لأي مكان على الشاشة">
-        <div class="mini-glass"><i class="mini-glass-tea" id="miniTeaFill"></i></div>
-        <span class="mini-dot" id="miniDot"></span>
-        <span class="mini-clock mono" id="miniClock">0:00:00</span>
-        <div class="mini-pill-btns">
-          <button class="mini-pill-btn" id="miniPauseBtn" type="button" title="استنى شوية / كمّل">⏸</button>
-          <button class="mini-pill-btn alt" id="miniExpandBtn" type="button" title="رجّع الصينية">▾</button>
+      <div class="mini-pill mini-hex" id="miniPill" title="اسحب لأي مكان على الشاشة · دبل كليك يرجّع الصينية">
+        <div class="mini-clip mini-shadow"></div>
+        <div class="mini-clip mini-outer"></div>
+        <div class="mini-clip mini-body"></div>
+        <div class="mini-clip mini-screen">
+          <svg class="mini-ring-svg" id="miniRingSvg" viewBox="-50 -50 100 100"></svg>
+          <div class="mini-hex-content">
+            <div class="mini-hex-top">
+              <div class="mini-glass"><i class="mini-glass-tea" id="miniTeaFill"></i></div>
+              <span class="mini-dot" id="miniDot"></span>
+            </div>
+            <span class="mini-clock mono" id="miniClock">0:00:00</span>
+            <div class="mini-pill-btns">
+              <button class="mini-pill-btn" id="miniPauseBtn" type="button" title="استنى شوية / كمّل">⏸</button>
+              <button class="mini-pill-btn alt" id="miniExpandBtn" type="button" title="رجّع الصينية">▾</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

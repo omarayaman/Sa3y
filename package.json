@@ -8,6 +8,7 @@
     "start": "electron .",
     "test-mode": "electron . --test",
     "build:installer": "electron-builder --win nsis",
+    "build:publish": "electron-builder --win nsis --publish always",
     "build:exe": "electron-builder --win portable"
   },
   "build": {
@@ -20,8 +21,15 @@
       "main.js",
       "preload.js",
       "src/**/*",
-      "rewards.txt",
-      "node_modules/adhan/**/*"
+      "rewards.txt"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "omarayaman",
+        "repo": "Sa3y",
+        "releaseType": "release"
+      }
     ],
     "extraResources": [
       {
@@ -59,6 +67,7 @@
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
-    "adhan": "^4.4.6"
+    "adhan": "^4.4.6",
+    "electron-updater": "^6.8.11"
   }
 }

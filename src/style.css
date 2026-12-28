@@ -4824,3 +4824,231 @@ button:focus-visible,
   padding: 6px 10px;
 }
 
+/* ============================================================================
+ * 11. الوضع المصغّر السداسي / الثماني (Mini Hex Brass Timer)
+ * ============================================================================ */
+body.widget-page.is-mini {
+  padding: 4px;
+}
+
+body.widget-page.is-mini .mini-wrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.mini-wrap .mini-peek-head.ahwagi-3d-head {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  bottom: 66px;
+  opacity: 0;
+  transition: bottom 0.24s cubic-bezier(0.2, 1.35, 0.4, 1), opacity 0.18s ease;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.mini-wrap.is-peeking .mini-peek-head.ahwagi-3d-head {
+  bottom: 118px;
+  opacity: 1;
+}
+
+.mini-pill.mini-hex {
+  position: relative;
+  z-index: 2;
+  width: 134px;
+  height: 116px;
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: block;
+  direction: ltr;
+  -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
+  cursor: grab;
+}
+
+.mini-pill.mini-hex:active {
+  cursor: grabbing;
+}
+
+.mini-pill.mini-hex.shape-oct {
+  width: 122px;
+  height: 122px;
+}
+
+.mini-hex .mini-clip {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.mini-hex.shape-oct .mini-clip {
+  clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%);
+}
+
+.mini-hex .mini-shadow {
+  inset: 0;
+  transform: translate(4px, 5px);
+  background: rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.mini-hex .mini-outer {
+  inset: 0;
+  background: #1a1410;
+}
+
+.mini-hex .mini-body {
+  inset: 3px;
+  background:
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.065) 0 2px, transparent 2px 5px),
+    linear-gradient(135deg, #f4de9c 0%, #d4a640 42%, #9d721c 100%);
+}
+
+.mini-hex.finish-cream .mini-body {
+  background:
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.03) 0 2px, transparent 2px 5px),
+    linear-gradient(135deg, #fffdf6 0%, #f5ecd7 55%, #d6c8aa 100%);
+}
+
+.mini-hex.finish-night .mini-body,
+html.night .mini-hex.finish-cream .mini-body {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px 5px),
+    linear-gradient(135deg, #324e58 0%, #1c2e36 55%, #0e1a20 100%);
+}
+
+.mini-hex.paused .mini-body {
+  filter: saturate(0.72) brightness(0.92);
+}
+
+.mini-hex .mini-screen {
+  inset: 13px 16px;
+  background: radial-gradient(circle at 50% 35%, #2b211a, #17120e 72%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-hex.shape-oct .mini-screen {
+  inset: 13px;
+}
+
+.mini-hex.has-task .mini-screen {
+  background: radial-gradient(circle at 50% 35%, #1d3538, #121e21 72%);
+}
+
+.mini-ring-svg {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  pointer-events: none;
+}
+
+.mini-hex.is-flashing .mini-ring-svg rect {
+  transition: fill 0.12s ease;
+}
+
+.mini-hex-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 1px;
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+.mini-hex-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.mini-hex .mini-glass {
+  width: 13px;
+  height: 17px;
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+  background: rgba(215, 238, 245, 0.28);
+  border-bottom: 2px solid #cfe3e8;
+  box-shadow: inset 1.5px 0 0 rgba(255, 255, 255, 0.35);
+}
+
+.mini-hex .mini-dot {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid #1a1410;
+  border-radius: 50%;
+  background: #3a9a4a;
+  box-shadow: 0 0 4px rgba(58, 154, 74, 0.7);
+}
+
+.mini-hex .mini-dot.paused {
+  background: #c8382e;
+  box-shadow: 0 0 4px rgba(200, 56, 46, 0.7);
+}
+
+.mini-hex .mini-clock {
+  font-size: 13px;
+  font-weight: 900;
+  color: #f5ecd7;
+  line-height: 1.05;
+  letter-spacing: 0.2px;
+  text-shadow: 0 1px 0 #000;
+  direction: ltr;
+  transition: opacity 0.2s ease;
+}
+
+.mini-hex .mini-clock.blink-dim {
+  opacity: 0.28;
+}
+
+.mini-hex .mini-pill-btns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 2px;
+  max-width: none;
+  opacity: 1;
+  overflow: visible;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.mini-hex .mini-pill-btn {
+  width: 18px;
+  height: 16px;
+  border: 1.5px solid #1a1410;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ffe285, #d4a640);
+  color: #1a1410;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.mini-hex .mini-pill-btn.alt {
+  background: #f5ecd7;
+  color: #1a1410;
+}
+
