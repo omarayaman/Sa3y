@@ -11,10 +11,13 @@ const tabPrayerPane = document.getElementById('tabPrayerPane');
 
 const standMinsInput = document.getElementById('standMinsInput');
 const rewardMinsInput = document.getElementById('rewardMinsInput');
+const breakMinsInput = document.getElementById('breakMinsInput');
 const salawatEnabledChk = document.getElementById('salawatEnabledChk');
 const salawatEveryInput = document.getElementById('salawatEveryInput');
 const trayShapeSelect = document.getElementById('trayShapeSelect');
 const trayFinishSelect = document.getElementById('trayFinishSelect');
+const characterGenderSelect = document.getElementById('characterGenderSelect');
+const tooltipLangSelect = document.getElementById('tooltipLangSelect');
 const alwaysOnTopChk = document.getElementById('alwaysOnTopChk');
 const openAtLoginChk = document.getElementById('openAtLoginChk');
 const appVersionLabel = document.getElementById('appVersionLabel');
@@ -115,11 +118,12 @@ function renderPickers() {
     btn.className = `icon-pick${selectedIcon === icon.id ? ' selected' : ''}`;
     btn.title = icon.label;
 
-    const cvs = document.createElement('canvas');
-    cvs.width = 24;
-    cvs.height = 24;
-    window.drawPixelArt(cvs, icon.id);
-    btn.appendChild(cvs);
+    const artEl = document.createElement('div');
+    artEl.className = 'reward-art-host reward-art-picker';
+    if (window.mountRewardArt) {
+      window.mountRewardArt(artEl, icon.id, { size: 'picker', animate: selectedIcon === icon.id });
+    }
+    btn.appendChild(artEl);
 
     btn.addEventListener('click', () => {
       selectedIcon = icon.id;
@@ -152,10 +156,11 @@ function renderRewardsList() {
     const row = document.createElement('div');
     row.className = 'reward-row';
 
-    const iconCanvas = document.createElement('canvas');
-    iconCanvas.width = 26;
-    iconCanvas.height = 26;
-    window.drawPixelArt(iconCanvas, reward.icon || 'gift');
+    const artEl = document.createElement('div');
+    artEl.className = 'reward-art-host reward-art-row';
+    if (window.mountRewardArt) {
+      window.mountRewardArt(artEl, reward.icon || 'gift', { size: 'picker', animate: false });
+    }
 
     const dot = document.createElement('span');
     dot.className = 'color-dot';
@@ -190,7 +195,7 @@ function renderRewardsList() {
       renderRewardsList();
     });
 
-    row.appendChild(iconCanvas);
+    row.appendChild(artEl);
     row.appendChild(dot);
     row.appendChild(info);
     row.appendChild(delBtn);
@@ -283,10 +288,12 @@ function addRewardItem() {
 async function saveAllSettings() {
   const standMinutes = Math.max(1, parseInt(standMinsInput.value, 10) || 30);
   const rewardMinutes = Math.max(1, parseInt(rewardMinsInput.value, 10) || 60);
+  const breakMinutes = Math.max(1, Math.min(120, parseInt(breakMinsInput.value, 10) || 15));
 
   const cfgRes = await window.timerAPI.saveConfig({
     standMinutes,
     rewardMinutes,
+    breakMinutes,
     rewards: currentRewards,
   });
 
@@ -315,6 +322,8 @@ async function saveAllSettings() {
         trayFinishSelect.value === 'cream' || trayFinishSelect.value === 'night'
           ? trayFinishSelect.value
           : 'brass',
+      characterGender: characterGenderSelect.value === 'girl' ? 'girl' : 'boy',
+      tooltipLang: tooltipLangSelect && tooltipLangSelect.value === 'en' ? 'en' : 'ar',
       alwaysOnTop: alwaysOnTopChk.checked,
       openAtLogin: openAtLoginChk.checked,
     },
@@ -323,6 +332,7 @@ async function saveAllSettings() {
   if (cfgRes && cfgRes.ok && cfgRes.config) {
     standMinsInput.value = cfgRes.config.standMinutes;
     rewardMinsInput.value = cfgRes.config.rewardMinutes;
+    breakMinsInput.value = cfgRes.config.breakMinutes || 15;
     currentRewards = cfgRes.config.rewards;
     renderRewardsList();
   }
@@ -399,6 +409,7 @@ Promise.all([window.timerAPI.getConfig(), window.timerAPI.getAppSettings()]).the
     if (cfg) {
       standMinsInput.value = cfg.standMinutes;
       rewardMinsInput.value = cfg.rewardMinutes;
+      breakMinsInput.value = cfg.breakMinutes || 15;
       currentRewards = Array.isArray(cfg.rewards) ? cfg.rewards : [];
       renderRewardsList();
     }
@@ -431,6 +442,10 @@ Promise.all([window.timerAPI.getConfig(), window.timerAPI.getAppSettings()]).the
           appCfg.ui.trayFinish === 'cream' || appCfg.ui.trayFinish === 'night'
             ? appCfg.ui.trayFinish
             : 'brass';
+        characterGenderSelect.value = appCfg.ui.characterGender === 'girl' ? 'girl' : 'boy';
+        if (tooltipLangSelect) {
+          tooltipLangSelect.value = appCfg.ui.tooltipLang === 'en' ? 'en' : 'ar';
+        }
         alwaysOnTopChk.checked = appCfg.ui.alwaysOnTop !== false;
         openAtLoginChk.checked = appCfg.ui.openAtLogin !== false;
       }

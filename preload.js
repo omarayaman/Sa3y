@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('timerAPI', {
   onTimerUpdate: (cb) => subscribe('timer:update', cb),
   togglePause: () => ipcRenderer.send('timer:toggle-pause'),
   resetTimer: () => ipcRenderer.send('timer:reset'),
+  startBreak: (payload) => ipcRenderer.send('timer:start-break', payload),
+  stopBreak: () => ipcRenderer.send('timer:stop-break'),
   hideWidget: () => ipcRenderer.send('widget:hide'),
   setMiniMode: (mini) => ipcRenderer.send('widget:set-mini-mode', mini),
   setTodoExpanded: (expanded) => ipcRenderer.send('widget:set-todo-expanded', expanded),
@@ -61,6 +63,7 @@ contextBridge.exposeInMainWorld('timerAPI', {
   getAnotherReward: () => ipcRenderer.invoke('popup:another-reward'),
   getRewardsList: () => ipcRenderer.invoke('popup:get-rewards-list'),
   markAdhkarDone: (period) => ipcRenderer.invoke('adhkar:mark-done', period),
+  getAdhkarLibrary: () => ipcRenderer.invoke('adhkar:get-library'),
   closePopup: () => ipcRenderer.send('popup:close'),
 
   // --- دوال إعدادات المكافآت + مواعيد الصلاة والأذكار ---
@@ -87,7 +90,8 @@ contextBridge.exposeInMainWorld('timerAPI', {
   closeWelcome: () => ipcRenderer.send('welcome:close'),
 
   // --- دوال الداشبورد الأسبوعي، سجل الأيام (Checkbox)، والجزء الديني ---
-  openDashboard: () => ipcRenderer.send('dashboard:open'),
+  openDashboard: (opts = null) => ipcRenderer.send('dashboard:open', opts),
+  onDashboardSwitchTab: (cb) => subscribe('dashboard:switch-tab', cb),
   minimizeDashboard: () => ipcRenderer.send('dashboard:minimize'),
   closeDashboard: () => ipcRenderer.send('dashboard:close'),
   getWeeklySummary: (weekOffset = 0) =>

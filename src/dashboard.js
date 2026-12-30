@@ -18,8 +18,20 @@ const weekLabelEl = document.getElementById('weekLabel');
 
 const tabOverviewBtn = document.getElementById('tabOverviewBtn');
 const tabMatrixBtn = document.getElementById('tabMatrixBtn');
+const tabAdhkarBtn = document.getElementById('tabAdhkarBtn');
 const tabOverviewPane = document.getElementById('tabOverviewPane');
 const tabMatrixPane = document.getElementById('tabMatrixPane');
+const tabAdhkarPane = document.getElementById('tabAdhkarPane');
+
+const adhkarCatBarEl = document.getElementById('adhkarCatBar');
+const adhkarCatTitleEl = document.getElementById('adhkarCatTitle');
+const adhkarCatSubEl = document.getElementById('adhkarCatSub');
+const adhkarProgressTextEl = document.getElementById('adhkarProgressText');
+const adhkarProgressFillEl = document.getElementById('adhkarProgressFill');
+const adhkarResetBtn = document.getElementById('adhkarResetBtn');
+const adhkarMarkDoneBtn = document.getElementById('adhkarMarkDoneBtn');
+const adhkarDuaBannerEl = document.getElementById('adhkarDuaBanner');
+const adhkarListEl = document.getElementById('adhkarList');
 
 const goalChkBtn = document.getElementById('goalChkBtn');
 const dashGoalInput = document.getElementById('dashGoalInput');
@@ -75,6 +87,11 @@ let lastSavedGoalText = '';
 let isInlineRenaming = false;
 let pendingReloadAfterRename = false;
 
+let adhkarLibrary = null;
+let activeAdhkarCat = new Date().getHours() >= 14 ? 'evening' : 'morning';
+const adhkarCounts = {};
+const adhkarAutoMarked = new Set();
+
 function updateThemeButton(info) {
   const isNight = info && info.resolvedTheme === 'dark';
   dashThemeBtn.textContent = isNight ? '☀️' : '🌙';
@@ -83,12 +100,133 @@ function updateThemeButton(info) {
 window.addEventListener('app-theme-change', (e) => updateThemeButton(e.detail));
 if (window.__appThemeState) updateThemeButton(window.__appThemeState);
 
-function switchDashTab(tab) {
-  const isOverview = tab === 'overview';
-  tabOverviewBtn.classList.toggle('active', isOverview);
-  tabMatrixBtn.classList.toggle('active', !isOverview);
-  tabOverviewPane.style.display = isOverview ? 'flex' : 'none';
-  tabMatrixPane.style.display = isOverview ? 'none' : 'flex';
+function switchDashTab(tab, opts = null) {
+  const nextTab = tab === 'matrix' ? 'matrix' : tab === 'adhkar' ? 'adhkar' : 'overview';
+  tabOverviewBtn.classList.toggle('active', nextTab === 'overview');
+  tabMatrixBtn.classList.toggle('active', nextTab === 'matrix');
+  if (tabAdhkarBtn) tabAdhkarBtn.classList.toggle('active', nextTab === 'adhkar');
+  tabOverviewPane.style.display = nextTab === 'overview' ? 'flex' : 'none';
+  tabMatrixPane.style.display = nextTab === 'matrix' ? 'flex' : 'none';
+  if (tabAdhkarPane) tabAdhkarPane.style.display = nextTab === 'adhkar' ? 'flex' : 'none';
+
+  if (nextTab === 'adhkar') {
+    if (opts && opts.period && ['morning', 'evening', 'after-prayer'].includes(opts.period)) {
+      activeAdhkarCat = opts.period;
+    }
+    ensureAdhkarLoaded();
+  }
+}
+
+function getCatCounts(catKey) {
+  if (!adhkarCounts[catKey]) adhkarCounts[catKey] = {};
+  return adhkarCounts[catKey];
+}
+
+function renderAdhkarReader() {
+  if (!adhkarLibrary || !adhkarListEl) return;
+  const section = adhkarLibrary[activeAdhkarCat] || adhkarLibrary.morning;
+  if (!section) return;
+
+  if (adhkarCatBarEl) {
+    adhkarCatBarEl.querySelectorAll('.adhkar-cat-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.cat === section.key);
+    });
+  }
+
+  adhkarCatTitleEl.textContent = section.title;
+  adhkarCatSubEl.textContent = section.subtitle;
+  if (adhkarMarkDoneBtn) {
+    adhkarMarkDoneBtn.style.display = section.journalId ? 'inline-flex' : 'none';
+  }
+
+  const counts = getCatCounts(section.key);
+  const items = Array.isArray(section.items) ? section.items : [];
+  let doneItems = 0;
+
+  adhkarListEl.innerHTML = '';
+  items.forEach((item) => {
+    const current = Math.min(item.count, Number(counts[item.id]) || 0);
+    const isDone = current >= item.count;
+    if (isDone) doneItems += 1;
+
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `adhkar-card${isDone ? ' done' : ''}`;
+    card.dataset.dhikrId = item.id;
+
+    const head = document.createElement('div');
+    head.className = 'adhkar-card-head';
+
+    const title = document.createElement('span');
+    title.className = 'adhkar-card-title';
+    title.textContent = item.title;
+
+    const pill = document.createElement('span');
+    pill.className = 'adhkar-count-pill';
+    pill.textContent = isDone ? `✓ ${item.count}/${item.count}` : `${current} / ${item.count}`;
+
+    head.appendChild(title);
+    head.appendChild(pill);
+
+    const textEl = document.createElement('div');
+    textEl.className = 'adhkar-card-text';
+    textEl.textContent = item.text;
+
+    const foot = document.createElement('div');
+    foot.className = 'adhkar-card-foot';
+    const noteEl = document.createElement('span');
+    noteEl.textContent = item.note || `${item.count}×`;
+    const hintEl = document.createElement('span');
+    hintEl.textContent = isDone ? 'تم بفضل الله ✓' : 'اضغط للعدّ';
+    foot.appendChild(noteEl);
+    foot.appendChild(hintEl);
+
+    card.appendChild(head);
+    card.appendChild(textEl);
+    card.appendChild(foot);
+
+    const bump = async () => {
+      if ((Number(counts[item.id]) || 0) >= item.count) return;
+      counts[item.id] = (Number(counts[item.id]) || 0) + 1;
+      renderAdhkarReader();
+      const allDone = items.every((it) => (Number(counts[it.id]) || 0) >= it.count);
+      if (allDone && section.journalId && !adhkarAutoMarked.has(section.key)) {
+        adhkarAutoMarked.add(section.key);
+        const res = await window.timerAPI.markAdhkarDone(section.key);
+        adhkarDuaBannerEl.textContent = `🤲 ${(res && res.dua) || section.dua}`;
+        adhkarDuaBannerEl.style.display = 'block';
+        loadWeek(weekOffset);
+      } else if (allDone && !section.journalId) {
+        adhkarDuaBannerEl.textContent = `🤲 ${section.dua}`;
+        adhkarDuaBannerEl.style.display = 'block';
+      }
+    };
+
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      bump();
+    });
+    card.addEventListener('click', (e) => {
+      if (e.detail === 0) bump();
+    });
+
+    adhkarListEl.appendChild(card);
+  });
+
+  const pct = items.length > 0 ? Math.round((doneItems / items.length) * 100) : 0;
+  adhkarProgressTextEl.textContent = `${doneItems} / ${items.length}`;
+  adhkarProgressFillEl.style.width = `${pct}%`;
+  if (doneItems < items.length) {
+    adhkarDuaBannerEl.style.display = 'none';
+  }
+}
+
+async function ensureAdhkarLoaded() {
+  if (!adhkarLibrary && window.timerAPI.getAdhkarLibrary) {
+    adhkarLibrary = await window.timerAPI.getAdhkarLibrary();
+  }
+  renderAdhkarReader();
 }
 
 function formatWorkTime(seconds) {
@@ -204,7 +342,7 @@ function renderKPIs(summary) {
   const prevSec = t.prevWorkSeconds || 0;
   const teaCups = Math.max(workDone, Math.floor(workSec / 3600));
 
-  kpiTeaCupsEl.textContent = `${teaCups} شاي`;
+  kpiTeaCupsEl.textContent = `${teaCups} مكافأة`;
   kpiWorkEl.textContent = `${workDone} من ${workTotal}`;
   kpiPrayEl.textContent = `${prayDone}/${prayMax}`;
   kpiSalawatEl.textContent = String(t.salawatCount || 0);
@@ -218,24 +356,27 @@ function renderKPIs(summary) {
     kpiDiffEl.textContent = '';
   }
 
-  // رسالة التشجيع وحالة القهوجي
+  // رسالة التشجيع وحالة الشخصية
+  let nextOutfit = 'casual';
   if (workTotal === 0 && prayDone === 0) {
     dashCheerMode = 'idle';
-    dashCheerTitle.textContent = 'لسه الأسبوع بيبدأ يا معلّم!';
-    dashCheerText.textContent = 'علّم على صلاتك وطلباتك هنا.';
+    dashCheerTitle.textContent = 'لسه الأسبوع بيبدأ!';
+    dashCheerText.textContent = 'سجّل صلاتك ومهامك هنا.';
   } else if (prayPct >= 85 && workPct >= 75) {
     dashCheerMode = 'cheer';
-    dashCheerTitle.textContent = 'توازن عالي دين ودنيا! 🏆';
+    dashCheerTitle.textContent = 'توازن رائع بين دينك وشغلك! 🏆';
     dashCheerText.textContent = `${workPct}% شغل · ${prayPct}% صلاة`;
   } else if (prayPct >= 80) {
     dashCheerMode = 'serve';
+    nextOutfit = 'prayer';
     dashCheerTitle.textContent = 'صلواتك ثابتة ما شاء الله 🕌';
-    dashCheerText.textContent = `فاضلك ${Math.max(0, workTotal - workDone)} طلب بس.`;
+    dashCheerText.textContent = `فاضلك ${Math.max(0, workTotal - workDone)} مهمة بس.`;
   } else {
     dashCheerMode = 'serve';
-    dashCheerTitle.textContent = 'خطوة خطوة يا معلّم 💪';
-    dashCheerText.textContent = `${workDone} طلب · ${prayDone} صلاة`;
+    dashCheerTitle.textContent = 'خطوة خطوة ومكملين 💪';
+    dashCheerText.textContent = `${workDone} مهمة · ${prayDone} صلاة`;
   }
+  if (window.setAhwagiOutfit) window.setAhwagiOutfit(dashTrophy, nextOutfit);
   window.setAhwagiState(dashTrophy, dashCheerMode);
 }
 
@@ -678,6 +819,49 @@ async function addDashWorkTask() {
 
 tabOverviewBtn.addEventListener('click', () => switchDashTab('overview'));
 tabMatrixBtn.addEventListener('click', () => switchDashTab('matrix'));
+if (tabAdhkarBtn) tabAdhkarBtn.addEventListener('click', () => switchDashTab('adhkar'));
+
+if (adhkarCatBarEl) {
+  adhkarCatBarEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.adhkar-cat-btn[data-cat]');
+    if (!btn) return;
+    activeAdhkarCat = btn.dataset.cat;
+    ensureAdhkarLoaded();
+  });
+}
+
+if (adhkarResetBtn) {
+  adhkarResetBtn.addEventListener('click', () => {
+    adhkarCounts[activeAdhkarCat] = {};
+    adhkarAutoMarked.delete(activeAdhkarCat);
+    if (adhkarDuaBannerEl) adhkarDuaBannerEl.style.display = 'none';
+    renderAdhkarReader();
+  });
+}
+
+if (adhkarMarkDoneBtn) {
+  adhkarMarkDoneBtn.addEventListener('click', async () => {
+    if (!adhkarLibrary) return;
+    const section = adhkarLibrary[activeAdhkarCat];
+    if (!section || !section.journalId) return;
+    const counts = getCatCounts(section.key);
+    (section.items || []).forEach((it) => { counts[it.id] = it.count; });
+    adhkarAutoMarked.add(section.key);
+    const res = await window.timerAPI.markAdhkarDone(section.key);
+    adhkarDuaBannerEl.textContent = `🤲 ${(res && res.dua) || section.dua}`;
+    adhkarDuaBannerEl.style.display = 'block';
+    renderAdhkarReader();
+    loadWeek(weekOffset);
+  });
+}
+
+if (window.timerAPI.onDashboardSwitchTab) {
+  window.timerAPI.onDashboardSwitchTab((opts) => {
+    if (opts && opts.tab) {
+      switchDashTab(opts.tab, opts);
+    }
+  });
+}
 
 prevWeekBtn.addEventListener('click', () => loadWeek(weekOffset - 1));
 nextWeekBtn.addEventListener('click', () => loadWeek(weekOffset + 1));

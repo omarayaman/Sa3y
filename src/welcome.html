@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>صباحية قهوة الشغل — صلّيت؟</title>
+  <title>سعي — بداية اليوم</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="welcome-page">
@@ -10,7 +10,7 @@
     <div class="bunting-triangles" data-count="24"></div>
 
     <div class="ahwa-sign-header">
-      <span class="ahwa-sign-title" id="welcomeGreeting">صباح الفل يا معلّم! ☀️</span>
+      <span class="ahwa-sign-title" id="welcomeGreeting">صباح الخير — يومك بركة! ☀️</span>
       <button class="close-x" id="closeWelcomeX" type="button" title="إغلاق">✕</button>
     </div>
 
@@ -19,8 +19,8 @@
         <div id="welcomeBuddyHost" class="ahwagi-3d-host ahwagi-3d-welcome"></div>
         <canvas id="welcomeBuddy" width="48" height="62" style="display:none;"></canvas>
         <div>
-          <div class="welcome-headline" id="welcomeHeadline">صباحية جديدة — طلبات النهاردة إيه؟</div>
-          <div class="welcome-sub" id="welcomeSub">صلاتك في الأول دايماً — وبعدها طلباتك خطوة خطوة</div>
+          <div class="welcome-headline" id="welcomeHeadline">بداية يوم جديد — مهامك النهاردة إيه؟</div>
+          <div class="welcome-sub" id="welcomeSub">صلاتك في الأول دايماً — وبعدها مهامك خطوة خطوة</div>
         </div>
       </div>
 
@@ -35,7 +35,7 @@
 
       <!-- نيّة الأسبوع -->
       <div class="ahwa-card" id="welcomeGoalCard" style="padding:8px 10px;">
-        <span class="ahwa-tag gold">🎯 نيّة الأسبوع ده</span>
+        <span class="ahwa-tag gold">🎯 هدف الأسبوع ده</span>
         <div class="goal-inline-row">
           <input class="px-input" id="welcomeGoalInput" placeholder="مثلاً: أخلّص الموقع وأحافظ على الفجر..." maxlength="80">
           <button class="mini-btn" id="saveWelcomeGoalBtn" type="button">حفظ</button>
@@ -43,14 +43,14 @@
         </div>
       </div>
 
-      <!-- طلبات النهاردة -->
+      <!-- مهام النهاردة -->
       <div class="ahwa-notebook" id="welcomeTasksCard" style="flex:1; display:flex; flex-direction:column; padding:8px 10px !important;">
-        <div class="note-blue-title" style="margin-bottom:4px;">📒 طلبات الشغل للنهاردة</div>
+        <div class="note-blue-title" style="margin-bottom:4px;">📒 مهام الشغل للنهاردة</div>
         <div class="add-task-row" style="padding-right:24px;">
-          <input class="note-dotted-input" id="welcomeTaskName" placeholder="اكتب الطلب… (مثلاً: التقرير 45)" maxlength="60" style="flex:1; min-width:0;">
+          <input class="note-dotted-input" id="welcomeTaskName" placeholder="اكتب المهمة… (مثلاً: التقرير 45)" maxlength="60" style="flex:1; min-width:0;">
           <input class="px-input" id="welcomeTaskMins" type="number" min="1" step="5" value="30" style="width:52px; text-align:center; direction:ltr;">
           <span class="mins-unit">د</span>
-          <button class="px-btn" id="welcomeAddBtn" type="button">سجّل</button>
+          <button class="px-btn" id="welcomeAddBtn" type="button">إضافة</button>
         </div>
 
         <ul class="welcome-task-list" id="welcomeTaskList" style="padding-right:24px;"></ul>
@@ -58,7 +58,7 @@
     </div>
 
     <div class="welcome-footer">
-      <button class="pbtn" id="startDayBtn" type="button">يلا نقعد نشتغل! ☕</button>
+      <button class="pbtn" id="startDayBtn" type="button">يلا نبدأ الشغل! 🚀</button>
       <button class="pbtn alt" id="laterBtn" type="button">بعدين</button>
     </div>
     <div class="ahwa-floor"></div>

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>سبورة الحساب — قهوة الشغل</title>
+  <title>لوحة الإنجاز — سعي</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="dashboard-page">
@@ -12,7 +12,7 @@
     <!-- يافطة القهوة -->
     <div class="ahwa-sign-header">
       <div class="dash-title-right">
-        <span class="ahwa-sign-title">قهوة الشغل — سبورة الحساب</span>
+        <span class="ahwa-sign-title">سعي — لوحة الإنجاز</span>
         <span class="dash-streak-badge" id="dashStreakBadge">🔥 سلسلة 0</span>
       </div>
       <div class="dash-title-left">
@@ -27,8 +27,9 @@
 
     <!-- تبويبات القهوة -->
     <div class="ahwa-tabs">
-      <button class="ahwa-tab-btn active" id="tabOverviewBtn" type="button">🟩 سبورة الحساب</button>
+      <button class="ahwa-tab-btn active" id="tabOverviewBtn" type="button">📊 لوحة الإنجاز</button>
       <button class="ahwa-tab-btn" id="tabMatrixBtn" type="button">🕌 جدول الالتزام</button>
+      <button class="ahwa-tab-btn" id="tabAdhkarBtn" type="button">📿 الأذكار</button>
     </div>
 
     <!-- التبويب الأول: السبورة الخضرا بطلة الشاشة + النوتة لليوم المختار -->
@@ -37,20 +38,20 @@
         <div class="chalk-top-row">
           <div class="chalk-heading">
             <div class="chalk-big-title">
-              <span>حساب الأسبوع</span>
+              <span>ملخص الأسبوع</span>
               <span class="chalk-status-chip" id="goalStatusPill">شغالين عليها 💪</span>
             </div>
             <div class="chalk-goal-row">
-              <button class="chalk-goal-chk" id="goalChkBtn" type="button" title="علّم إن النيّة اتحققت"></button>
-              <input class="chalk-goal-input" id="dashGoalInput" placeholder="نيّة الأسبوع: اكتب هدفك الكبير هنا..." maxlength="80">
+              <button class="chalk-goal-chk" id="goalChkBtn" type="button" title="علّم إن الهدف اتحقق"></button>
+              <input class="chalk-goal-input" id="dashGoalInput" placeholder="هدف الأسبوع: اكتب هدفك الكبير هنا..." maxlength="80">
             </div>
           </div>
 
           <div class="chalk-mascot">
             <div id="dashTrophy" class="ahwagi-3d-host ahwagi-3d-dash"></div>
             <div style="min-width:0;">
-              <div class="chalk-cheer-title" id="dashCheerTitle">خطوة خطوة يا معلّم!</div>
-              <div class="chalk-cheer-sub" id="dashCheerText">كل طلب بيخلص بيتسجل هنا.</div>
+              <div class="chalk-cheer-title" id="dashCheerTitle">خطوة خطوة، ربنا يوفقك!</div>
+              <div class="chalk-cheer-sub" id="dashCheerText">كل مهمة بتخلص بتتسجل هنا.</div>
             </div>
           </div>
         </div>
@@ -60,9 +61,9 @@
 
         <!-- ملخص السبورة بالطباشير -->
         <div class="chalk-summary-strip">
-          <span>☕ شربت: <b id="kpiTeaCups">0 شاي</b></span>
-          <span>⏱ قعدت: <b id="kpiTime">0 د</b> <span id="kpiDiff" style="font-size:11px;"></span></span>
-          <span>✅ خلّصت: <b id="kpiWork">0/0</b></span>
+          <span>🎁 مكافآت: <b id="kpiTeaCups">0</b></span>
+          <span>⏱ تركيز: <b id="kpiTime">0 د</b> <span id="kpiDiff" style="font-size:11px;"></span></span>
+          <span>✅ أنجزت: <b id="kpiWork">0/0</b></span>
           <span>🕌 صلوات: <b id="kpiPray">0/35</b></span>
           <span>📿 صلّيت على النبي: <b id="kpiSalawat">0</b></span>
         </div>
@@ -101,12 +102,12 @@
           <!-- عمود الشغل -->
           <div class="day-editor-col">
             <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span class="card-title" style="margin-bottom:0; font-size:12px;">📒 طلبات اليوم</span>
+              <span class="card-title" style="margin-bottom:0; font-size:12px;">📒 مهام اليوم</span>
               <span class="mono kpi-sub" id="dayWorkCount">0/0</span>
             </div>
             <div class="add-task-row">
-              <input class="note-dotted-input" id="dashTaskInput" placeholder="سجّل طلب… (مثال: بانر 30)" maxlength="75" style="flex:1; min-width:0;">
-              <button class="px-btn" id="dashAddTaskBtn" type="button" style="padding:4px 10px;">سجّل</button>
+              <input class="note-dotted-input" id="dashTaskInput" placeholder="ضيف مهمة… (مثال: التقرير 30)" maxlength="75" style="flex:1; min-width:0;">
+              <button class="px-btn" id="dashAddTaskBtn" type="button" style="padding:4px 10px;">إضافة</button>
             </div>
             <div class="day-tasks-list" id="dayTasks"></div>
           </div>
@@ -127,6 +128,33 @@
       </div>
 
       <div class="ahwa-card hm-insight" id="matrixInsight"></div>
+    </div>
+
+    <!-- التبويب التالت: قارئ الأذكار التفاعلي -->
+    <div class="ahwa-scroll-body" id="tabAdhkarPane" style="display:none;">
+      <div class="adhkar-cat-bar" id="adhkarCatBar">
+        <button class="adhkar-cat-btn active" type="button" data-cat="morning">☀️ أذكار الصباح</button>
+        <button class="adhkar-cat-btn" type="button" data-cat="evening">🌙 أذكار المساء</button>
+        <button class="adhkar-cat-btn" type="button" data-cat="after-prayer">🕌 أذكار بعد الصلاة</button>
+      </div>
+
+      <div class="ahwa-card adhkar-progress-card">
+        <div class="adhkar-progress-top">
+          <div style="min-width:0;">
+            <div class="adhkar-cat-title" id="adhkarCatTitle">أذكار الصباح</div>
+            <div class="adhkar-cat-sub" id="adhkarCatSub">اضغط على أي ذكر للعدّ</div>
+          </div>
+          <div class="adhkar-progress-actions">
+            <span class="dash-week-chip mono" id="adhkarProgressText">0 / 0</span>
+            <button class="mini-btn" id="adhkarResetBtn" type="button" title="إعادة العدّ من البداية">↺ إعادة</button>
+            <button class="mini-btn active-goal" id="adhkarMarkDoneBtn" type="button" title="تسجيل كمنجز في ورد اليوم">✓ أتممتها</button>
+          </div>
+        </div>
+        <div class="adhkar-progress-track"><i class="adhkar-progress-fill" id="adhkarProgressFill"></i></div>
+      </div>
+
+      <div class="dua-toast" id="adhkarDuaBanner" style="display:none; margin-top:0;"></div>
+      <div class="adhkar-reader-list" id="adhkarList"></div>
     </div>
 
     <div class="ahwa-floor"></div>

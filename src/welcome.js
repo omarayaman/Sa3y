@@ -50,11 +50,11 @@ if (welcomeBuddyHost && window.mountAhwagi3D) {
 function setGreetingByHour() {
   const h = new Date().getHours();
   if (h >= 5 && h < 12) {
-    greetingEl.textContent = 'صباح الفل يا معلّم! ☀️';
+    greetingEl.textContent = 'صباح الخير — يومك بركة! ☀️';
   } else if (h >= 12 && h < 17) {
-    greetingEl.textContent = 'أهلاً يا معلّم — يومك بركة! 🌤️';
+    greetingEl.textContent = 'أهلاً بيك — يومك بركة! 🌤️';
   } else {
-    greetingEl.textContent = 'مساء الفل يا معلّم! 🌙';
+    greetingEl.textContent = 'مساء الخير — ربنا يبارك في وقتك! 🌙';
   }
 }
 
@@ -214,19 +214,23 @@ window.timerAPI.getWelcomeData().then((data) => {
 
   if (data.mode === 'prayers-only') {
     welcomeIsPrayerOnly = true;
-    if (welcomeBuddyHost) welcomeBuddyHost.style.display = 'none';
-    buddyCanvas.style.display = 'block';
-    window.drawPixelArt(buddyCanvas, 'mosque');
-    headlineEl.textContent = 'صلّيت يا معلّم؟ 🕌';
+    if (welcomeBuddyHost) {
+      welcomeBuddyHost.style.display = 'inline-flex';
+      if (window.setAhwagiOutfit) window.setAhwagiOutfit(welcomeBuddyHost, 'prayer');
+      window.setAhwagiState(welcomeBuddyHost, 'serve');
+    }
+    buddyCanvas.style.display = 'none';
+    headlineEl.textContent = 'طمنّي — صلّيت النهاردة؟ 🕌';
     subEl.textContent = 'طمني على صلاتك الأول وبعدها نكمّل شغل بالبركة';
     goalCardEl.style.display = 'none';
     tasksCardEl.style.display = 'none';
-    startDayBtn.textContent = 'الحمد لله — يلا نكمّل شغل ☕';
+    startDayBtn.textContent = 'الحمد لله — يلا نكمّل شغل ✨';
     laterBtn.style.display = 'none';
   } else {
     welcomeIsPrayerOnly = false;
     if (welcomeBuddyHost) {
       welcomeBuddyHost.style.display = 'inline-flex';
+      if (window.setAhwagiOutfit) window.setAhwagiOutfit(welcomeBuddyHost, 'casual');
       window.setAhwagiState(welcomeBuddyHost, 'serve');
     }
     buddyCanvas.style.display = 'none';

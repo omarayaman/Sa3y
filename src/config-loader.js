@@ -81,6 +81,7 @@ function getConfigPath(app) {
 function loadConfig(filePath) {
   let standMinutes = 30;
   let rewardMinutes = 60;
+  let breakMinutes = 15;
   const rewards = [];
 
   cleanupStaleTmpFilesSync(filePath);
@@ -97,6 +98,7 @@ function loadConfig(filePath) {
       return {
         standMinutes,
         rewardMinutes,
+        breakMinutes,
         rewards: [{ ...FALLBACK_REWARD }],
       };
     }
@@ -113,13 +115,14 @@ function loadConfig(filePath) {
     }
 
     // التحقق من سطور الإعدادات الرقمية مثل: stand_minutes = 30
-    const settingMatch = line.match(/^(stand_minutes|reward_minutes)\s*=\s*(.+)$/i);
+    const settingMatch = line.match(/^(stand_minutes|reward_minutes|break_minutes)\s*=\s*(.+)$/i);
     if (settingMatch) {
       const key = settingMatch[1].toLowerCase();
       const value = Number(settingMatch[2].trim());
       if (Number.isFinite(value) && value > 0) {
         if (key === 'stand_minutes') standMinutes = value;
         if (key === 'reward_minutes') rewardMinutes = value;
+        if (key === 'break_minutes') breakMinutes = Math.max(1, Math.min(120, Math.round(value)));
       }
       continue;
     }
@@ -145,7 +148,7 @@ function loadConfig(filePath) {
     rewards.push({ ...FALLBACK_REWARD });
   }
 
-  return { standMinutes, rewardMinutes, rewards };
+  return { standMinutes, rewardMinutes, breakMinutes, rewards };
 }
 
 /**
@@ -168,9 +171,12 @@ function sanitizeField(value) {
 function saveConfig(filePath, config) {
   const standNum = Number(config && config.standMinutes);
   const rewardNum = Number(config && config.rewardMinutes);
+  const breakNum = Number(config && config.breakMinutes);
 
   const standMinutes = Number.isFinite(standNum) && standNum > 0 ? Math.round(standNum) : 30;
   const rewardMinutes = Number.isFinite(rewardNum) && rewardNum > 0 ? Math.round(rewardNum) : 60;
+  const breakMinutes =
+    Number.isFinite(breakNum) && breakNum > 0 ? Math.max(1, Math.min(120, Math.round(breakNum))) : 15;
 
   const rawRewards = Array.isArray(config && config.rewards) ? config.rewards : [];
   const cleanRewards = rawRewards
@@ -204,6 +210,9 @@ function saveConfig(filePath, config) {
     '',
     '# كل كام دقيقة تظهرلك نافذة المكافأة',
     `reward_minutes = ${rewardMinutes}`,
+    '',
+    '# مدة الاستراحة / المكافأة الافتراضية (دقيقة)',
+    `break_minutes = ${breakMinutes}`,
     '',
     '# ------------------------------------------------------------------------------',
     '# قايمة المكافآت: العنوان | وصف قصير | الأيقونة | اللون',

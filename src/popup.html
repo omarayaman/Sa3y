@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>تنبيه قهوة الشغل</title>
+  <title>تنبيه سعي</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="popup-page">
@@ -10,7 +10,7 @@
     <div class="bunting-triangles" data-count="24"></div>
 
     <div class="ahwa-sign-header" id="popTitleBar">
-      <span class="ahwa-sign-title" id="popTitle">القهوجي جه!</span>
+      <span class="ahwa-sign-title" id="popTitle">وقت المكافأة!</span>
       <button class="close-x" id="popCloseX" type="button" title="إغلاق">✕</button>
     </div>
 
@@ -19,6 +19,7 @@
 
       <div class="ahwa-card popup-card-inner" id="popCard">
         <div class="ahwagi-scene" id="ahwagiScene">
+          <div id="prayerSceneHost" class="prayer-scene-host" style="display:none;"></div>
           <div id="popAhwagiHost" class="ahwagi-3d-host ahwagi-3d-pop" style="display:none;"></div>
           <canvas id="popCanvas" width="96" height="112"></canvas>
           <div class="pop-bubble" id="popBubble" style="display:none;"></div>
@@ -38,6 +39,8 @@
   <script src="./theme-sync.js"></script>
   <script src="./pixel-art.js"></script>
   <script src="./ahwagi-3d.js"></script>
+  <script src="./prayer-scene.js"></script>
+  <script src="./reward-art.js"></script>
   <script src="./popup.js"></script>
 </body>
 </html>

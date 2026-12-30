@@ -13,6 +13,7 @@ const titleEl = document.getElementById('popTitle');
 const bodyEl = document.getElementById('popCard') || document.getElementById('popBody');
 const popConfettiEl = document.getElementById('popConfetti');
 const ahwagiSceneEl = document.getElementById('ahwagiScene');
+const prayerSceneHost = document.getElementById('prayerSceneHost');
 const popAhwagiHost = document.getElementById('popAhwagiHost');
 const canvasEl = document.getElementById('popCanvas');
 const popBubbleEl = document.getElementById('popBubble');
@@ -28,10 +29,10 @@ const btnsEl = document.getElementById('popBtns');
 const closeXBtn = document.getElementById('popCloseX');
 
 const REWARD_MOTIVES = [
-  'الطلب بعد الشغل، مش قبله',
-  'طلب واحد يخلص أحسن من عشرة مفتوحين',
+  'المكافأة بعد الشغل، مش قبله',
+  'مهمة واحدة تخلص أحسن من عشرة مفتوحين',
   'اللي بدأته يستاهل يتخلّص',
-  'خطوة خطوة، الشغل مش هيطير',
+  'خطوة خطوة، ربنا يبارك في وقتك',
 ];
 
 const REWARD_COLORS = {
@@ -46,6 +47,7 @@ let audioCtx = null;
 let popupStage = 'normal';
 let openChestAction = null;
 let charAnimTimer = null;
+let standCountdownTimer = null;
 let charAnimTick = 0;
 let animationsEnabled = true;
 let activeCharMode = 'idle';
@@ -61,6 +63,7 @@ function playChime(kind) {
 
     let notes = [523, 659, 784, 1046];
     if (kind === 'stand') notes = [440, 554, 659];
+    if (kind === 'break-ended') notes = [587, 784, 988, 1175];
     if (kind === 'switch') notes = [587, 740];
     if (kind === 'stamp') notes = [740, 988];
     if (kind === 'task-timeout') notes = [523, 659, 523, 784];
@@ -89,8 +92,16 @@ function pickRandomMotive() {
   return REWARD_MOTIVES[Math.floor(Math.random() * REWARD_MOTIVES.length)];
 }
 
+function stopStandCountdown() {
+  if (standCountdownTimer) {
+    clearInterval(standCountdownTimer);
+    standCountdownTimer = null;
+  }
+}
+
 function clearDynamicBoxes() {
-  ['choiceGrid', 'adhkarBox', 'chestStageBox', 'lootCardsBox', 'orderSlipsBox'].forEach((id) => {
+  stopStandCountdown();
+  ['choiceGrid', 'adhkarBox', 'chestStageBox', 'lootCardsBox', 'orderSlipsBox', 'rewardHeroBox', 'breakDurBox', 'standTimerBox'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.remove();
   });
@@ -171,14 +182,24 @@ function startPopupCharAnim(mode, staticSprite = null) {
     return;
   }
 
-  // أوضاع القهوجي 3D الناعم
+  // أوضاع الشخصية 3D الناعمة
   canvasEl.style.display = 'none';
-  if (popAhwagiHost) popAhwagiHost.style.display = 'inline-flex';
+  if (popAhwagiHost) {
+    popAhwagiHost.style.display = 'inline-flex';
+    if (window.setAhwagiOutfit) {
+      window.setAhwagiOutfit(popAhwagiHost, mode === 'prayer' ? 'prayer' : 'casual');
+    }
+  }
 
   if (!animationsEnabled) {
     if (mode === 'stretch') window.setAhwagiState(popAhwagiHost, 'stretch');
     else if (mode === 'cheer') window.setAhwagiState(popAhwagiHost, 'cheer');
     else window.setAhwagiState(popAhwagiHost, 'serve');
+    return;
+  }
+
+  if (mode === 'prayer') {
+    window.setAhwagiState(popAhwagiHost, 'serve');
     return;
   }
 
@@ -255,7 +276,7 @@ function renderOrderSlipsStage(rewardsList, streak) {
   btnsEl.innerHTML = '';
   ahwagiSceneEl.style.display = 'flex';
   msgEl.textContent = '';
-  subEl.textContent = 'اختار بون من التلاتة:';
+  subEl.textContent = 'اختار مكافأة من التلاتة:';
   motiveEl.style.display = 'none';
 
   const pickThree = shuffleArray(rewardsList).slice(0, 3);
@@ -276,13 +297,14 @@ function renderOrderSlipsStage(rewardsList, streak) {
     numSpan.dir = 'ltr';
     numSpan.style.unicodeBidi = 'isolate';
     numSpan.textContent = `#${100 + Math.floor(Math.random() * 899)}`;
-    slipNo.textContent = 'بون ';
+    slipNo.textContent = 'بطاقة ';
     slipNo.appendChild(numSpan);
 
-    const iconCvs = document.createElement('canvas');
-    iconCvs.width = 40;
-    iconCvs.height = 40;
-    window.drawPixelArt(iconCvs, item.icon || 'tea');
+    const artBox = document.createElement('div');
+    artBox.className = 'reward-art-host reward-art-card';
+    if (window.mountRewardArt) {
+      window.mountRewardArt(artBox, item.icon || 'tea', { size: 'card', animate: true });
+    }
 
     const title = document.createElement('div');
     title.className = 'order-slip-title';
@@ -290,14 +312,14 @@ function renderOrderSlipsStage(rewardsList, streak) {
 
     const sub = document.createElement('div');
     sub.className = 'order-slip-sub';
-    sub.textContent = item.sub || 'على حساب القهوة';
+    sub.textContent = item.sub || 'استراحة مستحقة';
 
     const bar = document.createElement('div');
     bar.className = 'loot-card-bar';
     bar.style.background = REWARD_COLORS[item.color] || REWARD_COLORS.blue;
 
     slip.appendChild(slipNo);
-    slip.appendChild(iconCvs);
+    slip.appendChild(artBox);
     slip.appendChild(title);
     slip.appendChild(sub);
     slip.appendChild(bar);
@@ -309,12 +331,12 @@ function renderOrderSlipsStage(rewardsList, streak) {
       slip.classList.add('is-stamped');
       const stamp = document.createElement('span');
       stamp.className = 'slip-stamp';
-      stamp.textContent = 'جاي حالاً! ✓';
+      stamp.textContent = 'اختيار موفق! ✓';
       slip.appendChild(stamp);
       [...slipsBox.children].forEach((el) => {
         if (el !== slip) el.style.opacity = '0.35';
       });
-      setBubble(`«${item.title}» جاي حالاً! بالهنا والشفا 🙌`);
+      setBubble(`«${item.title}» استمتع بوقتك 🙌`);
       startPopupCharAnim('cheer');
       setTimeout(() => {
         renderPopup({ kind: 'reward', reward: item, streak }, false);
@@ -330,7 +352,7 @@ function renderOrderSlipsStage(rewardsList, streak) {
     const rerollBtn = document.createElement('button');
     rerollBtn.type = 'button';
     rerollBtn.className = 'pbtn gold';
-    rerollBtn.textContent = '🔔 نادي القهوجي تاني';
+    rerollBtn.textContent = '🔄 اقتراحات تانية';
     rerollBtn.addEventListener('click', () => {
       playChime('switch');
       renderOrderSlipsStage(rewardsList, streak);
@@ -340,7 +362,7 @@ function renderOrderSlipsStage(rewardsList, streak) {
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
     allBtn.className = 'pbtn alt';
-    allBtn.textContent = '📋 كل المنيو';
+    allBtn.textContent = '📋 كل المكافآت';
     allBtn.addEventListener('click', () => {
       playChime('switch');
       renderAllRewardsGrid(rewardsList, streak);
@@ -351,8 +373,18 @@ function renderOrderSlipsStage(rewardsList, streak) {
   const freeBtn = document.createElement('button');
   freeBtn.type = 'button';
   freeBtn.className = 'pbtn';
-  freeBtn.textContent = 'بريك بطريقتي ✓';
-  freeBtn.addEventListener('click', () => window.timerAPI.closePopup());
+  freeBtn.textContent = 'استراحة بطريقتي ✓';
+  freeBtn.addEventListener('click', () => {
+    playChime('switch');
+    renderPopup(
+      {
+        kind: 'reward',
+        reward: { title: 'استراحة قصيرة', sub: 'خد نفس وارجع بنشاط', icon: 'gift', color: 'purple' },
+        streak,
+      },
+      false
+    );
+  });
   btnsEl.appendChild(freeBtn);
 }
 
@@ -362,7 +394,7 @@ function renderAllRewardsGrid(rewardsList, streak) {
   btnsEl.innerHTML = '';
   ahwagiSceneEl.style.display = 'none';
   msgEl.textContent = '';
-  subEl.textContent = 'اختار طلبك من المنيو كله:';
+  subEl.textContent = 'اختار مكافأتك من القائمة:';
   motiveEl.style.display = 'none';
 
   const grid = document.createElement('div');
@@ -374,15 +406,16 @@ function renderAllRewardsGrid(rewardsList, streak) {
     chip.type = 'button';
     chip.className = 'choice-chip';
 
-    const iconCvs = document.createElement('canvas');
-    iconCvs.width = 22;
-    iconCvs.height = 22;
-    window.drawPixelArt(iconCvs, item.icon || 'tea');
+    const artBox = document.createElement('div');
+    artBox.className = 'reward-art-host reward-art-chip';
+    if (window.mountRewardArt) {
+      window.mountRewardArt(artBox, item.icon || 'tea', { size: 'chip', animate: false });
+    }
 
     const label = document.createElement('span');
     label.textContent = item.title;
 
-    chip.appendChild(iconCvs);
+    chip.appendChild(artBox);
     chip.appendChild(label);
     chip.addEventListener('click', () => {
       playChime('stamp');
@@ -396,7 +429,7 @@ function renderAllRewardsGrid(rewardsList, streak) {
   const backBtn = document.createElement('button');
   backBtn.type = 'button';
   backBtn.className = 'pbtn gold';
-  backBtn.textContent = '🧾 3 بونات';
+  backBtn.textContent = '🎴 3 اقتراحات';
   backBtn.addEventListener('click', () => {
     playChime('switch');
     renderOrderSlipsStage(rewardsList, streak);
@@ -405,11 +438,41 @@ function renderAllRewardsGrid(rewardsList, streak) {
   const freeBtn = document.createElement('button');
   freeBtn.type = 'button';
   freeBtn.className = 'pbtn';
-  freeBtn.textContent = 'بريك بطريقتي ✓';
-  freeBtn.addEventListener('click', () => window.timerAPI.closePopup());
+  freeBtn.textContent = 'استراحة بطريقتي ✓';
+  freeBtn.addEventListener('click', () => {
+    playChime('switch');
+    renderPopup(
+      {
+        kind: 'reward',
+        reward: { title: 'استراحة قصيرة', sub: 'خد نفس وارجع بنشاط', icon: 'gift', color: 'purple' },
+        streak,
+      },
+      false
+    );
+  });
 
   btnsEl.appendChild(backBtn);
   btnsEl.appendChild(freeBtn);
+}
+
+function setPrayerScene(themeKeyOrNull) {
+  if (!themeKeyOrNull) {
+    ahwagiSceneEl.classList.remove('is-prayer-scene');
+    if (bodyEl) bodyEl.classList.remove('is-prayer-scene');
+    if (prayerSceneHost) {
+      prayerSceneHost.style.display = 'none';
+      prayerSceneHost.innerHTML = '';
+    }
+    return;
+  }
+  ahwagiSceneEl.classList.add('is-prayer-scene');
+  if (bodyEl) bodyEl.classList.add('is-prayer-scene');
+  if (prayerSceneHost) {
+    prayerSceneHost.style.display = 'block';
+    if (window.mountPrayerScene) {
+      window.mountPrayerScene(prayerSceneHost, themeKeyOrNull);
+    }
+  }
 }
 
 async function renderPopup(data, withSound = true) {
@@ -418,6 +481,7 @@ async function renderPopup(data, withSound = true) {
   openChestAction = null;
   btnsEl.innerHTML = '';
   clearDynamicBoxes();
+  setPrayerScene(null);
   ahwagiSceneEl.style.display = 'flex';
   canvasEl.style.display = 'block';
   motiveEl.style.display = 'inline-block';
@@ -427,20 +491,171 @@ async function renderPopup(data, withSound = true) {
   // 1. قوم فُكّ رجليك!
   if (data.kind === 'stand') {
     titleBarEl.className = 'ahwa-sign-header';
-    titleEl.textContent = 'قوم فُكّ رجليك!';
+    titleEl.textContent = 'قوم حرّك جسمك شوية!';
     startPopupCharAnim('stretch');
-    setBubble('اتمطّع دقيقتين يا معلّم!');
+    setBubble('اتمطّع دقيقتين وريّح ضهرك!');
     msgEl.textContent = 'قاعد بقالك نص ساعة، قوم حرّك ضهرك ورجليك';
-    subEl.textContent = 'لفّ الشقة وبُص بعيد عن الشاشة شوية';
-    motiveEl.textContent = 'عينيك وضهرك هيدعولك';
+    subEl.textContent = 'اتمشّى شوية وبُص بعيد عن الشاشة';
+    motiveEl.textContent = 'عينيك وضهرك هيشكروك';
+
+    let totalSec = 120;
+    let remainingSec = 120;
+    let isPaused = false;
+    let isDone = false;
+    const RING_R = 26;
+    const RING_C = 2 * Math.PI * RING_R;
+
+    const formatMMSS = (sec) => {
+      const s = Math.max(0, Math.floor(sec));
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      return `${mm}:${ss}`;
+    };
+
+    const getCue = (sec) => {
+      if (sec <= 0) return '✅ خلصت الدقيقتين — جسمك وعينيك اتنشّطوا!';
+      if (sec > 90) return '🙆 افرد ضهرك وكتافك وقُم من الكرسي';
+      if (sec > 60) return '👀 بُص على حاجة بعيدة 20 ثانية لراحة عينيك';
+      if (sec > 30) return '💧 اشرب كوباية مية واتمشّى خطوتين';
+      return '✨ نَفَس عميق.. قربت تخلّص الدقيقتين';
+    };
+
+    const box = document.createElement('div');
+    box.id = 'standTimerBox';
+    box.className = 'stand-timer-box';
+
+    box.innerHTML = `
+      <div class="stand-ring-wrap">
+        <svg class="stand-ring-svg" viewBox="0 0 66 66" aria-hidden="true">
+          <circle class="stand-ring-bg" cx="33" cy="33" r="${RING_R}"></circle>
+          <circle class="stand-ring-fg" id="standRingFg" cx="33" cy="33" r="${RING_R}" stroke-dasharray="${RING_C.toFixed(2)}" stroke-dashoffset="0"></circle>
+        </svg>
+        <span class="stand-ring-clock mono" id="standTimerClock">02:00</span>
+      </div>
+      <div class="stand-timer-info">
+        <div class="stand-timer-cue" id="standTimerCue">${getCue(remainingSec)}</div>
+        <div class="stand-timer-track"><i class="stand-timer-fill" id="standTimerFill"></i></div>
+        <div class="stand-timer-controls">
+          <button type="button" class="stand-ctrl-btn" id="standPauseBtn" data-tip="إيقاف مؤقت أو استكمال" data-tip-en="Pause / Resume">⏸ إيقاف</button>
+          <button type="button" class="stand-ctrl-btn" id="standResetBtn" data-tip="إعادة العدّ لدقيقتين" data-tip-en="Reset to 02:00">↺ إعادة</button>
+          <button type="button" class="stand-ctrl-btn" id="standPlusBtn" data-tip="زيادة دقيقة" data-tip-en="Add 1 minute"><span dir="ltr" style="unicode-bidi:isolate;">+1</span> د</button>
+        </div>
+      </div>
+    `;
+    bodyEl.insertBefore(box, motiveEl);
+
+    const ringFg = box.querySelector('#standRingFg');
+    const clockText = box.querySelector('#standTimerClock');
+    const cueEl = box.querySelector('#standTimerCue');
+    const fillEl = box.querySelector('#standTimerFill');
+    const pauseToggleBtn = box.querySelector('#standPauseBtn');
+    const resetStandBtn = box.querySelector('#standResetBtn');
+    const plusBtn = box.querySelector('#standPlusBtn');
+
+    const updateStandUI = () => {
+      clockText.textContent = formatMMSS(remainingSec);
+      const frac = Math.max(0, Math.min(1, remainingSec / Math.max(1, totalSec)));
+      ringFg.style.strokeDashoffset = (RING_C * (1 - frac)).toFixed(2);
+      fillEl.style.width = `${Math.round((1 - frac) * 100)}%`;
+      cueEl.textContent = getCue(remainingSec);
+      box.classList.toggle('is-paused', isPaused && !isDone);
+      box.classList.toggle('is-done', isDone);
+      pauseToggleBtn.textContent = isPaused ? '▶ استكمال' : '⏸ إيقاف';
+      pauseToggleBtn.disabled = isDone;
+    };
+
+    const startTick = () => {
+      stopStandCountdown();
+      standCountdownTimer = setInterval(() => {
+        if (isPaused || isDone) return;
+        remainingSec = Math.max(0, remainingSec - 1);
+        if (remainingSec === 0) {
+          isDone = true;
+          stopStandCountdown();
+          updateStandUI();
+          playChime('break-ended');
+          spawnConfetti(22);
+          startPopupCharAnim('cheer');
+          setBubble('عاش! جسمك وعينيك اتنشّطوا 💪');
+          motiveEl.textContent = 'جاهز ترجع لتركيزك بنشاط ✨';
+          return;
+        }
+        updateStandUI();
+      }, 1000);
+    };
+
+    pauseToggleBtn.addEventListener('click', () => {
+      if (isDone) return;
+      isPaused = !isPaused;
+      updateStandUI();
+    });
+
+    resetStandBtn.addEventListener('click', () => {
+      totalSec = 120;
+      remainingSec = 120;
+      isPaused = false;
+      isDone = false;
+      motiveEl.textContent = 'عينيك وضهرك هيشكروك';
+      setBubble('اتمطّع دقيقتين وريّح ضهرك!');
+      startPopupCharAnim('stretch');
+      updateStandUI();
+      startTick();
+    });
+
+    plusBtn.addEventListener('click', () => {
+      const maxSec = 300;
+      remainingSec = Math.min(maxSec, remainingSec + 60);
+      totalSec = Math.max(totalSec, remainingSec);
+      if (isDone && remainingSec > 0) {
+        isDone = false;
+        isPaused = false;
+        startTick();
+      }
+      updateStandUI();
+    });
+
+    updateStandUI();
+    startTick();
 
     const okBtn = document.createElement('button');
     okBtn.className = 'pbtn';
-    okBtn.textContent = 'فكّيت رجلي ✓';
-    okBtn.addEventListener('click', () => window.timerAPI.closePopup());
+    okBtn.textContent = 'تمام، اتحركت ✓';
+    okBtn.addEventListener('click', () => {
+      stopStandCountdown();
+      window.timerAPI.closePopup();
+    });
     btnsEl.appendChild(okBtn);
 
     if (withSound) playChime('stand');
+    return;
+  }
+
+  // 1ب. انتهاء وقت الراحة / المكافأة
+  if (data.kind === 'break-ended') {
+    titleBarEl.className = 'ahwa-sign-header is-green';
+    titleEl.textContent = '⏰ وقت الراحة خلص!';
+    startPopupCharAnim('stretch');
+    setBubble('يلا نرجع نكمّل بنشاط! 💪');
+    msgEl.textContent = 'وقت الاستراحة خلص';
+    subEl.textContent = 'استعدت نشاطك؟ يلا نرجع نكمّل شغلنا وربنا يبارك في وقتك';
+    motiveEl.textContent = 'الاستمرارية تصنع الفرق';
+
+    const backToWorkBtn = document.createElement('button');
+    backToWorkBtn.className = 'pbtn';
+    backToWorkBtn.textContent = '🚀 يلا نرجع للشغل';
+    backToWorkBtn.addEventListener('click', () => window.timerAPI.closePopup());
+
+    const extraBtn = document.createElement('button');
+    extraBtn.className = 'pbtn gold';
+    extraBtn.textContent = '+5 دقايق زيادة';
+    extraBtn.addEventListener('click', () => {
+      window.timerAPI.startBreak({ title: 'استراحة إضافية', icon: 'tea', mins: 5 });
+    });
+
+    btnsEl.appendChild(backToWorkBtn);
+    btnsEl.appendChild(extraBtn);
+
+    if (withSound) playChime('break-ended');
     return;
   }
 
@@ -450,8 +665,9 @@ async function renderPopup(data, withSound = true) {
     const duaText = data.dua || 'اللهم أعنّي على ذكرك وشكرك وحسن عبادتك 🤍';
 
     titleBarEl.className = 'ahwa-sign-header is-green';
-    titleEl.textContent = `${prayer.nameAr} أذّن يا معلّم 🕌`;
-    startPopupCharAnim('mosque');
+    titleEl.textContent = `أذان ${prayer.nameAr} دلوقتي 🕌`;
+    setPrayerScene(prayer.key || 'dhuhr');
+    startPopupCharAnim('prayer');
     msgEl.textContent = `حيّ على الصلاة — صلاة ${prayer.nameAr}`;
     subEl.textContent = `${prayer.timeText ? 'الساعة ' + prayer.timeText + ' • ' : ''}سيب اللي في إيدك، صلّي وارجع ببركة. الشغل مش هيطير`;
     motiveEl.textContent = `🤲 ${duaText}`;
@@ -464,7 +680,7 @@ async function renderPopup(data, withSound = true) {
       playChime('switch');
       msgEl.textContent = 'تقبّل الله صلاتك 🤍';
       subEl.textContent = (res && res.dua) || duaText;
-      motiveEl.textContent = 'اتسجّلت في سبورة صلواتك النهاردة ✓';
+      motiveEl.textContent = 'اتسجّلت في سجل صلواتك النهاردة ✓';
       btnsEl.innerHTML = '';
       setTimeout(() => window.timerAPI.closePopup(), 1800);
     });
@@ -488,8 +704,9 @@ async function renderPopup(data, withSound = true) {
 
     titleBarEl.className = 'ahwa-sign-header is-green';
     titleEl.textContent = 'طمنّي — صلّيت ولا لسه؟ 🕌';
-    startPopupCharAnim('mosque');
-    msgEl.textContent = `صلّيت ${prayer.nameAr} ولا لسه يا بطل؟`;
+    setPrayerScene(prayer.key || 'asr');
+    startPopupCharAnim('prayer');
+    msgEl.textContent = `صلّيت ${prayer.nameAr} ولا لسه؟`;
     subEl.textContent = `أذان ${prayer.nameAr}${prayer.timeText ? ' كان الساعة ' + prayer.timeText : ''} — لو لسه، قوم صلّيها في وقتها`;
     motiveEl.textContent = `🤲 ${duaText}`;
 
@@ -501,7 +718,7 @@ async function renderPopup(data, withSound = true) {
       playChime('switch');
       msgEl.textContent = 'تقبّل الله صلاتك 🤍';
       subEl.textContent = (res && res.dua) || duaText;
-      motiveEl.textContent = 'اتسجّلت في سبورة صلواتك النهاردة ✓';
+      motiveEl.textContent = 'اتسجّلت في سجل صلواتك النهاردة ✓';
       btnsEl.innerHTML = '';
       setTimeout(() => window.timerAPI.closePopup(), 1800);
     });
@@ -532,7 +749,8 @@ async function renderPopup(data, withSound = true) {
 
     titleBarEl.className = 'ahwa-sign-header is-green';
     titleEl.textContent = content.title;
-    startPopupCharAnim('star');
+    setPrayerScene(period === 'evening' ? 'evening' : 'morning');
+    startPopupCharAnim('prayer');
     msgEl.textContent = content.subtitle;
     subEl.textContent = '';
 
@@ -562,11 +780,20 @@ async function renderPopup(data, withSound = true) {
       setTimeout(() => window.timerAPI.closePopup(), 1700);
     });
 
+    const readBtn = document.createElement('button');
+    readBtn.className = 'pbtn gold';
+    readBtn.textContent = '📖 افتح الأذكار للقراءة';
+    readBtn.addEventListener('click', () => {
+      window.timerAPI.openDashboard({ tab: 'adhkar', period });
+      window.timerAPI.closePopup();
+    });
+
     const laterBtn = document.createElement('button');
     laterBtn.className = 'pbtn alt';
     laterBtn.textContent = 'بعد شوية';
     laterBtn.addEventListener('click', () => window.timerAPI.closePopup());
 
+    btnsEl.appendChild(readBtn);
     btnsEl.appendChild(doneBtn);
     btnsEl.appendChild(laterBtn);
 
@@ -574,22 +801,22 @@ async function renderPopup(data, withSound = true) {
     return;
   }
 
-  // 4. خلص وقت الطلب
+  // 4. وقت المهمة خلص
   if (data.kind === 'task-timeout') {
-    const task = data.task || { id: '__demo__', name: 'الطلب', reward: null };
+    const task = data.task || { id: '__demo__', name: 'المهمة', reward: null };
     titleBarEl.className = 'ahwa-sign-header';
-    titleEl.textContent = 'خلص وقت الطلب!';
+    titleEl.textContent = 'وقت المهمة خلص!';
     startPopupCharAnim('idle');
-    setBubble('خلصانة ولا نزوّد شوية؟');
+    setBubble('خلّصتها ولا نزوّد شوية؟');
     msgEl.textContent = task.name;
     subEl.textContent = task.reward
       ? `مكافأتك مستنياك: ${task.reward.title}`
-      : 'المدة المحددة خلصت — علّم لو خلصته أو زوّد دقايق';
+      : 'المدة المحددة خلصت — علّم لو خلّصتها أو زوّد دقايق';
     motiveEl.textContent = 'اللي بدأته يستاهل يتخلّص';
 
     const doneBtn = document.createElement('button');
     doneBtn.className = 'pbtn';
-    doneBtn.textContent = 'خلصانة! 🎁';
+    doneBtn.textContent = 'خلّصتها! 🎁';
     doneBtn.addEventListener('click', async () => {
       if (task.id === '__demo__') {
         renderPopup({ kind: 'reward-choice', source: 'task', taskName: task.name }, true);
@@ -626,13 +853,13 @@ async function renderPopup(data, withSound = true) {
   if (data.kind === 'reward-choice') {
     popupStage = 'chest';
     titleBarEl.className = 'ahwa-sign-header';
-    titleEl.textContent = 'القهوجي جه! ☕';
+    titleEl.textContent = 'عاش! وقت المكافأة 🎁';
     const shout =
       data.source === 'task' && data.taskName
-        ? `خلصانة! «${data.taskName}» — يستاهل طلب حلو 😎`
+        ? `أنجزت «${data.taskName}» — تستاهل استراحة حلوة 👏`
         : data.source === 'eod'
-          ? 'قفّلنا القهوة على نضافة! تستاهل التحلية 🍰'
-          : 'واحد شاي في الخمسينة للبطل! عدّت ساعة شغل 👏';
+          ? 'ما شاء الله خلّصت يومك كله! تستاهل مكافأة كبيرة 🎉'
+          : 'عاش! عدّت ساعة تركيز كاملة — اختار مكافأتك 👏';
 
     startPopupCharAnim('ahwagi-enter');
     setBubble(shout);
@@ -657,12 +884,12 @@ async function renderPopup(data, withSound = true) {
   if (data.kind === 'eod') {
     const taskReward = data.reward || null;
     titleBarEl.className = 'ahwa-sign-header';
-    titleEl.textContent = 'الحمد لله — قفّلنا القهوة!';
+    titleEl.textContent = 'الحمد لله — إنجاز اليوم اكتمل!';
     startPopupCharAnim('cheer');
-    setBubble('قفّلنا على نضافة! تستاهل التحلية 🍰');
-    msgEl.textContent = 'خلصت كل طلباتك النهاردة!';
+    setBubble('يوم جميل ومليان إنجاز 🎉');
+    msgEl.textContent = 'خلصت كل مهامك النهاردة!';
     subEl.textContent = taskReward
-      ? `التحلية: ${taskReward.title}${taskReward.sub ? ' — ' + taskReward.sub : ''}`
+      ? `مكافأة نهاية اليوم: ${taskReward.title}${taskReward.sub ? ' — ' + taskReward.sub : ''}`
       : 'الحمد لله على التوفيق والإنجاز — اختار اللي يريّحك';
     motiveEl.textContent = 'الحمد لله الذي بنعمته تتم الصالحات';
     renderStreakBadge(data.streak);
@@ -674,7 +901,7 @@ async function renderPopup(data, withSound = true) {
 
     const pickBtn = document.createElement('button');
     pickBtn.className = 'pbtn gold';
-    pickBtn.textContent = 'اختار بون التحلية 🧾';
+    pickBtn.textContent = 'اختار مكافأة اليوم 🎁';
     pickBtn.addEventListener('click', () => {
       playChime('switch');
       renderPopup({ kind: 'reward-choice', source: 'eod', streak: data.streak }, false);
@@ -689,34 +916,118 @@ async function renderPopup(data, withSound = true) {
 
   // 7. تأكيد الطلب المختار
   const reward = data.reward || {
-    title: 'شاي بالنعناع',
-    sub: 'على حساب القهوة يا معلّم',
+    title: 'استراحة قصيرة',
+    sub: 'استراحة مستحقة ✨',
     icon: 'tea',
     color: 'green',
   };
 
   titleBarEl.className = 'ahwa-sign-header';
-  titleEl.textContent = 'طلبك جاهز يا معلّم!';
+  titleEl.textContent = 'مكافأتك جاهزة!';
   startPopupCharAnim('cheer');
-  setBubble(`«${reward.title}» بالهنا والشفا 🙌`);
+  setBubble(`«${reward.title}» استمتع بوقتك 🙌`);
+  const heroBox = document.createElement('div');
+  heroBox.id = 'rewardHeroBox';
+  heroBox.className = 'reward-art-host reward-art-hero';
+  if (window.mountRewardArt) {
+    window.mountRewardArt(heroBox, reward.icon || 'gift', { size: 'hero', animate: true });
+  }
+  bodyEl.insertBefore(heroBox, msgEl);
   msgEl.textContent = reward.title;
   subEl.textContent = reward.sub || 'التايمر مستنّيك لحد ما ترجع ✨';
   motiveEl.textContent = pickRandomMotive();
   renderStreakBadge(data.streak);
 
+  let defaultMins = 15;
+  try {
+    const cfg = await window.timerAPI.getConfig();
+    if (cfg && Number.isFinite(Number(cfg.breakMinutes)) && Number(cfg.breakMinutes) > 0) {
+      defaultMins = Math.max(1, Math.min(120, Math.round(Number(cfg.breakMinutes))));
+    }
+  } catch (_err) {}
+  let selectedBreakMins = defaultMins;
+
+  const breakDurBox = document.createElement('div');
+  breakDurBox.id = 'breakDurBox';
+  breakDurBox.className = 'break-dur-box';
+
+  const breakLabel = document.createElement('span');
+  breakLabel.className = 'break-dur-label';
+  breakLabel.textContent = '⏱ مدة الاستراحة:';
+
+  const chipsWrap = document.createElement('div');
+  chipsWrap.className = 'break-dur-chips';
+
+  const customInput = document.createElement('input');
+  customInput.type = 'number';
+  customInput.min = '1';
+  customInput.max = '120';
+  customInput.className = 'px-input break-custom-input';
+  customInput.value = String(selectedBreakMins);
+  customInput.title = 'تحديد مدة مخصصة بالدقائق';
+
+  const startBreakBtn = document.createElement('button');
+  startBreakBtn.className = 'pbtn';
+  startBreakBtn.textContent = `▶ ابدأ الاستراحة (${selectedBreakMins} د)`;
+
+  const presetValues = [...new Set([5, 10, 15, 20, 30, defaultMins])].sort((a, b) => a - b);
+  function syncBreakMins(next) {
+    selectedBreakMins = Math.max(1, Math.min(120, Math.round(Number(next) || defaultMins)));
+    customInput.value = String(selectedBreakMins);
+    startBreakBtn.textContent = `▶ ابدأ الاستراحة (${selectedBreakMins} د)`;
+    chipsWrap.querySelectorAll('.break-dur-chip').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.mins) === selectedBreakMins);
+    });
+  }
+
+  presetValues.forEach((m) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = `break-dur-chip${m === selectedBreakMins ? ' active' : ''}`;
+    chip.dataset.mins = String(m);
+    chip.textContent = `${m} د`;
+    chip.addEventListener('click', () => syncBreakMins(m));
+    chipsWrap.appendChild(chip);
+  });
+
+  customInput.addEventListener('input', () => {
+    const v = parseInt(customInput.value, 10);
+    if (Number.isFinite(v) && v >= 1 && v <= 120) {
+      selectedBreakMins = v;
+      startBreakBtn.textContent = `▶ ابدأ الاستراحة (${selectedBreakMins} د)`;
+      chipsWrap.querySelectorAll('.break-dur-chip').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.mins) === selectedBreakMins);
+      });
+    }
+  });
+
+  chipsWrap.appendChild(customInput);
+  breakDurBox.appendChild(breakLabel);
+  breakDurBox.appendChild(chipsWrap);
+  bodyEl.insertBefore(breakDurBox, motiveEl);
+
+  startBreakBtn.addEventListener('click', () => {
+    window.timerAPI.startBreak({
+      title: reward.title,
+      icon: reward.icon || 'tea',
+      mins: selectedBreakMins,
+    });
+  });
+
   const okBtn = document.createElement('button');
-  okBtn.className = 'pbtn';
-  okBtn.textContent = 'رجعت، يلا نكمّل';
+  okBtn.className = 'pbtn alt';
+  okBtn.textContent = 'تخطّي الآن';
   okBtn.addEventListener('click', () => window.timerAPI.closePopup());
 
   const backBtn = document.createElement('button');
   backBtn.className = 'pbtn alt';
-  backBtn.textContent = 'أختار بون تاني';
+  backBtn.textContent = 'أختار مكافأة تانية';
   backBtn.addEventListener('click', () => {
     playChime('switch');
     renderPopup({ kind: 'reward-choice', source: 'hourly', streak: data.streak }, false);
   });
 
+  btnsEl.appendChild(startBreakBtn);
   btnsEl.appendChild(okBtn);
   btnsEl.appendChild(backBtn);
 
@@ -752,7 +1063,10 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-window.addEventListener('beforeunload', stopPopupCharAnim);
+window.addEventListener('beforeunload', () => {
+  stopPopupCharAnim();
+  stopStandCountdown();
+});
 
 let hasRenderedInitial = false;
 window.timerAPI.onPopupData((data) => {

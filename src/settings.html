@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>ظبّط مزاجك ومواعيد الصلاة</title>
+  <title>الإعدادات ومواعيد الصلاة — سعي</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="settings-page">
@@ -10,7 +10,7 @@
     <div class="bunting-triangles" data-count="28"></div>
 
     <div class="ahwa-sign-header">
-      <span class="ahwa-sign-title">⚙ ظبّط مزاجك ومواعيد الصلاة</span>
+      <span class="ahwa-sign-title">⚙ الإعدادات ومواعيد الصلاة</span>
       <div style="display:flex; gap:5px;">
         <button class="close-x" id="minSettingsBtn" type="button" title="تصغير لشريط المهام">―</button>
         <button class="close-x" id="closeSettingsBtn" type="button" title="إغلاق">✕</button>
@@ -18,24 +18,24 @@
     </div>
 
     <div class="ahwa-tabs">
-      <button class="ahwa-tab-btn active" id="tabTimerBtn" type="button">⏱ الصينية والمكافآت</button>
+      <button class="ahwa-tab-btn active" id="tabTimerBtn" type="button">⏱ التايمر والمكافآت</button>
       <button class="ahwa-tab-btn" id="tabPrayerBtn" type="button">🕌 مواعيد الصلاة</button>
     </div>
 
     <!-- التبويب الأول: الصينية والحركة + المنيو -->
     <div class="settings-content" id="tabTimerPane">
       <div class="ahwa-card">
-        <span class="ahwa-tag">🎨 الصينية والحركة</span>
+        <span class="ahwa-tag">🎨 شكل التايمر والحركة</span>
         <div class="intervals-grid">
           <div class="field">
-            <label for="trayShapeSelect">شكل الصينية</label>
+            <label for="trayShapeSelect">شكل التايمر</label>
             <select class="px-input" id="trayShapeSelect">
               <option value="hex">سداسي (⬡)</option>
               <option value="oct">ثماني (⯃)</option>
             </select>
           </div>
           <div class="field">
-            <label for="trayFinishSelect">لون الصينية</label>
+            <label for="trayFinishSelect">لون التايمر</label>
             <select class="px-input" id="trayFinishSelect">
               <option value="brass">نحاسي أصلي</option>
               <option value="cream">كريمي</option>
@@ -51,24 +51,38 @@
             </select>
           </div>
           <div class="field">
-            <label for="resetAnimSelect">حركة «من الأول»</label>
+            <label for="resetAnimSelect">حركة التصفير</label>
             <select class="px-input" id="resetAnimSelect">
-              <option value="stomp">ينط فوق الصينية (مرحة)</option>
+              <option value="stomp">ينط فوق التايمر (مرحة)</option>
               <option value="sweep">يمسحها وهو ماشي (هادية)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="characterGenderSelect">الشخصية</label>
+            <select class="px-input" id="characterGenderSelect">
+              <option value="boy">ولد</option>
+              <option value="girl">بنت</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tooltipLangSelect">لغة تلميحات التمرير (Hover)</label>
+            <select class="px-input" id="tooltipLangSelect">
+              <option value="ar">العربية (بخط ناعم)</option>
+              <option value="en">English</option>
             </select>
           </div>
           <div class="field" style="grid-column: 1 / -1; flex-direction:row; flex-wrap:wrap; gap:14px;">
             <label class="chk-label">
               <input type="checkbox" id="animationsEnabledChk" checked>
-              <span>حركات القهوجي والموشن جرافيك</span>
+              <span>حركات الشخصية والموشن جرافيك</span>
             </label>
             <label class="chk-label">
               <input type="checkbox" id="alwaysOnTopChk" checked>
-              <span>الصينية تفضل فوق كل النوافذ</span>
+              <span>التايمر يفضل فوق كل النوافذ</span>
             </label>
             <label class="chk-label">
               <input type="checkbox" id="openAtLoginChk" checked>
-              <span>يفتح لوحده أول ما أشغّل اللاب</span>
+              <span>يفتح تلقائي أول ما أشغّل اللاب</span>
             </label>
           </div>
           <div class="field" style="grid-column: 1 / -1; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:6px; border-top:1px dashed var(--track);">
@@ -85,12 +99,16 @@
         <span class="ahwa-tag teal">⏱ أوقات التذكير</span>
         <div class="intervals-grid">
           <div class="field">
-            <label for="standMinsInput">قوم فُكّ رجليك كل (دقيقة)</label>
+            <label for="standMinsInput">تذكير الحركة والاستراحة كل (دقيقة)</label>
             <input class="px-input" id="standMinsInput" type="number" min="1" step="1" value="30">
           </div>
           <div class="field">
-            <label for="rewardMinsInput">دور الشاي / المكافأة كل (دقيقة)</label>
+            <label for="rewardMinsInput">وقت المكافأة كل (دقيقة)</label>
             <input class="px-input" id="rewardMinsInput" type="number" min="1" step="1" value="60">
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="breakMinsInput">مدة الاستراحة / المكافأة الافتراضية (دقيقة)</label>
+            <input class="px-input" id="breakMinsInput" type="number" min="1" max="120" step="1" value="15">
           </div>
         </div>
 
@@ -108,15 +126,15 @@
       </div>
 
       <div class="ahwa-card">
-        <span class="ahwa-tag gold">🧾 منيو المكافآت (<span id="rewardsCount">0</span>)</span>
+        <span class="ahwa-tag gold">🎁 قائمة المكافآت (<span id="rewardsCount">0</span>)</span>
         <div class="rewards-list" id="rewardsList"></div>
       </div>
 
       <div class="ahwa-card">
-        <span class="ahwa-tag">➕ إضافة طلب جديد للمنيو</span>
+        <span class="ahwa-tag">➕ إضافة مكافأة جديدة</span>
         <div class="add-reward-grid">
-          <input class="px-input" id="newRewardTitle" placeholder="اسم المكافأة (مثلاً: قهوة مظبوط)" maxlength="50">
-          <input class="px-input" id="newRewardSub" placeholder="وصف اختياري (مثلاً: على رواقة)" maxlength="90">
+          <input class="px-input" id="newRewardTitle" placeholder="اسم المكافأة (مثلاً: كوباية قهوة أو استراحة)" maxlength="50">
+          <input class="px-input" id="newRewardSub" placeholder="وصف اختياري (مثلاً: 10 دقايق على رواقة)" maxlength="90">
 
           <div class="picker-row">
             <span class="picker-label">الأيقونة:</span>
@@ -128,7 +146,7 @@
             <div class="picker-group" id="colorPicker"></div>
           </div>
 
-          <button class="pbtn alt" id="addRewardBtn" type="button">+ ضيف للمنيو</button>
+          <button class="pbtn alt" id="addRewardBtn" type="button">+ إضافة للقائمة</button>
         </div>
       </div>
     </div>
@@ -171,7 +189,7 @@
 
     <div class="settings-footer">
       <div style="display:flex; gap:8px;">
-        <button class="pbtn" id="saveSettingsBtn" type="button">حفظ التظبيط</button>
+        <button class="pbtn" id="saveSettingsBtn" type="button">حفظ الإعدادات</button>
         <button class="pbtn alt" id="openTxtBtn" type="button" title="فتح ملف rewards.txt في محرر النصوص">فتح rewards.txt</button>
       </div>
       <span class="save-status" id="saveStatus"></span>
@@ -182,6 +200,7 @@
 
   <script src="./theme-sync.js"></script>
   <script src="./pixel-art.js"></script>
+  <script src="./reward-art.js"></script>
   <script src="./settings.js"></script>
 </body>
 </html>

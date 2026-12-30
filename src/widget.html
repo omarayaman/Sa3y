@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>قهوة الشغل</title>
+  <title>سعي</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="widget-page">
@@ -15,18 +15,19 @@
         <!-- القهوجي المتحرك 3D -->
         <div class="ahwagi-stage">
           <div id="miniBuddy" class="ahwagi-3d-host ahwagi-3d-widget"></div>
+          <div class="widget-streak-pill" id="widgetStreakPill" data-tip="سلسلة أيامك المتواصلة 🔥" data-tip-en="Daily Focus Streak 🔥" style="display:none;"></div>
           <div class="buddy-bubble" id="buddyBubble"></div>
           <div class="buddy-zz" id="buddyZz"></div>
         </div>
 
         <!-- الصينية النحاس السداسية / الثمانية الناعمة + حلقة SVG + كوباية ازاز -->
         <div class="tray-wrap" id="trayWrap">
-          <div class="tray-smooth" id="trayUnit" title="اسحب الصينية لأي مكان على الشاشة">
+          <div class="tray-smooth" id="trayUnit" data-tip="اسحب التايمر لأي مكان" data-tip-en="Drag timer anywhere">
             <div class="tray-clip tray-shadow"></div>
             <div class="tray-clip tray-outer"></div>
             <div class="tray-clip tray-body"></div>
 
-            <button class="tray-top-btn" id="trayTopBtn" type="button" title="استنى شوية / كمّل">
+            <button class="tray-top-btn" id="trayTopBtn" type="button" data-tip="إيقاف مؤقت أو استكمال" data-tip-en="Pause / Resume">
               <span class="tray-led" id="trayLed"></span>
             </button>
 
@@ -34,7 +35,10 @@
               <svg class="tray-ring-svg" id="trayRingSvg" viewBox="-50 -50 100 100"></svg>
               <div class="tray-readout">
                 <div class="ahwa-glass-wrap">
-                  <div class="ahwa-glass"><i class="ahwa-glass-tea" id="trayTeaFill"></i></div>
+                  <div class="ahwa-glass">
+                    <i class="ahwa-glass-tea" id="trayTeaFill"></i>
+                    <span class="orb-pct mono" id="trayPctLabel">0%</span>
+                  </div>
                   <div class="ahwa-steam" id="traySteam">
                     <b style="left:2px"></b>
                     <b style="left:7px;animation-delay:0.4s"></b>
@@ -42,7 +46,7 @@
                   </div>
                 </div>
                 <div class="tray-clock mono" id="trayClock">0:00:00</div>
-                <div class="tray-sub" id="traySub">الشاي بعد 60 د</div>
+                <div class="tray-sub" id="traySub">المكافأة بعد 60 د</div>
               </div>
             </div>
           </div>
@@ -52,29 +56,32 @@
         <!-- أزرار جانبية خفيفة -->
         <div class="tray-side-actions">
           <div class="more-wrap">
-            <button class="more-btn" id="moreBtn" type="button" title="قايمة القهوة">⋯</button>
+            <button class="more-btn" id="moreBtn" type="button" data-tip="القائمة والخيارات" data-tip-en="Menu &amp; Options">⋯</button>
             <div class="widget-menu" id="widgetMenu">
-              <button type="button" data-act="dashboard">🟩 سبورة الحساب</button>
-              <button type="button" data-act="settings">⚙️ ظبّط مزاجك</button>
-              <button type="button" data-act="theme" id="menuThemeBtn">🌙 وضع ليلي</button>
-              <button type="button" data-act="pin" id="menuPinBtn">📌 عائم فوق الكل: شغّال</button>
-              <button type="button" data-act="reset">↺ من الأول</button>
-              <button type="button" data-act="mini">⬡ صغّره لسداسي</button>
-              <button type="button" data-act="hide">✕ خبّيه جنب الساعة</button>
+              <button type="button" data-act="dashboard">📊 ملخص الأسبوع</button>
+              <button type="button" data-act="adhkar">📿 الأذكار</button>
+              <button type="button" data-act="settings">⚙️ الإعدادات</button>
+              <button type="button" data-act="theme" id="menuThemeBtn">🌙 الوضع الليلي</button>
+              <button type="button" data-act="pin" id="menuPinBtn">📌 تثبيت فوق النوافذ: شغّال</button>
+              <button type="button" data-act="reset">↺ تصفير العداد</button>
+              <button type="button" data-act="mini">↙ الوضع المصغّر</button>
+              <button type="button" data-act="hide">✕ إخفاء في الخلفية</button>
             </div>
           </div>
 
-          <button class="tray-pause-mini" id="pauseBtn" type="button" title="استنى شوية / كمّل">⏸</button>
+          <button class="tray-pause-mini" id="pauseBtn" type="button" data-tip="إيقاف مؤقت أو استكمال" data-tip-en="Pause / Resume">⏸</button>
+          <button class="tray-mini-btn" id="quickMiniBtn" type="button" data-tip="تصغير للوضع العائم (Ctrl+M)" data-tip-en="Mini Mode (Ctrl+M)">↙</button>
           <span class="status-pill" id="statusPill">شغّال</span>
         </div>
       </div>
 
       <!-- الشريط السفلي الرفيع: نقط الصلاة + الصلاة الجاية + زرار النوتة -->
       <div class="widget-bottom-strip">
-        <div class="prayer-dots" id="prayerDots" title="صلوات النهاردة — دوس على النقطة تعلّمها"></div>
-        <div class="prayer-strip-inline" id="prayerStrip" title="اسحب لتحريك الصينية">🕌 جاري حساب الصلاة...</div>
-        <button class="expand-today-btn" id="todoToggleBtn" type="button" title="النوتة وورد النهاردة">
-          📒 النوتة <span id="taskCountText" class="mono">0/0</span> <span id="expandArrow">▾</span>
+        <div class="prayer-dots" id="prayerDots"></div>
+        <div class="prayer-strip-inline" id="prayerStrip" data-tip="اسحب لتحريك التايمر" data-tip-en="Drag to move widget">🕌 جاري حساب الصلاة...</div>
+        <button class="end-break-btn" id="endBreakBtn" type="button" data-tip="إنهاء الاستراحة والرجوع للتركيز" data-tip-en="End Break &amp; Back to Focus">⏹ إنهاء الاستراحة</button>
+        <button class="expand-today-btn" id="todoToggleBtn" type="button" data-tip="مهام النهاردة ووردك اليومي" data-tip-en="Today's Tasks &amp; Daily Wird">
+          📒 المهام <span id="taskCountText" class="mono">0/0</span> <span id="expandArrow">▾</span>
         </button>
       </div>
     </div>
@@ -82,7 +89,7 @@
     <!-- الوضع المصغّر: سداسي نحاس صغير + حلقة SVG + كوباية الشاي + القهوجي 3D بيطلّ في الأحداث -->
     <div class="mini-wrap" id="miniWrap">
       <div id="miniPeekHead" class="mini-peek-head ahwagi-3d-host ahwagi-3d-head"></div>
-      <div class="mini-pill mini-hex" id="miniPill" title="اسحب لأي مكان على الشاشة · دبل كليك يرجّع الصينية">
+      <div class="mini-pill mini-hex" id="miniPill" data-tip="اسحب للتحريك · دبل كليك للتكبير" data-tip-en="Drag to move · Double-click to expand">
         <div class="mini-clip mini-shadow"></div>
         <div class="mini-clip mini-outer"></div>
         <div class="mini-clip mini-body"></div>
@@ -95,8 +102,8 @@
             </div>
             <span class="mini-clock mono" id="miniClock">0:00:00</span>
             <div class="mini-pill-btns">
-              <button class="mini-pill-btn" id="miniPauseBtn" type="button" title="استنى شوية / كمّل">⏸</button>
-              <button class="mini-pill-btn alt" id="miniExpandBtn" type="button" title="رجّع الصينية">▾</button>
+              <button class="mini-pill-btn" id="miniPauseBtn" type="button" data-tip="إيقاف مؤقت أو استكمال" data-tip-en="Pause / Resume">⏸</button>
+              <button class="mini-pill-btn alt" id="miniExpandBtn" type="button" data-tip="تكبير التايمر" data-tip-en="Expand Timer">▾</button>
             </div>
           </div>
         </div>
@@ -105,30 +112,48 @@
 
     <!-- الكراسة الحقيقية (النوتة) -->
     <div class="todo-panel ahwa-notebook" id="todoPanel">
-      <div class="todo-header" title="اسحب لتحريك الصينية">
-        <span class="todo-title note-blue-title" id="noteDayLabel">طلبات النهاردة</span>
-        <button class="mini-btn" id="newDayBtn" type="button" title="مسح طلبات الشغل والبدء من جديد">صباحية جديدة</button>
+      <div class="todo-header" data-tip="اسحب لتحريك التايمر" data-tip-en="Drag to move widget">
+        <span class="todo-title note-blue-title" id="noteDayLabel">مهام النهاردة</span>
+        <button class="mini-btn" id="newDayBtn" type="button" data-tip="مسح مهام الشغل والبدء من جديد" data-tip-en="Start Fresh Day">يوم جديد</button>
       </div>
 
-      <button class="weekly-goal-banner" id="weeklyGoalBanner" type="button" title="افتح سبورة الحساب وعدّل نيّة الأسبوع">
+      <!-- شريط طاقة وإنجاز اليوم -->
+      <div class="daily-energy-strip" id="dailyEnergyStrip">
+        <div class="daily-energy-top">
+          <span class="daily-motive-text" id="dailyMotiveText">جاهز تبدأ؟ اكتب أول مهمة وانطلق 🚀</span>
+          <span class="daily-pct-badge mono" id="dailyPctBadge">0%</span>
+        </div>
+        <div class="daily-energy-track"><i class="daily-energy-fill" id="dailyProgressFill"></i></div>
+      </div>
+
+      <button class="weekly-goal-banner" id="weeklyGoalBanner" type="button" data-tip="افتح لوحة الإنجاز وعدّل هدف الأسبوع" data-tip-en="Edit Weekly Goal">
         <span>🎯</span>
-        <span class="weekly-goal-text" id="weeklyGoalBannerText">نيّة الأسبوع: دوس تحدد نيّتك...</span>
+        <span class="weekly-goal-text" id="weeklyGoalBannerText">هدف الأسبوع: دوس تحدد هدفك...</span>
       </button>
 
-      <!-- شريط الطلب الشغال حالياً -->
+      <!-- شريط المهمة الشغالة حالياً -->
       <div class="active-task-bar" id="activeTaskBar">
         <div class="active-task-top">
           <span class="active-task-name" id="activeTaskName">▶ شغّال دلوقتي: ...</span>
           <span class="mono" id="activeTaskRem">00:00</span>
-          <button class="mini-btn" id="activeTaskStopBtn" type="button" title="استنى شوية">⏸</button>
+          <button class="mini-btn" id="activeTaskStopBtn" type="button" data-tip="إيقاف مؤقت" data-tip-en="Pause">⏸</button>
         </div>
         <div class="xp-track" style="height: 8px;"><i class="xp-fill teal" id="activeTaskFill"></i></div>
       </div>
 
-      <!-- تسجيل طلب على سطر منقّط بالقلم الأزرق -->
-      <div class="add-task-row" style="padding-right: 24px;">
-        <input class="note-dotted-input" id="quickTaskInput" placeholder="اكتب طلب… (مثلاً: التقرير 45)" maxlength="75" style="flex:1; min-width:0;">
-        <button class="px-btn" id="addTaskBtn" type="button" title="سجّل الطلب">سجّل</button>
+      <!-- تسجيل مهمة مشجّع مع أزرار مدة سريعة -->
+      <div class="add-task-box">
+        <div class="add-task-row">
+          <input class="note-dotted-input" id="quickTaskInput" placeholder="ناوي تنجز إيه النهاردة؟ (مثلاً: التقرير)" maxlength="75" style="flex:1; min-width:0;">
+          <button class="px-btn" id="addTaskBtn" type="button" data-tip="إضافة المهمة" data-tip-en="Add Task">+ أضف</button>
+        </div>
+        <div class="quick-dur-row" id="quickDurRow">
+          <span class="quick-dur-label">المدة:</span>
+          <button class="dur-chip" type="button" data-mins="15">15 د</button>
+          <button class="dur-chip active" type="button" data-mins="30">30 د</button>
+          <button class="dur-chip" type="button" data-mins="45">45 د</button>
+          <button class="dur-chip" type="button" data-mins="60">60 د</button>
+        </div>
       </div>
 
       <ul class="task-list notebook-list" id="taskList"></ul>
@@ -141,16 +166,16 @@
         </div>
         <div class="rel-chips-wrap" id="drawerRelChips"></div>
         <div class="add-task-row">
-          <input class="note-dotted-input" id="relTaskInput" placeholder="ضيف ورد يومي (مثلاً: سورة الملك)..." maxlength="50" style="flex:1; min-width:0;">
-          <button class="mini-btn" id="addRelTaskBtn" type="button">+ ضيف</button>
+          <input class="note-dotted-input" id="relTaskInput" placeholder="أضف ورد يومي (مثلاً: سورة الملك)..." maxlength="50" style="flex:1; min-width:0;">
+          <button class="mini-btn" id="addRelTaskBtn" type="button">+ إضافة</button>
         </div>
         <div class="dua-toast" id="drawerDuaToast" style="display:none;"></div>
       </div>
 
       <!-- شريط ملخص القعدة -->
       <div class="drawer-footer-stats">
-        <span id="statTasks">✅ 0/0 طلبات</span>
-        <span id="statWork">⏱ 0 د قعدة</span>
+        <span id="statTasks">✅ 0/0 مهام</span>
+        <span id="statWork">⏱ 0 د تركيز</span>
         <span id="statPrayers">🕌 0/5</span>
         <span id="statSalawat">📿 0 ﷺ</span>
         <span id="statStreak">🔥 0</span>

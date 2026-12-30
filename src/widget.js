@@ -16,6 +16,7 @@ const trayTopBtn = document.getElementById('trayTopBtn');
 const trayLedEl = document.getElementById('trayLed');
 const trayRingSvg = document.getElementById('trayRingSvg');
 const trayTeaFillEl = document.getElementById('trayTeaFill');
+const trayPctLabelEl = document.getElementById('trayPctLabel');
 const traySteamEl = document.getElementById('traySteam');
 const trayClockEl = document.getElementById('trayClock');
 const traySubEl = document.getElementById('traySub');
@@ -24,10 +25,12 @@ const statusPillEl = document.getElementById('statusPill');
 const testBadgeEl = document.getElementById('testBadge');
 
 const buddyCanvas = document.getElementById('miniBuddy');
+const widgetStreakPillEl = document.getElementById('widgetStreakPill');
 const buddyBubbleEl = document.getElementById('buddyBubble');
 const buddyZzEl = document.getElementById('buddyZz');
 
 const pauseBtn = document.getElementById('pauseBtn');
+const quickMiniBtn = document.getElementById('quickMiniBtn');
 const moreBtn = document.getElementById('moreBtn');
 const widgetMenuEl = document.getElementById('widgetMenu');
 const menuThemeBtn = document.getElementById('menuThemeBtn');
@@ -35,6 +38,7 @@ const menuPinBtn = document.getElementById('menuPinBtn');
 
 const prayerDotsEl = document.getElementById('prayerDots');
 const prayerStripEl = document.getElementById('prayerStrip');
+const endBreakBtn = document.getElementById('endBreakBtn');
 const todoToggleBtn = document.getElementById('todoToggleBtn');
 const taskCountTextEl = document.getElementById('taskCountText');
 const expandArrowEl = document.getElementById('expandArrow');
@@ -62,7 +66,11 @@ const activeTaskFillEl = document.getElementById('activeTaskFill');
 const activeTaskStopBtn = document.getElementById('activeTaskStopBtn');
 
 const quickTaskInput = document.getElementById('quickTaskInput');
+const quickDurRowEl = document.getElementById('quickDurRow');
 const addTaskBtn = document.getElementById('addTaskBtn');
+const dailyMotiveTextEl = document.getElementById('dailyMotiveText');
+const dailyPctBadgeEl = document.getElementById('dailyPctBadge');
+const dailyProgressFillEl = document.getElementById('dailyProgressFill');
 const taskListEl = document.getElementById('taskList');
 
 const drawerRelChips = document.getElementById('drawerRelChips');
@@ -93,6 +101,7 @@ let miniRingRects = [];
 
 let isTodoOpen = false;
 let isMenuOpen = false;
+let selectedQuickMins = 30;
 let confirmNewDayTimer = null;
 let awaitingNewDayConfirm = false;
 
@@ -167,10 +176,10 @@ function parseQuickTask(raw) {
   const normalized = text.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
   const match = normalized.match(/^(.*?)\s+(\d+)\s*(د|دقيقة|دقايق|m)?$/i);
   if (match && match[1] && match[1].trim()) {
-    const mins = Math.max(1, Math.min(600, parseInt(match[2], 10) || 30));
+    const mins = Math.max(1, Math.min(600, parseInt(match[2], 10) || selectedQuickMins));
     return { name: match[1].trim().slice(0, 75), mins };
   }
-  return { name: text.slice(0, 75), mins: 30 };
+  return { name: text.slice(0, 75), mins: selectedQuickMins };
 }
 
 // =============================================================================
@@ -181,13 +190,46 @@ function initTrayRing() {
   const ns = 'http://www.w3.org/2000/svg';
   trayRingSvg.textContent = '';
   ringRects = [];
+
+  const defs = document.createElementNS(ns, 'defs');
+  const filter = document.createElementNS(ns, 'filter');
+  filter.setAttribute('id', 'trayTickGlow');
+  filter.setAttribute('x', '-60%');
+  filter.setAttribute('y', '-60%');
+  filter.setAttribute('width', '220%');
+  filter.setAttribute('height', '220%');
+  const blur = document.createElementNS(ns, 'feGaussianBlur');
+  blur.setAttribute('stdDeviation', '1.5');
+  blur.setAttribute('result', 'b');
+  const merge = document.createElementNS(ns, 'feMerge');
+  const mergeBlur = document.createElementNS(ns, 'feMergeNode');
+  mergeBlur.setAttribute('in', 'b');
+  const mergeSrc = document.createElementNS(ns, 'feMergeNode');
+  mergeSrc.setAttribute('in', 'SourceGraphic');
+  merge.appendChild(mergeBlur);
+  merge.appendChild(mergeSrc);
+  filter.appendChild(blur);
+  filter.appendChild(merge);
+  defs.appendChild(filter);
+  trayRingSvg.appendChild(defs);
+
+  const guide = document.createElementNS(ns, 'circle');
+  guide.setAttribute('cx', '0');
+  guide.setAttribute('cy', '0');
+  guide.setAttribute('r', '37.5');
+  guide.setAttribute('fill', 'none');
+  guide.setAttribute('stroke', 'rgba(246, 201, 69, 0.12)');
+  guide.setAttribute('stroke-width', '0.9');
+  trayRingSvg.appendChild(guide);
+
   for (let i = 0; i < RING_TICKS; i++) {
     const rect = document.createElementNS(ns, 'rect');
     rect.setAttribute('x', '-1.65');
     rect.setAttribute('y', '-47');
     rect.setAttribute('width', '3.3');
     rect.setAttribute('height', '8');
-    rect.setAttribute('rx', '0.8');
+    rect.setAttribute('rx', '1.2');
+    rect.setAttribute('class', 'tray-tick');
     rect.setAttribute('transform', `rotate(${(i * 360) / RING_TICKS})`);
     rect.setAttribute('fill', '#3a3026');
     trayRingSvg.appendChild(rect);
@@ -219,6 +261,12 @@ function getCurrentTrayProgress() {
     return Math.max(0, Math.min(1, displayedProgressOverride));
   }
   if (!latestState) return 0;
+  if (latestState.activeBreak) {
+    return Math.max(
+      0,
+      Math.min(1, latestState.activeBreak.remainingSec / Math.max(1, latestState.activeBreak.totalSec))
+    );
+  }
   const total = Math.max(1, latestState.rewardIntervalSec || 3600);
   const rem = Math.max(0, latestState.nextRewardSec || 0);
   return Math.max(0, Math.min(1, (total - rem) / total));
@@ -240,23 +288,51 @@ function applyTrayAppearanceClasses() {
 
 function renderSmoothTray() {
   applyTrayAppearanceClasses();
+  const isBreak = Boolean(latestState && latestState.activeBreak);
   const paused = Boolean(latestState && latestState.paused);
   const running = !paused;
   const p = getCurrentTrayProgress();
   const filled = Math.floor(p * RING_TICKS);
   const blinkOn = trayBlinkTick % 2 === 0;
-  const onColor = trayFinish === 'night' ? '#2a9d8f' : '#f6c945';
-  const dimColor = trayFinish === 'night' ? '#1c5a53' : '#9b7d2a';
+  const onColor = isBreak ? '#b18cff' : trayFinish === 'night' ? '#2a9d8f' : '#f6c945';
+  const headColor = isBreak ? '#e5d4ff' : trayFinish === 'night' ? '#7ef0df' : '#fff3b0';
+  const dimColor = isBreak ? '#69509e' : trayFinish === 'night' ? '#1c5a53' : '#9b7d2a';
   const offColor = '#3a3026';
 
+  if (trayUnitEl) {
+    trayUnitEl.classList.toggle('is-running', running && !isBreak);
+    trayUnitEl.classList.toggle('is-break', isBreak);
+    trayUnitEl.classList.toggle('is-paused', paused);
+  }
+
   for (let i = 0; i < ringRects.length; i++) {
+    const rect = ringRects[i];
     let color = offColor;
+    let opacity = '1';
+    let hasGlow = false;
+    let isHead = false;
+
     if (trayFlashTicks > 0) {
       color = (i + trayFlashTicks * 2) % 8 < 4 ? '#ffe47a' : '#d4a640';
-    } else if (i < filled || (i === filled && running && blinkOn && animationsEnabled)) {
+      hasGlow = true;
+    } else if (i < filled) {
       color = running ? onColor : dimColor;
+      if (i === filled - 1 && running) hasGlow = true;
+    } else if (i === filled && running && animationsEnabled) {
+      color = headColor;
+      opacity = blinkOn ? '1' : '0.55';
+      hasGlow = true;
+      isHead = true;
     }
-    ringRects[i].setAttribute('fill', color);
+
+    rect.setAttribute('fill', color);
+    rect.setAttribute('opacity', opacity);
+    rect.classList.toggle('is-head', isHead);
+    if (hasGlow) {
+      rect.setAttribute('filter', 'url(#trayTickGlow)');
+    } else {
+      rect.removeAttribute('filter');
+    }
   }
 
   const miniFilled = Math.floor(p * MINI_RING_TICKS);
@@ -272,18 +348,31 @@ function renderSmoothTray() {
 
   const pctStr = `${Math.round(p * 100)}%`;
   if (trayTeaFillEl) trayTeaFillEl.style.height = pctStr;
+  if (trayPctLabelEl) trayPctLabelEl.textContent = pctStr;
   if (miniTeaFillEl) miniTeaFillEl.style.height = pctStr;
   if (traySteamEl) {
     traySteamEl.classList.toggle('on', p >= 0.72 || trayFlashTicks > 0);
+  }
+
+  if (widgetStreakPillEl) {
+    const streakNum = latestState && Number(latestState.streak) > 0 ? Math.floor(Number(latestState.streak)) : 0;
+    if (streakNum > 0) {
+      widgetStreakPillEl.textContent = `🔥 ${streakNum}`;
+      widgetStreakPillEl.style.display = 'inline-flex';
+    } else {
+      widgetStreakPillEl.style.display = 'none';
+    }
   }
 
   const clockStr =
     displayedClockOverride !== null
       ? displayedClockOverride
       : latestState
-        ? latestState.activeTask
-          ? formatCountdown(latestState.activeTask.remainingSec)
-          : formatClock(latestState.elapsedSeconds)
+        ? latestState.activeBreak
+          ? formatCountdown(latestState.activeBreak.remainingSec)
+          : latestState.activeTask
+            ? formatCountdown(latestState.activeTask.remainingSec)
+            : formatClock(latestState.elapsedSeconds)
         : '0:00:00';
 
   if (trayClockEl) {
@@ -296,12 +385,14 @@ function renderSmoothTray() {
   }
 
   if (traySubEl) {
-    if (!running) {
-      traySubEl.textContent = 'مستنيك…';
+    if (isBreak) {
+      traySubEl.textContent = paused ? 'استراحة متوقفة' : 'وقت استراحة';
+    } else if (!running) {
+      traySubEl.textContent = 'متوقف مؤقتاً…';
     } else if (latestState) {
-      traySubEl.textContent = `الشاي بعد ${formatRemaining(latestState.nextRewardSec || 0, latestState.isTestMode)}`;
+      traySubEl.textContent = `المكافأة بعد ${formatRemaining(latestState.nextRewardSec || 0, latestState.isTestMode)}`;
     } else {
-      traySubEl.textContent = 'الشاي بعد 60 د';
+      traySubEl.textContent = 'المكافأة بعد 60 د';
     }
   }
 
@@ -330,7 +421,7 @@ if (trayTopBtn) {
 if (trayUnitEl) {
   trayUnitEl.addEventListener('dblclick', (e) => {
     if (e.target.closest('#trayTopBtn')) return;
-    window.timerAPI.setMiniMode(true);
+    enterMiniMode();
   });
 }
 
@@ -501,7 +592,7 @@ async function playStompReset(fromSeconds) {
     window.setAhwagiState(buddyCanvas, 'squash');
     await sleep(90);
     window.setAhwagiState(buddyCanvas, 'serve');
-    showBuddyBubble('يلا من الأول يا معلّم! 💪', 1500);
+    showBuddyBubble('يلا نبدأ من الأول 💪', 1500);
     await sleep(260);
   } catch (_err) {
   } finally {
@@ -521,7 +612,7 @@ async function playStompReset(fromSeconds) {
 async function playSweepAnimation({
   fromSeconds = 0,
   wipeClock = true,
-  bubbleText = 'نضّفنا الترابيزة ✨',
+  bubbleText = 'صفّرنا وبدأنا على نضافة ✨',
 } = {}) {
   const token = ++currentAnimToken;
   buddyCanvas.getAnimations().forEach((a) => a.cancel());
@@ -628,7 +719,7 @@ async function playSweepAnimation({
   }
 }
 
-async function playCelebrateJump(bubbleText = 'واحد شاي في الخمسينة! 🍵') {
+async function playCelebrateJump(bubbleText = 'عاش! تستاهل مكافأة حلوة 🎉') {
   trayFlashTicks = 12;
   renderSmoothTray();
   if (!animationsEnabled || (latestState && latestState.miniMode)) return;
@@ -693,22 +784,31 @@ setInterval(() => {
 // =============================================================================
 // قائمة ⋯ والوضع الليلي وإعدادات الصينية
 // =============================================================================
-function setMenuOpen(open) {
+function setMenuOpen(open, { notifyMain = true } = {}) {
   isMenuOpen = Boolean(open);
   widgetMenuEl.classList.toggle('open', isMenuOpen);
-  window.timerAPI.setWidgetMenuOpen(isMenuOpen);
+  document.body.classList.toggle('menu-open', isMenuOpen);
+  if (notifyMain) {
+    window.timerAPI.setWidgetMenuOpen(isMenuOpen);
+  }
+}
+
+function enterMiniMode() {
+  if (isMenuOpen) setMenuOpen(false, { notifyMain: false });
+  if (isTodoOpen) setTodoPanelVisible(false);
+  window.timerAPI.setMiniMode(true);
 }
 
 function syncPinMenuLabel(onTop) {
   if (!menuPinBtn) return;
-  menuPinBtn.textContent = onTop !== false ? '📌 عائم فوق الكل: شغّال' : '📌 عائم فوق الكل: مقفول';
+  menuPinBtn.textContent = onTop !== false ? '📌 تثبيت فوق النوافذ: شغّال' : '📌 تثبيت فوق النوافذ: مغلق';
 }
 
 function applyThemeInfo(info) {
   if (!info) return;
   isNightMode = info.resolvedTheme === 'dark';
   document.documentElement.classList.toggle('no-anim', info.animations === false);
-  menuThemeBtn.textContent = isNightMode ? '☀️ وضع نهاري' : '🌙 وضع ليلي';
+  menuThemeBtn.textContent = isNightMode ? '☀️ الوضع النهاري' : '🌙 الوضع الليلي';
   if (typeof info.alwaysOnTop === 'boolean') syncPinMenuLabel(info.alwaysOnTop);
   if (typeof info.animations === 'boolean') animationsEnabled = info.animations;
   if (info.resetAnim === 'sweep' || info.resetAnim === 'stomp') resetAnimStyle = info.resetAnim;
@@ -726,7 +826,7 @@ if (window.__appThemeState) applyThemeInfo(window.__appThemeState);
 // النوتة + الصلوات + المهام + الإحصائيات
 // =============================================================================
 if (noteDayLabelEl) {
-  noteDayLabelEl.textContent = `طلبات النهاردة — ${ARABIC_DAYS_SHORT[new Date().getDay()]}`;
+  noteDayLabelEl.textContent = `مهام النهاردة — ${ARABIC_DAYS_SHORT[new Date().getDay()]}`;
 }
 
 function setTodoPanelVisible(expanded) {
@@ -750,6 +850,17 @@ function showDrawerDua(text) {
   }, 5000);
 }
 
+function buildPrayerArchSvg(status) {
+  const check = status === 'done'
+    ? '<path class="arch-check" d="M5.4 11.2 L7.2 13 L10.8 8.9"/>'
+    : '';
+  return `<svg viewBox="0 0 16 19" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <circle class="arch-finial" cx="8" cy="2" r="1.2"/>
+    <path class="arch-body" d="M2.2 17 V9.8 C2.2 6.2 5.2 4.4 8 2.8 C10.8 4.4 13.8 6.2 13.8 9.8 V17 Z"/>
+    ${check}
+  </svg>`;
+}
+
 function renderPrayerDots() {
   prayerDotsEl.innerHTML = '';
   const todayList = latestPrayer && Array.isArray(latestPrayer.todayList) ? latestPrayer.todayList : [];
@@ -767,11 +878,28 @@ function renderPrayerDots() {
       nextPrayer.key === p.key
     );
     const info = todayList.find((item) => item.key === p.key);
+    const status = done ? 'done' : isNext ? 'next' : 'pending';
 
+    const enNames = {
+      fajr: 'Fajr',
+      dhuhr: 'Dhuhr',
+      asr: 'Asr',
+      maghrib: 'Maghrib',
+      isha: 'Isha',
+    };
     const dot = document.createElement('button');
     dot.type = 'button';
     dot.className = `prayer-dot${done ? ' done' : ''}${isNext ? ' next' : ''}`;
-    dot.title = `${p.nameAr}${info ? ' — ' + info.timeText : ''}${done ? ' ✓' : ''}`;
+    const tipAr = `صلاة ${p.nameAr}${info ? ' · ' + info.timeText : ''}${done ? ' ✓' : ' (دوس للتعليم)'}`;
+    const timeEn = info
+      ? String(info.timeText || '').replace(/\s*ص(?=\s|$)/g, ' AM').replace(/\s*م(?=\s|$)/g, ' PM')
+      : '';
+    const tipEn = `${enNames[p.key] || p.nameAr}${timeEn ? ' · ' + timeEn : ''}${done ? ' ✓' : ' (Click to mark)'}`;
+    dot.setAttribute('data-tip', tipAr);
+    dot.setAttribute('data-tip-en', tipEn);
+    dot.setAttribute('aria-label', tipAr);
+    dot.setAttribute('aria-pressed', String(done));
+    dot.innerHTML = buildPrayerArchSvg(status);
     dot.addEventListener('click', async (e) => {
       e.stopPropagation();
       const dateKey = currentDaySnap ? currentDaySnap.dateKey : null;
@@ -805,11 +933,11 @@ function renderWeeklyGoal(goal) {
   const g = goal || { text: '', done: false };
   weeklyGoalBanner.classList.toggle('goal-done', Boolean(g.done && g.text));
   if (!g.text) {
-    weeklyGoalBannerText.textContent = 'نيّة الأسبوع: دوس تحدد نيّتك...';
+    weeklyGoalBannerText.textContent = 'هدف الأسبوع: دوس تحدد هدفك...';
   } else if (g.done) {
-    weeklyGoalBannerText.textContent = `نيّة الأسبوع: ${g.text} ✓`;
+    weeklyGoalBannerText.textContent = `هدف الأسبوع: ${g.text} ✓`;
   } else {
-    weeklyGoalBannerText.textContent = `نيّة الأسبوع: ${g.text}`;
+    weeklyGoalBannerText.textContent = `هدف الأسبوع: ${g.text}`;
   }
 }
 
@@ -865,11 +993,32 @@ function startInlineRename(targetEl, currentName, onCommit, onCancel) {
 function renderFooterStats() {
   const doneWork = currentTasks.filter((t) => t.done).length;
   const totalWork = currentTasks.length;
+  const pct = totalWork > 0 ? Math.round((doneWork / totalWork) * 100) : 0;
   taskCountTextEl.textContent = `${doneWork}/${totalWork}`;
-  statTasksEl.textContent = `✅ ${doneWork}/${totalWork} طلبات`;
+  statTasksEl.textContent = `✅ ${doneWork}/${totalWork} مهام`;
+
+  if (dailyPctBadgeEl) dailyPctBadgeEl.textContent = `${pct}%`;
+  if (dailyProgressFillEl) {
+    dailyProgressFillEl.style.width = `${pct}%`;
+    dailyProgressFillEl.classList.toggle('complete', totalWork > 0 && doneWork === totalWork);
+  }
+  if (dailyMotiveTextEl) {
+    if (totalWork === 0) {
+      dailyMotiveTextEl.textContent = 'جاهز تبدأ؟ اكتب أول مهمة وانطلق 🚀';
+    } else if (doneWork === 0) {
+      const unit = totalWork >= 3 && totalWork <= 10 ? 'مهام' : 'مهمة';
+      dailyMotiveTextEl.textContent = `عندك ${totalWork} ${unit} — ابدأ بأسهل واحدة 💪`;
+    } else if (doneWork === totalWork) {
+      dailyMotiveTextEl.textContent = 'ما شاء الله! أنجزت كل مهامك النهاردة 🏆';
+    } else if (pct >= 50) {
+      dailyMotiveTextEl.textContent = `عاش! عدّيت النص — باقي ${totalWork - doneWork} بس 🔥`;
+    } else {
+      dailyMotiveTextEl.textContent = `بداية حلوة! خلّصت ${doneWork} من ${totalWork} — كمّل 💪`;
+    }
+  }
 
   if (currentDaySnap) {
-    statWorkEl.textContent = `⏱ ${formatWorkShort(currentDaySnap.workSeconds)} قعدة`;
+    statWorkEl.textContent = `⏱ ${formatWorkShort(currentDaySnap.workSeconds)} تركيز`;
     statPrayersEl.textContent = `🕌 ${currentDaySnap.prayersDoneCount}/5`;
     statSalawatEl.textContent = `📿 ${currentDaySnap.salawatCount} ﷺ`;
   }
@@ -954,13 +1103,18 @@ function renderState(state) {
     activeTaskBarEl.classList.remove('show');
   }
 
+  const isBreak = Boolean(state.activeBreak);
+  document.body.classList.toggle('is-break', isBreak);
   shellEl.classList.toggle('is-paused', Boolean(state.paused));
   statusPillEl.classList.remove('paused', 'break');
-  if (state.popupOpen) {
-    statusPillEl.textContent = 'بريك';
+  if (isBreak) {
+    statusPillEl.textContent = 'استراحة';
+    statusPillEl.classList.add('break');
+  } else if (state.popupOpen) {
+    statusPillEl.textContent = 'استراحة';
     statusPillEl.classList.add('break');
   } else if (state.paused) {
-    statusPillEl.textContent = 'مستنيك';
+    statusPillEl.textContent = 'موقوف';
     statusPillEl.classList.add('paused');
   } else {
     statusPillEl.textContent = 'شغّال';
@@ -971,7 +1125,11 @@ function renderState(state) {
   syncSleepZz(Boolean(state.paused) && !buddyBusy);
 
   document.body.classList.toggle('is-mini', Boolean(state.miniMode));
-  if (state.activeTask) {
+  miniPillEl.classList.toggle('is-break', isBreak);
+  if (isBreak) {
+    miniClockEl.textContent = formatCountdown(state.activeBreak.remainingSec);
+    miniPillEl.classList.remove('has-task');
+  } else if (state.activeTask) {
     miniClockEl.textContent = formatCountdown(state.activeTask.remainingSec);
     miniPillEl.classList.add('has-task');
   } else {
@@ -1048,7 +1206,7 @@ function renderTasks(tasks) {
   if (list.length === 0) {
     const emptyEl = document.createElement('li');
     emptyEl.className = 'task-empty';
-    emptyEl.textContent = 'النوتة فاضية — سجّل أول طلب فوق (مثلاً: التقرير 30)';
+    emptyEl.textContent = '✨ خطوة صغيرة تبدأ بيها يومك — اكتب أول مهمة فوق وابدأ السعي!';
     taskListEl.appendChild(emptyEl);
     renderFooterStats();
     return;
@@ -1064,7 +1222,7 @@ function renderTasks(tasks) {
     chkBtn.type = 'button';
     chkBtn.className = `px-box note-tick${task.done ? ' on' : ''}`;
     chkBtn.textContent = task.done ? '✓' : '';
-    chkBtn.title = task.done ? 'رجّعه لسه شغال' : 'خلصانة!';
+    chkBtn.title = task.done ? 'رجّعها لسه شغالة' : 'تمت!';
     chkBtn.addEventListener('click', async () => {
       if (!task.done) {
         await window.timerAPI.finishTask(task.id);
@@ -1104,7 +1262,7 @@ function renderTasks(tasks) {
       playBtn.type = 'button';
       playBtn.className = `task-play-btn${isRunning ? ' running' : ''}`;
       playBtn.textContent = isRunning ? '⏸' : '▶';
-      playBtn.title = isRunning ? 'استنى شوية' : 'ابدأ عدّاد الطلب';
+      playBtn.title = isRunning ? 'إيقاف مؤقت' : 'ابدأ عدّاد المهمة';
       playBtn.addEventListener('click', () => {
         if (isRunning) window.timerAPI.stopTaskTimer();
         else window.timerAPI.startTaskTimer(task.id);
@@ -1124,7 +1282,7 @@ function renderTasks(tasks) {
     delBtn.type = 'button';
     delBtn.className = 'task-del-btn';
     delBtn.textContent = '✕';
-    delBtn.title = 'مسح الطلب';
+    delBtn.title = 'حذف المهمة';
     delBtn.addEventListener('click', () => window.timerAPI.deleteTask(task.id));
     li.appendChild(delBtn);
 
@@ -1162,7 +1320,7 @@ async function handleAddReligiousTask() {
 
 function resetNewDayConfirm() {
   awaitingNewDayConfirm = false;
-  newDayBtn.textContent = 'صباحية جديدة';
+  newDayBtn.textContent = 'يوم جديد';
   newDayBtn.classList.remove('danger');
   if (confirmNewDayTimer) {
     clearTimeout(confirmNewDayTimer);
@@ -1179,6 +1337,18 @@ todoToggleBtn.addEventListener('click', () => {
 });
 
 pauseBtn.addEventListener('click', () => window.timerAPI.togglePause());
+if (endBreakBtn) {
+  endBreakBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.timerAPI.stopBreak();
+  });
+}
+if (quickMiniBtn) {
+  quickMiniBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    enterMiniMode();
+  });
+}
 activeTaskStopBtn.addEventListener('click', () => window.timerAPI.stopTaskTimer());
 weeklyGoalBanner.addEventListener('click', () => window.timerAPI.openDashboard());
 
@@ -1191,15 +1361,25 @@ widgetMenuEl.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const act = btn.dataset.act;
+
+  if (act === 'mini') {
+    enterMiniMode();
+    return;
+  }
+  if (act === 'hide') {
+    setMenuOpen(false, { notifyMain: false });
+    window.timerAPI.hideWidget();
+    return;
+  }
+
   setMenuOpen(false);
 
   if (act === 'dashboard') window.timerAPI.openDashboard();
+  else if (act === 'adhkar') window.timerAPI.openDashboard({ tab: 'adhkar' });
   else if (act === 'settings') window.timerAPI.openSettings();
   else if (act === 'theme') window.timerAPI.toggleTheme();
   else if (act === 'pin') window.timerAPI.toggleAlwaysOnTop();
   else if (act === 'reset') window.timerAPI.resetTimer();
-  else if (act === 'mini') window.timerAPI.setMiniMode(true);
-  else if (act === 'hide') window.timerAPI.hideWidget();
 });
 
 document.addEventListener('click', (e) => {
@@ -1208,6 +1388,14 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && isMenuOpen) setMenuOpen(false);
+  if (e.ctrlKey && e.key.toLowerCase() === 'm') {
+    e.preventDefault();
+    if (document.body.classList.contains('is-mini')) {
+      window.timerAPI.setMiniMode(false);
+    } else {
+      enterMiniMode();
+    }
+  }
 });
 
 window.addEventListener('blur', () => {
@@ -1231,6 +1419,19 @@ addTaskBtn.addEventListener('click', handleAddTask);
 quickTaskInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') handleAddTask();
 });
+if (quickDurRowEl) {
+  quickDurRowEl.addEventListener('click', (e) => {
+    const chip = e.target.closest('.dur-chip[data-mins]');
+    if (!chip) return;
+    const mins = parseInt(chip.dataset.mins, 10);
+    if (!Number.isFinite(mins)) return;
+    selectedQuickMins = mins;
+    quickDurRowEl.querySelectorAll('.dur-chip').forEach((btn) => {
+      btn.classList.toggle('active', btn === chip);
+    });
+    quickTaskInput.focus();
+  });
+}
 
 addRelTaskBtn.addEventListener('click', handleAddReligiousTask);
 relTaskInput.addEventListener('keydown', (e) => {
@@ -1248,7 +1449,7 @@ newDayBtn.addEventListener('click', async () => {
   resetNewDayConfirm();
   const updated = await window.timerAPI.clearTasks();
   renderTasks(updated);
-  playSweepAnimation({ wipeClock: false, bubbleText: 'صباحية جديدة! ✨' });
+  playSweepAnimation({ wipeClock: false, bubbleText: 'بداية يوم جديد بالتوفيق! ✨' });
 });
 
 window.timerAPI.onTimerUpdate(renderState);
@@ -1260,14 +1461,14 @@ window.timerAPI.onJournalUpdate(renderDayReligious);
 window.timerAPI.onResetAnim((payload) => {
   const fromSec = payload && typeof payload.fromSeconds === 'number' ? payload.fromSeconds : 0;
   if (resetAnimStyle === 'sweep') {
-    playSweepAnimation({ fromSeconds: fromSec, wipeClock: true, bubbleText: 'نضّفنا الترابيزة ✨' });
+    playSweepAnimation({ fromSeconds: fromSec, wipeClock: true, bubbleText: 'صفّرنا وبدأنا على نضافة ✨' });
   } else {
     playStompReset(fromSec);
   }
 });
 
 window.timerAPI.onWidgetCelebrate(() => {
-  playCelebrateJump('واحد شاي في الخمسينة! 🍵');
+  playCelebrateJump('عاش! تستاهل مكافأة حلوة 🎉');
 });
 
 window.timerAPI.onMiniPeek((payload) => {

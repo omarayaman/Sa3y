@@ -73,7 +73,16 @@ function incrementCount() {
   }
 }
 
-countBtn.addEventListener('click', incrementCount);
+countBtn.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  incrementCount();
+});
+countBtn.addEventListener('click', (e) => {
+  if (e.detail === 0) {
+    incrementCount();
+  }
+});
 closeBtn.addEventListener('click', () => window.timerAPI.closeSalawat());
 
 document.addEventListener('keydown', (e) => {

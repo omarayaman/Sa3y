@@ -1,19 +1,20 @@
 {
   "name": "reward-timer",
-  "version": "3.2.0",
-  "author": "RewardTimer",
-  "description": "قهوة الشغل — تايمر المكافآت والتركيز والصلاة",
+  "version": "3.3.0",
+  "author": "Sa3y",
+  "description": "سعي (Sa3y) — تايمر التركيز والإنجاز والصلاة",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "test-mode": "electron . --test",
+    "make:icon": "electron scripts/make-icon.js",
     "build:installer": "electron-builder --win nsis",
     "build:publish": "electron-builder --win nsis --publish always",
     "build:exe": "electron-builder --win portable"
   },
   "build": {
-    "appId": "com.rewardtimer.desktop",
-    "productName": "RewardTimer",
+    "appId": "com.sa3y.desktop",
+    "productName": "Sa3y",
     "directories": {
       "output": "dist"
     },
@@ -54,12 +55,12 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "RewardTimer",
+      "shortcutName": "سعي - Sa3y",
       "runAfterFinish": true,
-      "artifactName": "RewardTimer-Setup-${version}.exe"
+      "artifactName": "Sa3y-Setup-${version}.exe"
     },
     "portable": {
-      "artifactName": "RewardTimer-Portable.exe"
+      "artifactName": "Sa3y-Portable.exe"
     }
   },
   "devDependencies": {

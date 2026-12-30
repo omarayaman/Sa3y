@@ -35,6 +35,8 @@ const DEFAULT_APP_SETTINGS = {
     resetAnim: 'stomp',
     trayShape: 'hex',
     trayFinish: 'brass',
+    characterGender: 'boy',
+    tooltipLang: 'ar',
     alwaysOnTop: true,
     openAtLogin: true,
     widgetPos: null,
@@ -45,6 +47,8 @@ const VALID_THEMES = ['auto', 'light', 'dark'];
 const VALID_RESET_ANIMS = ['stomp', 'sweep'];
 const VALID_TRAY_SHAPES = ['hex', 'oct'];
 const VALID_TRAY_FINISHES = ['brass', 'cream', 'night'];
+const VALID_CHARACTER_GENDERS = ['boy', 'girl'];
+const VALID_TOOLTIP_LANGS = ['ar', 'en'];
 
 function getAppSettingsPath(app) {
   return path.join(app.getPath('userData'), 'app-settings.json');
@@ -82,6 +86,16 @@ function sanitizeSettings(raw) {
   const trayFinish = VALID_TRAY_FINISHES.includes(trayFinishRaw)
     ? trayFinishRaw
     : DEFAULT_APP_SETTINGS.ui.trayFinish;
+  const characterGenderRaw =
+    typeof rawUi.characterGender === 'string' ? rawUi.characterGender.trim() : '';
+  const characterGender = VALID_CHARACTER_GENDERS.includes(characterGenderRaw)
+    ? characterGenderRaw
+    : DEFAULT_APP_SETTINGS.ui.characterGender;
+  const tooltipLangRaw =
+    typeof rawUi.tooltipLang === 'string' ? rawUi.tooltipLang.trim() : '';
+  const tooltipLang = VALID_TOOLTIP_LANGS.includes(tooltipLangRaw)
+    ? tooltipLangRaw
+    : DEFAULT_APP_SETTINGS.ui.tooltipLang;
   const alwaysOnTop = rawUi.alwaysOnTop !== undefined ? Boolean(rawUi.alwaysOnTop) : true;
   const openAtLogin = rawUi.openAtLogin !== undefined ? Boolean(rawUi.openAtLogin) : true;
   let widgetPos = null;
@@ -136,6 +150,8 @@ function sanitizeSettings(raw) {
       resetAnim,
       trayShape,
       trayFinish,
+      characterGender,
+      tooltipLang,
       alwaysOnTop,
       openAtLogin,
       widgetPos,
