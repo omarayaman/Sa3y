@@ -11,11 +11,30 @@
     <div class="widget-shell tray-shell" id="widgetShell">
       <div class="fx-layer" id="fxLayer"></div>
 
+      <!-- بطاقة دعاء بداية المذاكرة والعمل عند فتح البرنامج -->
+      <div class="startup-dua-card" id="startupDuaCard" role="dialog" aria-label="دعاء بداية المذاكرة والعمل" style="display:none;">
+        <div class="startup-dua-head">
+          <span class="startup-dua-title">🤲 دعاء بداية المذاكرة والعمل</span>
+          <div class="startup-dua-head-btns">
+            <button type="button" class="startup-dua-icon" id="startupDuaNextBtn" data-tip="دعاء آخر" data-tip-en="Another Dua">↻</button>
+            <button type="button" class="startup-dua-icon" id="startupDuaCloseBtn" data-tip="إغلاق" data-tip-en="Close">✕</button>
+          </div>
+        </div>
+        <p class="startup-dua-text" id="startupDuaText"></p>
+        <div class="startup-dua-foot">
+          <span class="startup-dua-source" id="startupDuaSource"></span>
+          <button type="button" class="startup-dua-ameen" id="startupDuaAmeenBtn">آمين، يلا نبدأ 🤲</button>
+        </div>
+      </div>
+
       <div class="tray-stage" id="trayStage">
         <!-- القهوجي المتحرك 3D -->
         <div class="ahwagi-stage">
-          <div id="miniBuddy" class="ahwagi-3d-host ahwagi-3d-widget"></div>
-          <div class="widget-streak-pill" id="widgetStreakPill" data-tip="سلسلة أيامك المتواصلة 🔥" data-tip-en="Daily Focus Streak 🔥" style="display:none;"></div>
+          <div id="miniBuddy" class="ahwagi-3d-host ahwagi-3d-widget" data-tip="دوس عليا للتفاعل 😊" data-tip-en="Click me to interact 😊"></div>
+          <div class="buddy-meta-row">
+            <span class="widget-name-pill" id="widgetBuddyName" style="display:none;"></span>
+            <div class="widget-streak-pill" id="widgetStreakPill" data-tip="سلسلة أيامك المتواصلة 🔥" data-tip-en="Daily Focus Streak 🔥" style="display:none;"></div>
+          </div>
           <div class="buddy-bubble" id="buddyBubble"></div>
           <div class="buddy-zz" id="buddyZz"></div>
         </div>
@@ -51,6 +70,7 @@
             </div>
           </div>
           <span class="badge-test tray-test-badge" id="testBadge">تجربة</span>
+          <button class="tray-pin-badge is-pinned" id="trayPinBadge" type="button" aria-pressed="true" data-tip="مثبّت فوق النوافذ ✓ (دوس للإلغاء)" data-tip-en="Pinned on top ✓ (Click to unpin)">📌</button>
         </div>
 
         <!-- أزرار جانبية خفيفة -->
@@ -60,12 +80,17 @@
             <div class="widget-menu" id="widgetMenu">
               <button type="button" data-act="dashboard">📊 ملخص الأسبوع</button>
               <button type="button" data-act="adhkar">📿 الأذكار</button>
+              <button type="button" data-act="opening-dua">🤲 دعاء بداية الشغل</button>
               <button type="button" data-act="settings">⚙️ الإعدادات</button>
               <button type="button" data-act="theme" id="menuThemeBtn">🌙 الوضع الليلي</button>
-              <button type="button" data-act="pin" id="menuPinBtn">📌 تثبيت فوق النوافذ: شغّال</button>
+              <button type="button" data-act="pin" id="menuPinBtn" class="menu-pin-btn is-pinned">
+                <span>📌 تثبيت فوق النوافذ</span>
+                <span class="menu-pin-badge" id="menuPinBadge">✓ مفعّل</span>
+              </button>
               <button type="button" data-act="reset">↺ تصفير العداد</button>
               <button type="button" data-act="mini">↙ الوضع المصغّر</button>
               <button type="button" data-act="hide">✕ إخفاء في الخلفية</button>
+              <button type="button" data-act="quit" class="menu-quit-btn">⏻ إغلاق البرنامج نهائياً</button>
             </div>
           </div>
 
@@ -104,81 +129,110 @@
             <div class="mini-pill-btns">
               <button class="mini-pill-btn" id="miniPauseBtn" type="button" data-tip="إيقاف مؤقت أو استكمال" data-tip-en="Pause / Resume">⏸</button>
               <button class="mini-pill-btn alt" id="miniExpandBtn" type="button" data-tip="تكبير التايمر" data-tip-en="Expand Timer">▾</button>
+              <button class="mini-pill-btn hide-btn" id="miniHideBtn" type="button" data-tip="إخفاء في الخلفية" data-tip-en="Hide to Tray">✕</button>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- الكراسة الحقيقية (النوتة) -->
-    <div class="todo-panel ahwa-notebook" id="todoPanel">
-      <div class="todo-header" data-tip="اسحب لتحريك التايمر" data-tip-en="Drag to move widget">
-        <span class="todo-title note-blue-title" id="noteDayLabel">مهام النهاردة</span>
-        <button class="mini-btn" id="newDayBtn" type="button" data-tip="مسح مهام الشغل والبدء من جديد" data-tip-en="Start Fresh Day">يوم جديد</button>
-      </div>
-
-      <!-- شريط طاقة وإنجاز اليوم -->
-      <div class="daily-energy-strip" id="dailyEnergyStrip">
-        <div class="daily-energy-top">
-          <span class="daily-motive-text" id="dailyMotiveText">جاهز تبدأ؟ اكتب أول مهمة وانطلق 🚀</span>
-          <span class="daily-pct-badge mono" id="dailyPctBadge">0%</span>
+    <!-- مساحة المهام والورد الحديثة -->
+    <div class="todo-panel sa3y-workspace" id="todoPanel">
+      <!-- شريط علوي هادي + شريط إنجاز رفيع -->
+      <div class="todo-header ws-header" data-tip="اسحب لتحريك التايمر" data-tip-en="Drag to move widget">
+        <div class="ws-header-top">
+          <span class="ws-title" id="noteDayLabel">مهام النهاردة</span>
+          <span class="ws-pct-pill mono" id="dailyPctBadge">0%</span>
+          <button class="ws-newday-btn" id="newDayBtn" type="button" data-tip="مسح مهام اليوم والبدء من جديد" data-tip-en="Start Fresh Day">يوم جديد</button>
         </div>
-        <div class="daily-energy-track"><i class="daily-energy-fill" id="dailyProgressFill"></i></div>
-      </div>
-
-      <button class="weekly-goal-banner" id="weeklyGoalBanner" type="button" data-tip="افتح لوحة الإنجاز وعدّل هدف الأسبوع" data-tip-en="Edit Weekly Goal">
-        <span>🎯</span>
-        <span class="weekly-goal-text" id="weeklyGoalBannerText">هدف الأسبوع: دوس تحدد هدفك...</span>
-      </button>
-
-      <!-- شريط المهمة الشغالة حالياً -->
-      <div class="active-task-bar" id="activeTaskBar">
-        <div class="active-task-top">
-          <span class="active-task-name" id="activeTaskName">▶ شغّال دلوقتي: ...</span>
-          <span class="mono" id="activeTaskRem">00:00</span>
-          <button class="mini-btn" id="activeTaskStopBtn" type="button" data-tip="إيقاف مؤقت" data-tip-en="Pause">⏸</button>
-        </div>
-        <div class="xp-track" style="height: 8px;"><i class="xp-fill teal" id="activeTaskFill"></i></div>
-      </div>
-
-      <!-- تسجيل مهمة مشجّع مع أزرار مدة سريعة -->
-      <div class="add-task-box">
-        <div class="add-task-row">
-          <input class="note-dotted-input" id="quickTaskInput" placeholder="ناوي تنجز إيه النهاردة؟ (مثلاً: التقرير)" maxlength="75" style="flex:1; min-width:0;">
-          <button class="px-btn" id="addTaskBtn" type="button" data-tip="إضافة المهمة" data-tip-en="Add Task">+ أضف</button>
-        </div>
-        <div class="quick-dur-row" id="quickDurRow">
-          <span class="quick-dur-label">المدة:</span>
-          <button class="dur-chip" type="button" data-mins="15">15 د</button>
-          <button class="dur-chip active" type="button" data-mins="30">30 د</button>
-          <button class="dur-chip" type="button" data-mins="45">45 د</button>
-          <button class="dur-chip" type="button" data-mins="60">60 د</button>
+        <div class="ws-header-progress">
+          <span class="ws-motive" id="dailyMotiveText">جاهز تبدأ؟ اكتب أول مهمة وانطلق 🚀</span>
+          <div class="ws-progress-track"><i class="ws-progress-fill" id="dailyProgressFill"></i></div>
         </div>
       </div>
 
-      <ul class="task-list notebook-list" id="taskList"></ul>
-
-      <!-- قسم الورد اليومي -->
-      <div class="rel-drawer-section">
-        <div class="rel-drawer-header">
-          <span class="rel-section-title">📿 وردك النهاردة</span>
-          <span class="mono quick-hint" id="relProgressMini">0/0</span>
-        </div>
-        <div class="rel-chips-wrap" id="drawerRelChips"></div>
-        <div class="add-task-row">
-          <input class="note-dotted-input" id="relTaskInput" placeholder="أضف ورد يومي (مثلاً: سورة الملك)..." maxlength="50" style="flex:1; min-width:0;">
-          <button class="mini-btn" id="addRelTaskBtn" type="button">+ إضافة</button>
-        </div>
-        <div class="dua-toast" id="drawerDuaToast" style="display:none;"></div>
+      <!-- تبويبين واضحين: مهام اليوم | وردك وعاداتك -->
+      <div class="ws-tabs" role="tablist">
+        <button class="ws-tab-btn active" id="wsTabTasksBtn" type="button" role="tab" aria-selected="true">
+          <span>📝 مهام اليوم</span>
+          <span class="ws-tab-badge mono" id="wsTasksBadge">0/0</span>
+        </button>
+        <button class="ws-tab-btn" id="wsTabHabitsBtn" type="button" role="tab" aria-selected="false">
+          <span>📿 وردك وعاداتك</span>
+          <span class="ws-tab-badge mono" id="wsHabitsBadge">0/0</span>
+        </button>
       </div>
 
-      <!-- شريط ملخص القعدة -->
-      <div class="drawer-footer-stats">
-        <span id="statTasks">✅ 0/0 مهام</span>
-        <span id="statWork">⏱ 0 د تركيز</span>
-        <span id="statPrayers">🕌 0/5</span>
-        <span id="statSalawat">📿 0 ﷺ</span>
-        <span id="statStreak">🔥 0</span>
+      <!-- التبويب الأول: مهام اليوم -->
+      <div class="ws-pane active" id="wsPaneTasks" role="tabpanel">
+        <!-- محتفظين به مخفي للتوافق فقط لأن التقدم ظاهر داخل كارت المهمة النشطة -->
+        <div class="active-task-bar ws-legacy-active" id="activeTaskBar" style="display:none;">
+          <div class="active-task-top">
+            <span class="active-task-name" id="activeTaskName">▶ شغّال دلوقتي: ...</span>
+            <span class="mono" id="activeTaskRem">00:00</span>
+            <button class="mini-btn" id="activeTaskStopBtn" type="button" data-tip="إيقاف مؤقت" data-tip-en="Pause">⏸</button>
+          </div>
+          <div class="xp-track" style="height: 6px;"><i class="xp-fill teal" id="activeTaskFill"></i></div>
+        </div>
+
+        <!-- كارت إضافة مهمة نظيف -->
+        <div class="ws-composer">
+          <div class="ws-composer-row">
+            <input class="ws-input" id="quickTaskInput" placeholder="اكتب مهمتك... (مثلاً: مراجعة شابتر 3)" maxlength="75">
+            <button class="ws-add-btn" id="addTaskBtn" type="button" data-tip="إضافة المهمة" data-tip-en="Add Task">+ أضف</button>
+          </div>
+          <div class="ws-composer-meta">
+            <div class="quick-dur-row ws-dur-group" id="quickDurRow">
+              <button class="dur-chip" type="button" data-mins="15">15 د</button>
+              <button class="dur-chip active" type="button" data-mins="30">30 د</button>
+              <button class="dur-chip" type="button" data-mins="45">45 د</button>
+              <button class="dur-chip" type="button" data-mins="60">60 د</button>
+            </div>
+            <div class="ws-cat-group" id="quickCatRow">
+              <button class="ws-cat-chip active" type="button" data-cat="">عام</button>
+              <button class="ws-cat-chip cat-study" type="button" data-cat="study">📚 مذاكرة</button>
+              <button class="ws-cat-chip cat-work" type="button" data-cat="work">💼 شغل</button>
+              <button class="ws-cat-chip cat-personal" type="button" data-cat="personal">🌿 شخصي</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- فلتر التصنيفات (يظهر تلقائي لو فيه مهام مصنّفة) -->
+        <div class="ws-filter-row" id="wsCatFilterRow" style="display:none;"></div>
+
+        <!-- قائمة كروت المهام -->
+        <ul class="task-list ws-task-list" id="taskList"></ul>
+      </div>
+
+      <!-- التبويب التاني: وردك وعاداتك -->
+      <div class="ws-pane" id="wsPaneHabits" role="tabpanel">
+        <div class="ws-habits-head">
+          <span class="ws-habits-hint">عاداتك وأورادك اليومية — بتتجدد تلقائي كل يوم</span>
+          <span class="ws-tab-badge mono" id="relProgressMini">0/0</span>
+        </div>
+
+        <div class="ws-habit-list" id="drawerRelChips"></div>
+        <div class="dua-toast ws-dua-toast" id="drawerDuaToast" style="display:none;"></div>
+
+        <div class="ws-composer-row ws-habit-composer">
+          <input class="ws-input" id="relTaskInput" placeholder="أضف ورد أو عادة يومية (مثلاً: سورة الملك)..." maxlength="50">
+          <button class="ws-add-btn" id="addRelTaskBtn" type="button">+ إضافة</button>
+        </div>
+      </div>
+
+      <!-- شريط سفلي هادي ومختصر -->
+      <div class="ws-footer">
+        <button class="weekly-goal-banner ws-goal-pill" id="weeklyGoalBanner" type="button" data-tip="افتح لوحة الإنجاز وعدّل هدف الأسبوع" data-tip-en="Edit Weekly Goal">
+          <span>🎯</span>
+          <span class="weekly-goal-text" id="weeklyGoalBannerText">هدف الأسبوع: دوس تحدد هدفك...</span>
+        </button>
+        <div class="drawer-footer-stats ws-stats-row">
+          <span id="statTasks">✅ 0/0 مهام</span>
+          <span id="statWork">⏱ 0 د تركيز</span>
+          <span id="statPrayers">🕌 0/5</span>
+          <span id="statSalawat">📿 0 ﷺ</span>
+          <span id="statStreak">🔥 0</span>
+        </div>
       </div>
     </div>
   </div>

@@ -26,6 +26,13 @@ const testBadgeEl = document.getElementById('testBadge');
 
 const buddyCanvas = document.getElementById('miniBuddy');
 const widgetStreakPillEl = document.getElementById('widgetStreakPill');
+const widgetBuddyNameEl = document.getElementById('widgetBuddyName');
+const startupDuaCardEl = document.getElementById('startupDuaCard');
+const startupDuaTextEl = document.getElementById('startupDuaText');
+const startupDuaSourceEl = document.getElementById('startupDuaSource');
+const startupDuaNextBtn = document.getElementById('startupDuaNextBtn');
+const startupDuaCloseBtn = document.getElementById('startupDuaCloseBtn');
+const startupDuaAmeenBtn = document.getElementById('startupDuaAmeenBtn');
 const buddyBubbleEl = document.getElementById('buddyBubble');
 const buddyZzEl = document.getElementById('buddyZz');
 
@@ -35,6 +42,8 @@ const moreBtn = document.getElementById('moreBtn');
 const widgetMenuEl = document.getElementById('widgetMenu');
 const menuThemeBtn = document.getElementById('menuThemeBtn');
 const menuPinBtn = document.getElementById('menuPinBtn');
+const menuPinBadgeEl = document.getElementById('menuPinBadge');
+const trayPinBadgeEl = document.getElementById('trayPinBadge');
 
 const prayerDotsEl = document.getElementById('prayerDots');
 const prayerStripEl = document.getElementById('prayerStrip');
@@ -52,6 +61,7 @@ const miniDotEl = document.getElementById('miniDot');
 const miniClockEl = document.getElementById('miniClock');
 const miniPauseBtn = document.getElementById('miniPauseBtn');
 const miniExpandBtn = document.getElementById('miniExpandBtn');
+const miniHideBtn = document.getElementById('miniHideBtn');
 
 // عناصر النوتة
 const todoPanel = document.getElementById('todoPanel');
@@ -67,6 +77,14 @@ const activeTaskStopBtn = document.getElementById('activeTaskStopBtn');
 
 const quickTaskInput = document.getElementById('quickTaskInput');
 const quickDurRowEl = document.getElementById('quickDurRow');
+const quickCatRowEl = document.getElementById('quickCatRow');
+const wsTabTasksBtn = document.getElementById('wsTabTasksBtn');
+const wsTabHabitsBtn = document.getElementById('wsTabHabitsBtn');
+const wsPaneTasksEl = document.getElementById('wsPaneTasks');
+const wsPaneHabitsEl = document.getElementById('wsPaneHabits');
+const wsTasksBadgeEl = document.getElementById('wsTasksBadge');
+const wsHabitsBadgeEl = document.getElementById('wsHabitsBadge');
+const wsCatFilterRowEl = document.getElementById('wsCatFilterRow');
 const addTaskBtn = document.getElementById('addTaskBtn');
 const dailyMotiveTextEl = document.getElementById('dailyMotiveText');
 const dailyPctBadgeEl = document.getElementById('dailyPctBadge');
@@ -102,6 +120,15 @@ let miniRingRects = [];
 let isTodoOpen = false;
 let isMenuOpen = false;
 let selectedQuickMins = 30;
+let selectedQuickCat = '';
+let activeWsTab = 'tasks';
+let activeCatFilter = 'all';
+const expandedSubtaskIds = new Set();
+const CAT_META = {
+  study: { label: 'مذاكرة', icon: '📚' },
+  work: { label: 'شغل', icon: '💼' },
+  personal: { label: 'شخصي', icon: '🌿' },
+};
 let confirmNewDayTimer = null;
 let awaitingNewDayConfirm = false;
 
@@ -130,6 +157,144 @@ let currentAnimToken = 0;
 let idleTick = 0;
 let bubbleTimer = null;
 let currentSleepMode = false;
+let characterGender =
+  window.__appThemeState && window.__appThemeState.characterGender === 'girl' ? 'girl' : 'boy';
+let buddyName =
+  window.__appThemeState && typeof window.__appThemeState.buddyName === 'string'
+    ? window.__appThemeState.buddyName.trim().slice(0, 20)
+    : '';
+let startupDuaIdx = Math.floor(Math.random() * 4);
+let startupDuaAutoTimer = null;
+let startupDuaShownOnce = false;
+let startupDuaHovered = false;
+
+const OPENING_DUAS = [
+  {
+    text: 'اللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي، وَعَلِّمْنِي مَا يَنْفَعُنِي، وَزِدْنِي عِلْمًا.',
+    source: 'رواه الترمذي وابن ماجه',
+  },
+  {
+    text: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا.',
+    source: 'رواه ابن ماجه',
+  },
+  {
+    text: 'اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا.',
+    source: 'رواه ابن حبان',
+  },
+  {
+    text: 'رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي، وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي يَفْقَهُوا قَوْلِي.',
+    source: 'سورة طه: 25–28',
+  },
+];
+
+function syncBuddyNameUI(name) {
+  const clean = String(name || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20);
+  buddyName = clean;
+  if (widgetBuddyNameEl) {
+    if (clean) {
+      widgetBuddyNameEl.textContent = clean;
+      widgetBuddyNameEl.style.display = 'inline-flex';
+    } else {
+      widgetBuddyNameEl.textContent = '';
+      widgetBuddyNameEl.style.display = 'none';
+    }
+  }
+  if (buddyCanvas) {
+    buddyCanvas.setAttribute('data-tip', clean ? `دوس على ${clean} للتفاعل 😊` : 'دوس عليا للتفاعل 😊');
+    buddyCanvas.setAttribute('data-tip-en', clean ? `Click ${clean} to interact 😊` : 'Click me to interact 😊');
+  }
+}
+
+function renderOpeningDua() {
+  const item = OPENING_DUAS[startupDuaIdx % OPENING_DUAS.length];
+  if (startupDuaTextEl) startupDuaTextEl.textContent = item.text;
+  if (startupDuaSourceEl) startupDuaSourceEl.textContent = item.source;
+}
+
+function hideStartupDua() {
+  if (startupDuaAutoTimer) {
+    clearTimeout(startupDuaAutoTimer);
+    startupDuaAutoTimer = null;
+  }
+  if (startupDuaCardEl) {
+    startupDuaCardEl.classList.remove('show');
+    setTimeout(() => {
+      if (startupDuaCardEl && !startupDuaCardEl.classList.contains('show')) {
+        startupDuaCardEl.style.display = 'none';
+      }
+    }, 180);
+  }
+}
+
+function scheduleStartupDuaAutoHide() {
+  if (startupDuaAutoTimer) clearTimeout(startupDuaAutoTimer);
+  startupDuaAutoTimer = setTimeout(() => {
+    if (!startupDuaHovered) hideStartupDua();
+  }, 16000);
+}
+
+function showStartupDua() {
+  if (!startupDuaCardEl) return;
+  renderOpeningDua();
+  startupDuaCardEl.style.display = 'flex';
+  requestAnimationFrame(() => startupDuaCardEl.classList.add('show'));
+  scheduleStartupDuaAutoHide();
+}
+
+if (startupDuaCardEl) {
+  startupDuaCardEl.addEventListener('mouseenter', () => {
+    startupDuaHovered = true;
+    if (startupDuaAutoTimer) clearTimeout(startupDuaAutoTimer);
+  });
+  startupDuaCardEl.addEventListener('mouseleave', () => {
+    startupDuaHovered = false;
+    scheduleStartupDuaAutoHide();
+  });
+}
+if (startupDuaNextBtn) {
+  startupDuaNextBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    startupDuaIdx = (startupDuaIdx + 1) % OPENING_DUAS.length;
+    renderOpeningDua();
+    scheduleStartupDuaAutoHide();
+  });
+}
+if (startupDuaCloseBtn) {
+  startupDuaCloseBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    hideStartupDua();
+  });
+}
+if (startupDuaAmeenBtn) {
+  startupDuaAmeenBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    hideStartupDua();
+    const hero = gWord('بطل', 'بطلة');
+    const msg = buddyName
+      ? `أنا ${buddyName}.. توكّلنا على الله! ✨`
+      : `توكّلنا على الله! بالتوفيق يا ${hero} ✨`;
+    triggerBuddyMoment('wink', msg, {
+      durationMs: 3600,
+      bubbleMs: 3400,
+      particles: ['#f6c945', '#4ce0d2'],
+      hop: true,
+    });
+  });
+}
+let buddyEnergy =
+  window.__appThemeState &&
+  (window.__appThemeState.buddyEnergy === 'calm' || window.__appThemeState.buddyEnergy === 'still')
+    ? window.__appThemeState.buddyEnergy
+    : 'lively';
+let buddyActionUntil = 0;
+let prevPausedState = null;
+let lastMilestoneBucket = 0;
+let recentPokeTimes = [];
+let nextIdlePlayAt = 0;
+let didGreetingPlay = false;
+let miniPeekTimeout = null;
+let idleAnticIdx = 0;
+const lastPickedLineByPool = Object.create(null);
 
 let trayFlashTicks = 0;
 let trayBlinkTick = 0;
@@ -357,7 +522,13 @@ function renderSmoothTray() {
   if (widgetStreakPillEl) {
     const streakNum = latestState && Number(latestState.streak) > 0 ? Math.floor(Number(latestState.streak)) : 0;
     if (streakNum > 0) {
+      const dayUnit = streakNum >= 3 && streakNum <= 10 ? 'أيام' : 'يوم';
+      const tipAr = `سلسلة الالتزام: ${streakNum} ${dayUnit} ورا بعض 🔥`;
+      const tipEn = `Daily Streak: ${streakNum} ${streakNum === 1 ? 'day' : 'days'} in a row 🔥`;
       widgetStreakPillEl.textContent = `🔥 ${streakNum}`;
+      widgetStreakPillEl.setAttribute('data-tip', tipAr);
+      widgetStreakPillEl.setAttribute('data-tip-en', tipEn);
+      widgetStreakPillEl.setAttribute('aria-label', tipAr);
       widgetStreakPillEl.style.display = 'inline-flex';
     } else {
       widgetStreakPillEl.style.display = 'none';
@@ -762,6 +933,292 @@ async function playCelebrateJump(bubbleText = 'عاش! تستاهل مكافأة
 window.mountAhwagi3D(buddyCanvas, { mode: 'full', state: 'idle' });
 window.mountAhwagi3D(miniPeekHeadEl, { mode: 'head', state: 'idle' });
 
+const STUDY_KW_RE = /مذاكر|شابتر|درس|محاضر|كورس|قرآن|حفظ|امتحان|ملخص|كتاب|study|exam|course|read/i;
+const WORK_KW_RE = /شغل|مشروع|عميل|كود|برمج|عرض|تقرير|اجتماع|تصميم|work|code|project|client|meeting|report/i;
+
+function gWord(boy, girl) {
+  return characterGender === 'girl' ? girl : boy;
+}
+
+function pickLine(poolKey, lines) {
+  if (!Array.isArray(lines) || lines.length === 0) return '';
+  if (lines.length === 1) return lines[0];
+  const prev = lastPickedLineByPool[poolKey];
+  let pool = lines.filter((line) => line !== prev);
+  if (pool.length === 0) pool = lines;
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  lastPickedLineByPool[poolKey] = picked;
+  return picked;
+}
+
+function inferActivityState(state) {
+  if (!state) return 'idle';
+  if (state.paused) return 'sleep';
+  if (state.activeBreak) return idleTick % 6 < 3 ? 'stretch' : 'idle';
+  const task = state.activeTask;
+  if (task) {
+    if (task.category === 'study') return 'study';
+    if (task.category === 'work') return 'work';
+    const name = String(task.name || '');
+    if (STUDY_KW_RE.test(name)) return 'study';
+    if (WORK_KW_RE.test(name)) return 'work';
+    return 'work';
+  }
+  return 'idle';
+}
+
+function scheduleNextIdlePlay(isMini = false) {
+  const now = Date.now();
+  if (buddyEnergy === 'still') {
+    nextIdlePlayAt = now + 600000;
+    return;
+  }
+  if (isMini) {
+    nextIdlePlayAt = now + (360000 + Math.random() * 120000);
+    return;
+  }
+  if (buddyEnergy === 'calm') {
+    nextIdlePlayAt = now + (480000 + Math.random() * 120000);
+  } else {
+    nextIdlePlayAt = now + (180000 + Math.random() * 120000);
+  }
+}
+
+function triggerBuddyMoment(
+  stateName,
+  bubbleText,
+  { durationMs = 3400, bubbleMs = 3200, particles = null, hop = false } = {}
+) {
+  if (buddyBusy || (latestState && latestState.miniMode)) return;
+  buddyActionUntil = Date.now() + durationMs;
+  syncSleepZz(false);
+  window.setAhwagiState(buddyCanvas, stateName);
+  if (bubbleText) showBuddyBubble(bubbleText, bubbleMs);
+  if (particles && animationsEnabled) {
+    spawnBurstAtElement(buddyCanvas, particles, 8, true);
+  }
+  if (hop && animationsEnabled && buddyCanvas && typeof buddyCanvas.animate === 'function') {
+    buddyCanvas.animate(
+      [
+        { transform: 'translateY(0)' },
+        { transform: 'translateY(-10px)' },
+        { transform: 'translateY(0)' },
+      ],
+      { duration: 360, easing: 'cubic-bezier(0.22, 1.35, 0.4, 1)' }
+    );
+  }
+}
+
+function getStudyLines() {
+  const hero = gWord('بطل', 'بطلة');
+  return [
+    'طلّعت الكشكول والقلم.. نذاكر سوا! ✍️',
+    'صفحة بصفحة وهتخلص أسرع مما تتخيل 📚',
+    `كوباية مية وكمّل مذاكرة يا ${hero} ✍️`,
+    'لو حتة صعبة، قسّمها خطوات فرعية 💡',
+  ];
+}
+
+function getWorkLines() {
+  const hero = gWord('بطل', 'بطلة');
+  return [
+    'فتحت اللاب وشغّال معاك أهوه 💻',
+    `دوس يا ${hero}، الإنجاز قرّب! ⚡`,
+    'تركيز عالي.. إحنا قدّها ونص 💻',
+    'الشغل ده هيطلع عظمة بإذن الله 🔥',
+  ];
+}
+
+function getPeekLines() {
+  const rem = latestState
+    ? formatRemaining(latestState.nextRewardSec || 0, latestState.isTestMode)
+    : '60 د';
+  return [
+    `فاضل ${rem} بس على المكافأة 👀`,
+    `عاش والله، ${rem} وتاخد راحتك 🔥`,
+    'بصّيت عالعداد.. ماشي زي الفل ما شاء الله ✨',
+    `هانت! ${rem} ونحتفل سوا 🎯`,
+  ];
+}
+
+function getWinkLines() {
+  const hero = gWord('بطل', 'بطلة');
+  return [
+    `عاش يا ${hero}، كمّل! 💪`,
+    'تركيزك ده يدرسوه في الجامعات والله 😄',
+    'الله ينوّر، خطوة كمان وتفرق ✨',
+    'أنا قاعد أشجعك من هنا، ما تقلقش ✋',
+    'صلّيت على النبي؟ 🤍',
+  ];
+}
+
+function getStretchLines() {
+  return [
+    'افرد ضهرك واشرب بق مية 💧',
+    'كتافك لورا وخد نفس عميق 🌿',
+    'مية + نفس عميق = تركيز مضاعف 💧',
+  ];
+}
+
+function getLateNightLines() {
+  const sahr = gWord('سهران', 'سهرانة');
+  return [
+    `عاش يا ${sahr}، بس نام كويس برضه 🌙`,
+    'الهدوء بالليل حلو، بس عينيك أمانة 🌙',
+  ];
+}
+
+function handleBuddyPoke(e) {
+  if (e) e.stopPropagation();
+  if (buddyBusy) return;
+  const now = Date.now();
+  recentPokeTimes = recentPokeTimes.filter((ts) => now - ts < 3500);
+  recentPokeTimes.push(now);
+
+  const hero = gWord('بطل', 'بطلة');
+  if (recentPokeTimes.length >= 3) {
+    recentPokeTimes = [];
+    const text = pickLine('surprise', [
+      'يا عم سيبني أركّز معاك 😂',
+      'خلاص خلاص شغّالين أهوه! 😅',
+      `إيه الزغزغة دي، وراك شغل يا ${hero}! 😂`,
+    ]);
+    triggerBuddyMoment('surprise', text, {
+      durationMs: 2800,
+      bubbleMs: 2600,
+      particles: ['#f6c945', '#e2457a', '#4ce0d2'],
+      hop: true,
+    });
+    return;
+  }
+
+  const options = [
+    { state: 'play', text: 'هاي فايف! ✋', hop: true, particles: ['#f6c945', '#1f7f7a'] },
+    { state: 'wink', text: `في ضهرك يا ${hero}! 💪`, hop: false, particles: ['#f6c945', '#f5ecd7'] },
+    { state: 'serve', text: 'اللهم صلّ وسلّم على نبينا محمد 🤍', hop: false, particles: ['#ffe799', '#3a9a4a'] },
+    { state: 'cool', text: 'شوف النضارة.. شغل عالي أوي 😎', hop: false, particles: ['#f6c945', '#4ce0d2'] },
+    { state: 'wink', text: 'حاضر حاضر، مركز معاك والله 😄', hop: true, particles: ['#f6c945'] },
+    { state: 'cheer', text: 'محتاج زقّة؟ يلا ننجز دي سوا! 🚀', hop: true, particles: ['#f6c945', '#c8382e'] },
+  ];
+  const prevIdx = lastPickedLineByPool.__pokeIdx;
+  let pickIdx = Math.floor(Math.random() * options.length);
+  if (pickIdx === prevIdx) pickIdx = (pickIdx + 1) % options.length;
+  lastPickedLineByPool.__pokeIdx = pickIdx;
+  const chosen = options[pickIdx];
+  triggerBuddyMoment(chosen.state, chosen.text, {
+    durationMs: 3200,
+    bubbleMs: 3000,
+    particles: chosen.particles,
+    hop: chosen.hop,
+  });
+}
+
+if (buddyCanvas) {
+  buddyCanvas.addEventListener('click', handleBuddyPoke);
+}
+
+function runSpontaneousBuddyAntic() {
+  if (buddyBusy || !latestState || latestState.paused || latestState.activeBreak) return;
+  if (buddyEnergy === 'still') return;
+
+  if (latestState.miniMode) {
+    if (buddyEnergy === 'lively' && animationsEnabled && miniWrapEl) {
+      miniWrapEl.classList.add('is-peeking');
+      if (miniPeekTimeout) clearTimeout(miniPeekTimeout);
+      miniPeekTimeout = setTimeout(() => {
+        miniWrapEl.classList.remove('is-peeking');
+      }, 2200);
+    }
+    scheduleNextIdlePlay(true);
+    return;
+  }
+
+  const baseActivity = inferActivityState(latestState);
+  if (baseActivity === 'study') {
+    triggerBuddyMoment('study', pickLine('study', getStudyLines()), {
+      durationMs: 4200,
+      bubbleMs: 3600,
+    });
+    scheduleNextIdlePlay(false);
+    return;
+  }
+  if (baseActivity === 'work') {
+    triggerBuddyMoment('work', pickLine('work', getWorkLines()), {
+      durationMs: 4200,
+      bubbleMs: 3600,
+    });
+    scheduleNextIdlePlay(false);
+    return;
+  }
+
+  const hour = new Date().getHours();
+  if ((hour >= 23 || hour < 4) && Math.random() < 0.25) {
+    triggerBuddyMoment('wink', pickLine('night', getLateNightLines()), {
+      durationMs: 4000,
+      bubbleMs: 3600,
+    });
+    scheduleNextIdlePlay(false);
+    return;
+  }
+
+  const step = idleAnticIdx % 5;
+  idleAnticIdx += 1;
+  if (step === 0) {
+    triggerBuddyMoment('peek', pickLine('peek', getPeekLines()), {
+      durationMs: 3800,
+      bubbleMs: 3400,
+    });
+  } else if (step === 1) {
+    triggerBuddyMoment('wink', pickLine('wink', getWinkLines()), {
+      durationMs: 3600,
+      bubbleMs: 3400,
+      particles: ['#f6c945'],
+    });
+  } else if (step === 2) {
+    triggerBuddyMoment('stretch', pickLine('stretch', getStretchLines()), {
+      durationMs: 4200,
+      bubbleMs: 3600,
+    });
+  } else if (step === 3) {
+    triggerBuddyMoment('play', pickLine('wink', getWinkLines()), {
+      durationMs: 3200,
+      bubbleMs: 3000,
+      hop: true,
+      particles: ['#f6c945', '#1f7f7a'],
+    });
+  } else {
+    triggerBuddyMoment('work', pickLine('work', getWorkLines()), {
+      durationMs: 10000,
+      bubbleMs: 3800,
+    });
+  }
+  scheduleNextIdlePlay(false);
+}
+
+scheduleNextIdlePlay(false);
+
+setTimeout(() => {
+  if (didGreetingPlay || buddyBusy || !latestState) return;
+  if (buddyEnergy === 'lively' && !latestState.paused && !latestState.miniMode && !latestState.activeBreak) {
+    didGreetingPlay = true;
+    const base = inferActivityState(latestState);
+    if (base === 'study') {
+      triggerBuddyMoment('study', pickLine('study', getStudyLines()), { durationMs: 3600, bubbleMs: 3400 });
+    } else if (base === 'work') {
+      triggerBuddyMoment('work', pickLine('work', getWorkLines()), { durationMs: 3600, bubbleMs: 3400 });
+    } else {
+      const greetTxt = buddyName
+        ? `أنا ${buddyName} — يلا نبدأ سَعْي النهاردة! ✨`
+        : 'يلا نبدأ سَعْي النهاردة! ✨';
+      triggerBuddyMoment('wink', greetTxt, {
+        durationMs: 3400,
+        bubbleMs: 3200,
+        particles: ['#f6c945'],
+      });
+    }
+  }
+}, 8000);
+
 setInterval(() => {
   if (buddyBusy) return;
   idleTick += 1;
@@ -774,10 +1231,18 @@ setInterval(() => {
   }
 
   syncSleepZz(false);
-  if (animationsEnabled && idleTick % 5 === 0) {
+  if (Date.now() < buddyActionUntil) return;
+
+  if (latestState && !latestState.activeBreak && buddyEnergy !== 'still' && Date.now() >= nextIdlePlayAt) {
+    runSpontaneousBuddyAntic();
+    return;
+  }
+
+  const baseState = inferActivityState(latestState);
+  if (baseState === 'idle' && animationsEnabled && buddyEnergy !== 'still' && idleTick % 6 === 0) {
     window.setAhwagiState(buddyCanvas, 'serve');
   } else {
-    window.setAhwagiState(buddyCanvas, 'idle');
+    window.setAhwagiState(buddyCanvas, baseState);
   }
 }, 900);
 
@@ -800,8 +1265,27 @@ function enterMiniMode() {
 }
 
 function syncPinMenuLabel(onTop) {
-  if (!menuPinBtn) return;
-  menuPinBtn.textContent = onTop !== false ? '📌 تثبيت فوق النوافذ: شغّال' : '📌 تثبيت فوق النوافذ: مغلق';
+  const pinned = onTop !== false;
+  if (menuPinBtn) {
+    menuPinBtn.classList.toggle('is-pinned', pinned);
+    menuPinBtn.setAttribute('aria-pressed', String(pinned));
+  }
+  if (menuPinBadgeEl) {
+    menuPinBadgeEl.textContent = pinned ? '✓ مفعّل' : 'مغلق';
+  }
+  if (trayPinBadgeEl) {
+    trayPinBadgeEl.classList.toggle('is-pinned', pinned);
+    trayPinBadgeEl.setAttribute('aria-pressed', String(pinned));
+    const tipAr = pinned
+      ? 'مثبّت فوق النوافذ ✓ (دوس للإلغاء)'
+      : 'غير مثبّت (دوس للتثبيت فوق النوافذ)';
+    const tipEn = pinned
+      ? 'Pinned on top ✓ (Click to unpin)'
+      : 'Unpinned (Click to pin on top)';
+    trayPinBadgeEl.setAttribute('data-tip', tipAr);
+    trayPinBadgeEl.setAttribute('data-tip-en', tipEn);
+    trayPinBadgeEl.setAttribute('aria-label', tipAr);
+  }
 }
 
 function applyThemeInfo(info) {
@@ -815,6 +1299,21 @@ function applyThemeInfo(info) {
   if (info.trayShape === 'oct' || info.trayShape === 'hex') trayShape = info.trayShape;
   if (info.trayFinish === 'brass' || info.trayFinish === 'cream' || info.trayFinish === 'night') {
     trayFinish = info.trayFinish;
+  }
+  if (info.characterGender === 'boy' || info.characterGender === 'girl') {
+    characterGender = info.characterGender;
+  }
+  if (typeof info.buddyName === 'string') {
+    syncBuddyNameUI(info.buddyName);
+  }
+  if (info.buddyEnergy === 'lively' || info.buddyEnergy === 'calm' || info.buddyEnergy === 'still') {
+    buddyEnergy = info.buddyEnergy;
+  }
+  if (typeof info.buddyOutfit === 'string' && typeof window.setAhwagiStyle === 'function') {
+    window.setAhwagiStyle(buddyCanvas, info.buddyOutfit);
+  }
+  if (typeof info.buddyColor === 'string' && typeof window.setAhwagiColor === 'function') {
+    window.setAhwagiColor(buddyCanvas, info.buddyColor);
   }
   renderSmoothTray();
 }
@@ -1007,13 +1506,13 @@ function renderFooterStats() {
       dailyMotiveTextEl.textContent = 'جاهز تبدأ؟ اكتب أول مهمة وانطلق 🚀';
     } else if (doneWork === 0) {
       const unit = totalWork >= 3 && totalWork <= 10 ? 'مهام' : 'مهمة';
-      dailyMotiveTextEl.textContent = `عندك ${totalWork} ${unit} — ابدأ بأسهل واحدة 💪`;
+      dailyMotiveTextEl.textContent = `عندك ${totalWork} ${unit} — ابدأ بأخف واحدة وتوكل على الله 💪`;
     } else if (doneWork === totalWork) {
-      dailyMotiveTextEl.textContent = 'ما شاء الله! أنجزت كل مهامك النهاردة 🏆';
+      dailyMotiveTextEl.textContent = 'يا سلام! قفّلت كل مهام النهاردة 🏆';
     } else if (pct >= 50) {
-      dailyMotiveTextEl.textContent = `عاش! عدّيت النص — باقي ${totalWork - doneWork} بس 🔥`;
+      dailyMotiveTextEl.textContent = `عاش! عدّيت النص — باقي ${totalWork - doneWork} بس ⚡`;
     } else {
-      dailyMotiveTextEl.textContent = `بداية حلوة! خلّصت ${doneWork} من ${totalWork} — كمّل 💪`;
+      dailyMotiveTextEl.textContent = `بداية جامدة! خلّصت ${doneWork} من ${totalWork} — كمّل 🔥`;
     }
   }
 
@@ -1034,19 +1533,35 @@ function renderDayReligious(snapshot) {
   drawerRelChips.innerHTML = '';
   const items = Array.isArray(snapshot.religiousItems) ? snapshot.religiousItems : [];
   if (items.length === 0) {
-    const empty = document.createElement('span');
-    empty.className = 'quick-hint';
-    empty.textContent = 'ضيف أول ورد يومي تحت';
+    const empty = document.createElement('div');
+    empty.className = 'ws-empty-state';
+    empty.innerHTML = '<span>📿</span><span>ضيف أول ورد أو عادة يومية تحت</span>';
     drawerRelChips.appendChild(empty);
   } else {
     items.forEach((item) => {
-      const chip = document.createElement('div');
-      chip.className = `rel-chip${item.done ? ' on' : ''}`;
+      const card = document.createElement('div');
+      card.className = `ws-habit-card${item.done ? ' is-done' : ''}`;
 
-      const toggleSpan = document.createElement('span');
-      toggleSpan.textContent = `${item.done ? '✓ ' : ''}${item.name}`;
-      toggleSpan.style.cursor = 'pointer';
-      chip.addEventListener('click', async () => {
+      const chk = document.createElement('span');
+      chk.className = `ws-chk${item.done ? ' on' : ''}`;
+      chk.textContent = item.done ? '✓' : '';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'ws-habit-name';
+      nameSpan.textContent = item.name;
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'ws-icon-btn ws-hover-act ws-del-btn';
+      delBtn.textContent = '✕';
+      delBtn.setAttribute('data-tip', 'حذف من العادات اليومية');
+      delBtn.setAttribute('data-tip-en', 'Remove daily habit');
+      delBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await window.timerAPI.deleteReligiousTemplate(item.id);
+      });
+
+      card.addEventListener('click', async () => {
         const updated = await window.timerAPI.toggleReligiousTask(
           snapshot.dateKey,
           item.id,
@@ -1055,23 +1570,16 @@ function renderDayReligious(snapshot) {
         renderDayReligious(updated);
       });
 
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'rel-chip-del';
-      delBtn.textContent = '✕';
-      delBtn.title = 'حذف من الأوراد اليومية';
-      delBtn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        await window.timerAPI.deleteReligiousTemplate(item.id);
-      });
-
-      chip.appendChild(toggleSpan);
-      chip.appendChild(delBtn);
-      drawerRelChips.appendChild(chip);
+      card.appendChild(chk);
+      card.appendChild(nameSpan);
+      card.appendChild(delBtn);
+      drawerRelChips.appendChild(card);
     });
   }
 
-  relProgressMini.textContent = `${snapshot.religiousDoneCount}/${snapshot.religiousTotalCount}`;
+  const progText = `${snapshot.religiousDoneCount}/${snapshot.religiousTotalCount}`;
+  relProgressMini.textContent = progText;
+  if (wsHabitsBadgeEl) wsHabitsBadgeEl.textContent = progText;
   renderFooterStats();
 }
 
@@ -1088,7 +1596,24 @@ function renderState(state) {
   if (state.trayFinish === 'brass' || state.trayFinish === 'cream' || state.trayFinish === 'night') {
     trayFinish = state.trayFinish;
   }
+  if (state.characterGender === 'boy' || state.characterGender === 'girl') {
+    characterGender = state.characterGender;
+  }
+  if (typeof state.buddyName === 'string') {
+    syncBuddyNameUI(state.buddyName);
+  }
+  if (state.buddyEnergy === 'lively' || state.buddyEnergy === 'calm' || state.buddyEnergy === 'still') {
+    buddyEnergy = state.buddyEnergy;
+  }
+  if (typeof state.buddyOutfit === 'string' && typeof window.setAhwagiStyle === 'function') {
+    window.setAhwagiStyle(buddyCanvas, state.buddyOutfit);
+  }
+  if (typeof state.buddyColor === 'string' && typeof window.setAhwagiColor === 'function') {
+    window.setAhwagiColor(buddyCanvas, state.buddyColor);
+  }
 
+  const wasPaused = prevPausedState;
+  prevPausedState = Boolean(state.paused);
   const prevActiveId = currentActiveTaskId;
   currentActiveTaskId = state.activeTaskId || null;
 
@@ -1144,7 +1669,62 @@ function renderState(state) {
     setTodoPanelVisible(state.todoExpanded);
   }
 
-  if (prevActiveId !== currentActiveTaskId) renderTasks(currentTasks);
+  let triggeredTaskStart = false;
+  if (prevActiveId !== currentActiveTaskId) {
+    renderTasks(currentTasks);
+    if (state.activeTask && !state.paused && !buddyBusy) {
+      triggeredTaskStart = true;
+      const nextAct = inferActivityState(state);
+      if (nextAct === 'study') {
+        triggerBuddyMoment('study', pickLine('study', getStudyLines()), {
+          durationMs: 4200,
+          bubbleMs: 3600,
+        });
+      } else if (nextAct === 'work') {
+        triggerBuddyMoment('work', pickLine('work', getWorkLines()), {
+          durationMs: 4200,
+          bubbleMs: 3600,
+        });
+      } else if (buddyEnergy !== 'still') {
+        triggerBuddyMoment('play', 'يلا نبدأ المهمة سوا! 🚀', {
+          durationMs: 3000,
+          bubbleMs: 2800,
+          hop: true,
+        });
+      }
+    }
+  } else if (wasPaused === true && !state.paused && !buddyBusy && !state.miniMode) {
+    triggerBuddyMoment('play', 'صحينا! يلا نكمّل ⚡', {
+      durationMs: 2800,
+      bubbleMs: 2600,
+      hop: true,
+      particles: ['#f6c945', '#4ce0d2'],
+    });
+  }
+
+  if (!triggeredTaskStart && !state.paused && !state.activeBreak && buddyEnergy !== 'still' && !buddyBusy) {
+    const totalR = Math.max(1, state.rewardIntervalSec || 3600);
+    const remR = Math.max(0, state.nextRewardSec || 0);
+    const pct = (totalR - remR) / totalR;
+    if (pct < 0.2) {
+      lastMilestoneBucket = 0;
+    } else if (pct >= 0.85 && lastMilestoneBucket < 85) {
+      lastMilestoneBucket = 85;
+      triggerBuddyMoment('cheer', 'فاضل تكة على المكافأة! 🎉', {
+        durationMs: 3800,
+        bubbleMs: 3600,
+        particles: ['#f6c945', '#c8382e', '#3a9a4a'],
+        hop: true,
+      });
+    } else if (pct >= 0.5 && lastMilestoneBucket < 50) {
+      lastMilestoneBucket = 50;
+      triggerBuddyMoment('peek', 'عدّيت النص! استمر 🔥', {
+        durationMs: 3600,
+        bubbleMs: 3400,
+      });
+    }
+  }
+
   renderSmoothTray();
   renderFooterStats();
 }
@@ -1160,30 +1740,99 @@ function formatTaskTimeText(task, isRunning) {
 }
 
 function buildTasksStructureKey(list) {
-  return JSON.stringify(
-    list.map((t) => [
+  return JSON.stringify({
+    filter: activeCatFilter,
+    expanded: [...expandedSubtaskIds].sort(),
+    tasks: list.map((t) => [
       t.id,
       t.name,
       Boolean(t.done),
       t.mins,
+      t.category || '',
       !t.done && t.id === currentActiveTaskId,
-    ])
-  );
+      Array.isArray(t.subtasks) ? t.subtasks.map((s) => [s.id, s.text, Boolean(s.done)]) : [],
+    ]),
+  });
 }
 
 function updateTaskTimesInPlace(list) {
   list.forEach((task) => {
     const isRunning = !task.done && task.id === currentActiveTaskId;
-    const chip = taskListEl.querySelector(`.task-mins[data-task-id="${CSS.escape(String(task.id))}"]`);
+    const escId = CSS.escape(String(task.id));
+    const chip = taskListEl.querySelector(`.task-mins[data-task-id="${escId}"]`);
     if (chip) {
       chip.textContent = formatTaskTimeText(task, isRunning);
     }
+    if (isRunning) {
+      const fill = taskListEl.querySelector(`.ws-task-prog-fill[data-task-id="${escId}"]`);
+      if (fill) {
+        const fullSec = Math.max(1, (task.mins || 30) * 60);
+        const pct = Math.max(0, Math.min(100, ((fullSec - task.remainingSec) / fullSec) * 100));
+        fill.style.width = `${pct}%`;
+      }
+    }
   });
+}
+
+function renderCatFilterRow(list) {
+  if (!wsCatFilterRowEl) return;
+  const usedCats = [...new Set(list.map((t) => t.category).filter((c) => c && CAT_META[c]))];
+  if (usedCats.length === 0) {
+    activeCatFilter = 'all';
+    wsCatFilterRowEl.style.display = 'none';
+    wsCatFilterRowEl.innerHTML = '';
+    return;
+  }
+  if (activeCatFilter !== 'all' && !usedCats.includes(activeCatFilter)) {
+    activeCatFilter = 'all';
+  }
+  wsCatFilterRowEl.style.display = 'flex';
+  wsCatFilterRowEl.innerHTML = '';
+
+  const allBtn = document.createElement('button');
+  allBtn.type = 'button';
+  allBtn.className = `ws-filter-chip${activeCatFilter === 'all' ? ' active' : ''}`;
+  allBtn.textContent = `الكل (${list.length})`;
+  allBtn.addEventListener('click', () => {
+    activeCatFilter = 'all';
+    renderTasks(currentTasks);
+  });
+  wsCatFilterRowEl.appendChild(allBtn);
+
+  usedCats.forEach((catKey) => {
+    const meta = CAT_META[catKey];
+    const count = list.filter((t) => t.category === catKey).length;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `ws-filter-chip cat-${catKey}${activeCatFilter === catKey ? ' active' : ''}`;
+    btn.textContent = `${meta.icon} ${meta.label} (${count})`;
+    btn.addEventListener('click', () => {
+      activeCatFilter = catKey;
+      renderTasks(currentTasks);
+    });
+    wsCatFilterRowEl.appendChild(btn);
+  });
+}
+
+function setActiveWsTab(tab) {
+  activeWsTab = tab === 'habits' ? 'habits' : 'tasks';
+  if (wsTabTasksBtn) {
+    wsTabTasksBtn.classList.toggle('active', activeWsTab === 'tasks');
+    wsTabTasksBtn.setAttribute('aria-selected', String(activeWsTab === 'tasks'));
+  }
+  if (wsTabHabitsBtn) {
+    wsTabHabitsBtn.classList.toggle('active', activeWsTab === 'habits');
+    wsTabHabitsBtn.setAttribute('aria-selected', String(activeWsTab === 'habits'));
+  }
+  if (wsPaneTasksEl) wsPaneTasksEl.classList.toggle('active', activeWsTab === 'tasks');
+  if (wsPaneHabitsEl) wsPaneHabitsEl.classList.toggle('active', activeWsTab === 'habits');
 }
 
 function renderTasks(tasks) {
   const list = Array.isArray(tasks) ? tasks : [];
   currentTasks = list;
+  const doneCount = list.filter((t) => t.done).length;
+  if (wsTasksBadgeEl) wsTasksBadgeEl.textContent = `${doneCount}/${list.length}`;
 
   if (isInlineRenamingWork) {
     pendingTasksSnapshot = list;
@@ -1191,6 +1840,8 @@ function renderTasks(tasks) {
     renderFooterStats();
     return;
   }
+
+  renderCatFilterRow(list);
 
   const nextKey = buildTasksStructureKey(list);
   if (list.length > 0 && nextKey === lastRenderedTasksKey) {
@@ -1203,40 +1854,63 @@ function renderTasks(tasks) {
   taskListEl.innerHTML = '';
   lastRenderedTasksKey = nextKey;
 
-  if (list.length === 0) {
+  const filteredList =
+    activeCatFilter === 'all' ? list : list.filter((t) => t.category === activeCatFilter);
+
+  if (filteredList.length === 0) {
     const emptyEl = document.createElement('li');
-    emptyEl.className = 'task-empty';
-    emptyEl.textContent = '✨ خطوة صغيرة تبدأ بيها يومك — اكتب أول مهمة فوق وابدأ السعي!';
+    emptyEl.className = 'ws-empty-state';
+    emptyEl.innerHTML =
+      list.length === 0
+        ? '<span>✨</span><span>اكتب أول مهمة فوق وقسّم يومك ببساطة</span>'
+        : '<span>🔍</span><span>مفيش مهام في التصنيف ده حالياً</span>';
     taskListEl.appendChild(emptyEl);
     renderFooterStats();
     return;
   }
 
-  list.forEach((task) => {
+  filteredList.forEach((task) => {
     const isRunning = !task.done && task.id === currentActiveTaskId;
+    const subtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
+    const subDone = subtasks.filter((s) => s.done).length;
+    const isSubOpen = expandedSubtaskIds.has(task.id);
 
     const li = document.createElement('li');
-    li.className = `task-item${task.done ? ' done' : ''}${isRunning ? ' is-active' : ''}`;
+    li.className = `ws-task-card${task.done ? ' is-done' : ''}${isRunning ? ' is-active' : ''}${isSubOpen ? ' has-subtasks-open' : ''}`;
+
+    const mainRow = document.createElement('div');
+    mainRow.className = 'ws-task-main';
 
     const chkBtn = document.createElement('button');
     chkBtn.type = 'button';
-    chkBtn.className = `px-box note-tick${task.done ? ' on' : ''}`;
+    chkBtn.className = `ws-chk${task.done ? ' on' : ''}`;
     chkBtn.textContent = task.done ? '✓' : '';
-    chkBtn.title = task.done ? 'رجّعها لسه شغالة' : 'تمت!';
+    chkBtn.setAttribute('data-tip', task.done ? 'إرجاعها لسه شغّالة' : 'تمت المهمة ✓');
+    chkBtn.setAttribute('data-tip-en', task.done ? 'Mark incomplete' : 'Mark done ✓');
     chkBtn.addEventListener('click', async () => {
       if (!task.done) {
         await window.timerAPI.finishTask(task.id);
+        triggerBuddyMoment('cool', 'عظمة على عظمة! خلّصتها 😎', {
+          durationMs: 4200,
+          bubbleMs: 3600,
+          particles: ['#f6c945', '#4ce0d2', '#3a9a4a', '#c8382e'],
+          hop: true,
+        });
       } else {
         const dateKey = currentDaySnap ? currentDaySnap.dateKey : null;
         await window.timerAPI.toggleDayTask(dateKey, task.id, false);
       }
     });
-    li.appendChild(chkBtn);
+    mainRow.appendChild(chkBtn);
+
+    const body = document.createElement('div');
+    body.className = 'ws-task-body';
 
     const nameSpan = document.createElement('span');
-    nameSpan.className = 'task-name';
+    nameSpan.className = 'ws-task-title';
     nameSpan.textContent = task.name;
-    nameSpan.title = 'دبل كليك تعدّل الاسم';
+    nameSpan.setAttribute('data-tip', 'دبل كليك لتعديل الاسم');
+    nameSpan.setAttribute('data-tip-en', 'Double-click to rename');
     const triggerWorkRename = () => {
       startInlineRename(
         nameSpan,
@@ -1249,42 +1923,201 @@ function renderTasks(tasks) {
       );
     };
     nameSpan.addEventListener('dblclick', triggerWorkRename);
-    li.appendChild(nameSpan);
+    body.appendChild(nameSpan);
+
+    const metaRow = document.createElement('div');
+    metaRow.className = 'ws-task-meta';
+
+    if (task.category && CAT_META[task.category]) {
+      const catBadge = document.createElement('span');
+      catBadge.className = `ws-cat-pill cat-${task.category}`;
+      catBadge.textContent = `${CAT_META[task.category].icon} ${CAT_META[task.category].label}`;
+      metaRow.appendChild(catBadge);
+    }
 
     const timeSpan = document.createElement('span');
-    timeSpan.className = 'task-mins mono';
+    timeSpan.className = 'task-mins ws-time-pill mono';
     timeSpan.dataset.taskId = String(task.id);
     timeSpan.textContent = formatTaskTimeText(task, isRunning);
-    li.appendChild(timeSpan);
+    metaRow.appendChild(timeSpan);
+
+    if (subtasks.length > 0) {
+      const subBadge = document.createElement('button');
+      subBadge.type = 'button';
+      subBadge.className = `ws-sub-pill mono${subDone === subtasks.length ? ' is-all-done' : ''}`;
+      subBadge.textContent = `↳ ${subDone}/${subtasks.length}`;
+      subBadge.setAttribute('data-tip', isSubOpen ? 'إخفاء الخطوات الفرعية' : 'عرض الخطوات الفرعية');
+      subBadge.setAttribute('data-tip-en', isSubOpen ? 'Hide subtasks' : 'Show subtasks');
+      subBadge.addEventListener('click', () => {
+        if (expandedSubtaskIds.has(task.id)) expandedSubtaskIds.delete(task.id);
+        else expandedSubtaskIds.add(task.id);
+        renderTasks(currentTasks);
+      });
+      metaRow.appendChild(subBadge);
+    }
+
+    body.appendChild(metaRow);
+    mainRow.appendChild(body);
+
+    const actions = document.createElement('div');
+    actions.className = 'ws-task-actions';
 
     if (!task.done) {
       const playBtn = document.createElement('button');
       playBtn.type = 'button';
-      playBtn.className = `task-play-btn${isRunning ? ' running' : ''}`;
+      playBtn.className = `ws-play-btn${isRunning ? ' running' : ''}`;
       playBtn.textContent = isRunning ? '⏸' : '▶';
-      playBtn.title = isRunning ? 'إيقاف مؤقت' : 'ابدأ عدّاد المهمة';
+      playBtn.setAttribute('data-tip', isRunning ? 'إيقاف مؤقت' : 'ابدأ عدّاد المهمة');
+      playBtn.setAttribute('data-tip-en', isRunning ? 'Pause timer' : 'Start task timer');
       playBtn.addEventListener('click', () => {
         if (isRunning) window.timerAPI.stopTaskTimer();
         else window.timerAPI.startTaskTimer(task.id);
       });
-      li.appendChild(playBtn);
+      actions.appendChild(playBtn);
     }
+
+    const subToggleBtn = document.createElement('button');
+    subToggleBtn.type = 'button';
+    subToggleBtn.className = `ws-icon-btn${isSubOpen || subtasks.length > 0 ? ' is-pinned-vis' : ' ws-hover-act'}${isSubOpen ? ' active' : ''}`;
+    subToggleBtn.textContent = '↳';
+    subToggleBtn.setAttribute('data-tip', 'خطوات فرعية (Subtasks)');
+    subToggleBtn.setAttribute('data-tip-en', 'Subtasks');
+    subToggleBtn.addEventListener('click', () => {
+      if (expandedSubtaskIds.has(task.id)) expandedSubtaskIds.delete(task.id);
+      else expandedSubtaskIds.add(task.id);
+      renderTasks(currentTasks);
+    });
+    actions.appendChild(subToggleBtn);
 
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
-    editBtn.className = 'task-edit-btn';
+    editBtn.className = 'ws-icon-btn ws-hover-act';
     editBtn.textContent = '✎';
-    editBtn.title = 'تعديل الاسم';
+    editBtn.setAttribute('data-tip', 'تعديل الاسم');
+    editBtn.setAttribute('data-tip-en', 'Rename');
     editBtn.addEventListener('click', triggerWorkRename);
-    li.appendChild(editBtn);
+    actions.appendChild(editBtn);
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
-    delBtn.className = 'task-del-btn';
+    delBtn.className = 'ws-icon-btn ws-hover-act ws-del-btn';
     delBtn.textContent = '✕';
-    delBtn.title = 'حذف المهمة';
-    delBtn.addEventListener('click', () => window.timerAPI.deleteTask(task.id));
-    li.appendChild(delBtn);
+    delBtn.setAttribute('data-tip', 'حذف المهمة');
+    delBtn.setAttribute('data-tip-en', 'Delete task');
+    delBtn.addEventListener('click', () => {
+      expandedSubtaskIds.delete(task.id);
+      window.timerAPI.deleteTask(task.id);
+    });
+    actions.appendChild(delBtn);
+
+    mainRow.appendChild(actions);
+    li.appendChild(mainRow);
+
+    if (isRunning) {
+      const fullSec = Math.max(1, (task.mins || 30) * 60);
+      const pct = Math.max(0, Math.min(100, ((fullSec - task.remainingSec) / fullSec) * 100));
+      const prog = document.createElement('div');
+      prog.className = 'ws-task-prog';
+      const fill = document.createElement('i');
+      fill.className = 'ws-task-prog-fill';
+      fill.dataset.taskId = String(task.id);
+      fill.style.width = `${pct}%`;
+      prog.appendChild(fill);
+      li.appendChild(prog);
+    }
+
+    if (isSubOpen) {
+      const subWrap = document.createElement('div');
+      subWrap.className = 'ws-subtasks-wrap';
+
+      subtasks.forEach((sub) => {
+        const sRow = document.createElement('div');
+        sRow.className = `ws-sub-row${sub.done ? ' is-done' : ''}`;
+
+        const sChk = document.createElement('button');
+        sChk.type = 'button';
+        sChk.className = `ws-sub-chk${sub.done ? ' on' : ''}`;
+        sChk.textContent = sub.done ? '✓' : '';
+        sChk.addEventListener('click', async () => {
+          if (window.timerAPI.toggleSubtask) {
+            const becomingDone = !sub.done;
+            const updated = await window.timerAPI.toggleSubtask(task.id, sub.id, becomingDone);
+            renderTasks(updated);
+            if (becomingDone && buddyEnergy !== 'still') {
+              triggerBuddyMoment('play', 'خطوة حلوة، اللي بعده! ✓', {
+                durationMs: 2600,
+                bubbleMs: 2400,
+                particles: ['#3a9a4a', '#f6c945'],
+                hop: true,
+              });
+            }
+          }
+        });
+
+        const sText = document.createElement('span');
+        sText.className = 'ws-sub-text';
+        sText.textContent = sub.text;
+
+        const sDel = document.createElement('button');
+        sDel.type = 'button';
+        sDel.className = 'ws-sub-del';
+        sDel.textContent = '✕';
+        sDel.addEventListener('click', async () => {
+          if (window.timerAPI.deleteSubtask) {
+            const updated = await window.timerAPI.deleteSubtask(task.id, sub.id);
+            renderTasks(updated);
+          }
+        });
+
+        sRow.appendChild(sChk);
+        sRow.appendChild(sText);
+        sRow.appendChild(sDel);
+        subWrap.appendChild(sRow);
+      });
+
+      const addSubRow = document.createElement('div');
+      addSubRow.className = 'ws-sub-add-row';
+
+      const subInput = document.createElement('input');
+      subInput.type = 'text';
+      subInput.className = 'ws-sub-input';
+      subInput.placeholder = 'أضف خطوة فرعية...';
+      subInput.maxLength = 80;
+
+      const subAddBtn = document.createElement('button');
+      subAddBtn.type = 'button';
+      subAddBtn.className = 'ws-sub-add-btn';
+      subAddBtn.textContent = '+';
+      subAddBtn.setAttribute('data-tip', 'إضافة خطوة');
+      subAddBtn.setAttribute('data-tip-en', 'Add step');
+
+      const submitSub = async () => {
+        const text = subInput.value.trim();
+        if (!text || !window.timerAPI.addSubtask) {
+          subInput.focus();
+          return;
+        }
+        subInput.value = '';
+        const updated = await window.timerAPI.addSubtask(task.id, text);
+        renderTasks(updated);
+        const nextInput = taskListEl.querySelector(`.ws-sub-input[data-sub-for="${CSS.escape(String(task.id))}"]`);
+        if (nextInput) nextInput.focus();
+      };
+      subInput.dataset.subFor = String(task.id);
+      subInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitSub();
+        }
+      });
+      subAddBtn.addEventListener('click', submitSub);
+
+      addSubRow.appendChild(subInput);
+      addSubRow.appendChild(subAddBtn);
+      subWrap.appendChild(addSubRow);
+
+      li.appendChild(subWrap);
+    }
 
     taskListEl.appendChild(li);
   });
@@ -1300,8 +2133,14 @@ async function handleAddTask() {
     return;
   }
   quickTaskInput.value = '';
-  const updated = await window.timerAPI.addTask(parsed.name, parsed.mins, null);
+  const updated = await window.timerAPI.addTask(parsed.name, parsed.mins, null, null, selectedQuickCat);
   renderTasks(updated);
+  if (buddyEnergy !== 'still') {
+    triggerBuddyMoment('wink', 'اتكتبت في الكشكول! يلا بينا ✍️', {
+      durationMs: 2600,
+      bubbleMs: 2400,
+    });
+  }
   quickTaskInput.focus();
 }
 
@@ -1371,11 +2210,17 @@ widgetMenuEl.addEventListener('click', (e) => {
     window.timerAPI.hideWidget();
     return;
   }
+  if (act === 'quit') {
+    setMenuOpen(false, { notifyMain: false });
+    window.timerAPI.quitApp();
+    return;
+  }
 
   setMenuOpen(false);
 
   if (act === 'dashboard') window.timerAPI.openDashboard();
   else if (act === 'adhkar') window.timerAPI.openDashboard({ tab: 'adhkar' });
+  else if (act === 'opening-dua') showStartupDua();
   else if (act === 'settings') window.timerAPI.openSettings();
   else if (act === 'theme') window.timerAPI.toggleTheme();
   else if (act === 'pin') window.timerAPI.toggleAlwaysOnTop();
@@ -1402,6 +2247,13 @@ window.addEventListener('blur', () => {
   if (isMenuOpen) setMenuOpen(false);
 });
 
+if (trayPinBadgeEl) {
+  trayPinBadgeEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.timerAPI.toggleAlwaysOnTop();
+  });
+}
+
 miniPauseBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   window.timerAPI.togglePause();
@@ -1410,6 +2262,12 @@ miniExpandBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   window.timerAPI.setMiniMode(false);
 });
+if (miniHideBtn) {
+  miniHideBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.timerAPI.hideWidget();
+  });
+}
 miniPillEl.addEventListener('dblclick', (e) => {
   if (e.target.closest('.mini-pill-btns')) return;
   window.timerAPI.setMiniMode(false);
@@ -1431,6 +2289,25 @@ if (quickDurRowEl) {
     });
     quickTaskInput.focus();
   });
+}
+
+if (quickCatRowEl) {
+  quickCatRowEl.addEventListener('click', (e) => {
+    const chip = e.target.closest('.ws-cat-chip');
+    if (!chip) return;
+    selectedQuickCat = chip.dataset.cat || '';
+    quickCatRowEl.querySelectorAll('.ws-cat-chip').forEach((btn) => {
+      btn.classList.toggle('active', btn === chip);
+    });
+    quickTaskInput.focus();
+  });
+}
+
+if (wsTabTasksBtn) {
+  wsTabTasksBtn.addEventListener('click', () => setActiveWsTab('tasks'));
+}
+if (wsTabHabitsBtn) {
+  wsTabHabitsBtn.addEventListener('click', () => setActiveWsTab('habits'));
 }
 
 addRelTaskBtn.addEventListener('click', handleAddReligiousTask);
@@ -1474,10 +2351,22 @@ window.timerAPI.onWidgetCelebrate(() => {
 window.timerAPI.onMiniPeek((payload) => {
   miniWrapEl.classList.toggle('is-peeking', Boolean(payload && payload.active));
 });
+if (window.timerAPI.onMiniHover) {
+  window.timerAPI.onMiniHover((hovered) => {
+    if (miniPillEl) miniPillEl.classList.toggle('is-hovered', Boolean(hovered));
+  });
+}
 
 initTrayRing();
 initMiniRing();
+syncBuddyNameUI(buddyName);
 renderSmoothTray();
+setTimeout(() => {
+  if (startupDuaShownOnce) return;
+  if (latestState && latestState.miniMode) return;
+  startupDuaShownOnce = true;
+  showStartupDua();
+}, 1400);
 window.timerAPI.getState().then(renderState);
 window.timerAPI.getTasks().then(renderTasks);
 window.timerAPI.getPrayerInfo().then(renderPrayerInfo);

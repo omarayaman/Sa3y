@@ -90,7 +90,7 @@ function migrateLegacyUserData() {
 // =============================================================================
 const WIDGET_WIDTH = 436;
 const WIDGET_COMPACT_HEIGHT = 266;
-const WIDGET_MENU_HEIGHT = 460;
+const WIDGET_MENU_HEIGHT = 532;
 const WIDGET_EXPANDED_WIDTH = 476;
 const WIDGET_EXPANDED_HEIGHT = 760;
 const WIDGET_MINI_WIDTH = 150;
@@ -131,6 +131,10 @@ let lastRewardIndex = -1;
 let currentPopupData = null;
 let welcomeMode = 'full';
 let isQuitting = false;
+let widgetExplicitlyHidden = false;
+let widgetGuardInterval = null;
+let miniHoverInterval = null;
+let lastMiniHovered = false;
 let shownHideNotice = false;
 
 let activeTaskId = null;
@@ -277,7 +281,10 @@ function applyWidgetAlwaysOnTop() {
   if (!widgetWindow || widgetWindow.isDestroyed()) return;
   const onTop = getWidgetAlwaysOnTop();
   if (onTop) {
-    widgetWindow.setAlwaysOnTop(true, 'floating');
+    widgetWindow.setAlwaysOnTop(true, 'screen-saver', 0);
+    try {
+      widgetWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    } catch (_err) {}
   } else {
     widgetWindow.setAlwaysOnTop(false);
   }
@@ -292,6 +299,17 @@ function resolveTheme() {
   const trayFinish =
     ui.trayFinish === 'cream' || ui.trayFinish === 'night' ? ui.trayFinish : 'brass';
   const characterGender = ui.characterGender === 'girl' ? 'girl' : 'boy';
+  const buddyName =
+    typeof ui.buddyName === 'string'
+      ? ui.buddyName.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20)
+      : '';
+  const buddyEnergy =
+    ui.buddyEnergy === 'calm' || ui.buddyEnergy === 'still' ? ui.buddyEnergy : 'lively';
+  const buddyOutfit =
+    ui.buddyOutfit === 'home' || ui.buddyOutfit === 'street' ? ui.buddyOutfit : 'casual';
+  const buddyColor = ['teal', 'navy', 'burgundy', 'olive', 'plum', 'charcoal'].includes(ui.buddyColor)
+    ? ui.buddyColor
+    : 'teal';
   const tooltipLang = ui.tooltipLang === 'en' ? 'en' : 'ar';
   const alwaysOnTop = ui.alwaysOnTop !== false;
 
@@ -314,7 +332,7 @@ function resolveTheme() {
     }
   }
 
-  return { themeMode, resolvedTheme, animations, resetAnim, trayShape, trayFinish, characterGender, tooltipLang, alwaysOnTop };
+  return { themeMode, resolvedTheme, animations, resetAnim, trayShape, trayFinish, characterGender, buddyName, buddyEnergy, buddyOutfit, buddyColor, tooltipLang, alwaysOnTop };
 }
 
 function broadcastTheme(force = false) {
@@ -353,6 +371,7 @@ function buildStateSnapshot() {
         name: found.name,
         mins: found.mins,
         remainingSec: found.remainingSec,
+        category: found.category || '',
       };
     }
   }
@@ -365,6 +384,17 @@ function buildStateSnapshot() {
   const trayFinish =
     ui.trayFinish === 'cream' || ui.trayFinish === 'night' ? ui.trayFinish : 'brass';
   const characterGender = ui.characterGender === 'girl' ? 'girl' : 'boy';
+  const buddyName =
+    typeof ui.buddyName === 'string'
+      ? ui.buddyName.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20)
+      : '';
+  const buddyEnergy =
+    ui.buddyEnergy === 'calm' || ui.buddyEnergy === 'still' ? ui.buddyEnergy : 'lively';
+  const buddyOutfit =
+    ui.buddyOutfit === 'home' || ui.buddyOutfit === 'street' ? ui.buddyOutfit : 'casual';
+  const buddyColor = ['teal', 'navy', 'burgundy', 'olive', 'plum', 'charcoal'].includes(ui.buddyColor)
+    ? ui.buddyColor
+    : 'teal';
   const tooltipLang = ui.tooltipLang === 'en' ? 'en' : 'ar';
   const alwaysOnTop = ui.alwaysOnTop !== false;
 
@@ -392,6 +422,10 @@ function buildStateSnapshot() {
     trayShape,
     trayFinish,
     characterGender,
+    buddyName,
+    buddyEnergy,
+    buddyOutfit,
+    buddyColor,
     tooltipLang,
     alwaysOnTop,
     isTestMode,
@@ -539,6 +573,7 @@ function resetWidgetPosition() {
 }
 
 function createWidgetWindow() {
+  widgetExplicitlyHidden = false;
   const { x, y } = getInitialWidgetPosition(WIDGET_WIDTH, WIDGET_COMPACT_HEIGHT);
 
   widgetWindow = new BrowserWindow({
@@ -553,6 +588,7 @@ function createWidgetWindow() {
     hasShadow: false,
     movable: true,
     resizable: false,
+    minimizable: false,
     maximizable: false,
     fullscreenable: false,
     alwaysOnTop: getWidgetAlwaysOnTop(),
@@ -569,6 +605,31 @@ function createWidgetWindow() {
 
   widgetWindow.on('show', () => {
     applyWidgetAlwaysOnTop();
+  });
+
+  widgetWindow.on('minimize', (event) => {
+    event.preventDefault();
+    if (!widgetExplicitlyHidden && !isQuitting && widgetWindow && !widgetWindow.isDestroyed()) {
+      widgetWindow.restore();
+      applyWidgetAlwaysOnTop();
+    }
+  });
+
+  widgetWindow.on('hide', () => {
+    if (!widgetExplicitlyHidden && !isQuitting && getWidgetAlwaysOnTop()) {
+      setTimeout(() => {
+        if (widgetWindow && !widgetWindow.isDestroyed() && !widgetExplicitlyHidden && !isQuitting) {
+          widgetWindow.showInactive();
+          applyWidgetAlwaysOnTop();
+        }
+      }, 60);
+    }
+  });
+
+  widgetWindow.on('blur', () => {
+    if (!widgetExplicitlyHidden && !isQuitting && getWidgetAlwaysOnTop() && !popupOpen) {
+      applyWidgetAlwaysOnTop();
+    }
   });
 
   widgetWindow.on('moved', () => {
@@ -664,11 +725,53 @@ function setWidgetMenuOpen(open) {
   applyWidgetAlwaysOnTop();
 }
 
+function stopMiniHoverWatch() {
+  if (miniHoverInterval) {
+    clearInterval(miniHoverInterval);
+    miniHoverInterval = null;
+  }
+  lastMiniHovered = false;
+  if (widgetWindow && !widgetWindow.isDestroyed()) {
+    try {
+      widgetWindow.webContents.send('widget:mini-hover', false);
+    } catch (_err) {}
+  }
+}
+
+function startMiniHoverWatch() {
+  stopMiniHoverWatch();
+  miniHoverInterval = setInterval(() => {
+    if (!miniMode || !widgetWindow || widgetWindow.isDestroyed() || !widgetWindow.isVisible()) {
+      if (lastMiniHovered) {
+        lastMiniHovered = false;
+        if (widgetWindow && !widgetWindow.isDestroyed()) {
+          try {
+            widgetWindow.webContents.send('widget:mini-hover', false);
+          } catch (_err) {}
+        }
+      }
+      return;
+    }
+    const pt = screen.getCursorScreenPoint();
+    const b = widgetWindow.getBounds();
+    const inside = pt.x >= b.x && pt.x <= b.x + b.width && pt.y >= b.y && pt.y <= b.y + b.height;
+    if (inside !== lastMiniHovered) {
+      lastMiniHovered = inside;
+      try {
+        widgetWindow.webContents.send('widget:mini-hover', inside);
+      } catch (_err) {}
+    }
+  }, 120);
+}
+
 function setWidgetMiniMode(mini) {
   miniMode = Boolean(mini);
   widgetMenuOpen = false;
   if (miniMode) {
     todoExpanded = false;
+    startMiniHoverWatch();
+  } else {
+    stopMiniHoverWatch();
   }
   if (miniPeekTimer) {
     clearTimeout(miniPeekTimer);
@@ -754,6 +857,7 @@ function triggerMiniPeek(emoji = '') {
 }
 
 function showWidget() {
+  widgetExplicitlyHidden = false;
   if (!widgetWindow || widgetWindow.isDestroyed()) {
     createWidgetWindow();
     return;
@@ -761,9 +865,12 @@ function showWidget() {
   widgetWindow.show();
   widgetWindow.focus();
   applyWidgetAlwaysOnTop();
+  if (miniMode) startMiniHoverWatch();
 }
 
 function hideWidget() {
+  widgetExplicitlyHidden = true;
+  stopMiniHoverWatch();
   if (widgetWindow && !widgetWindow.isDestroyed()) {
     widgetWindow.hide();
     if (!shownHideNotice && Notification.isSupported()) {
@@ -918,7 +1025,7 @@ function openPopup(kind, payload = null) {
     },
   });
 
-  popupWindow.setAlwaysOnTop(true, 'screen-saver');
+  popupWindow.setAlwaysOnTop(true, 'screen-saver', 2);
   popupWindow.loadFile(path.join(__dirname, 'src', 'popup.html'));
 
   popupWindow.webContents.once('did-finish-load', () => {
@@ -972,7 +1079,7 @@ function openSalawatWindow() {
     },
   });
 
-  salawatWindow.setAlwaysOnTop(true, 'floating');
+  salawatWindow.setAlwaysOnTop(true, 'screen-saver', 1);
   salawatWindow.loadFile(path.join(__dirname, 'src', 'salawat.html'));
 
   salawatWindow.once('ready-to-show', () => {
@@ -1026,7 +1133,7 @@ function openWelcomeWindow(mode = 'full') {
     },
   });
 
-  welcomeWindow.setAlwaysOnTop(true, 'floating');
+  welcomeWindow.setAlwaysOnTop(true, 'screen-saver', 1);
   welcomeWindow.loadFile(path.join(__dirname, 'src', 'welcome.html'));
 
   welcomeWindow.on('closed', () => {
@@ -1605,6 +1712,10 @@ ipcMain.on('widget:hide', () => {
   hideWidget();
   updateTrayMenu();
 });
+ipcMain.on('app:quit', () => {
+  isQuitting = true;
+  app.quit();
+});
 ipcMain.on('widget:set-mini-mode', (_event, mini) => {
   setWidgetMiniMode(mini);
 });
@@ -1708,6 +1819,18 @@ ipcMain.handle('prayer:get-info', () => getPrayerPayload());
 ipcMain.handle('prayer:preview', (_event, prayerSettings) =>
   getPrayerSchedule(new Date(), prayerSettings && typeof prayerSettings === 'object' ? prayerSettings : {})
 );
+ipcMain.on('stand:snooze', (_event, mins = 5) => {
+  const { standIntervalSec } = getIntervals();
+  const snoozeSec = isTestMode
+    ? 10
+    : Math.max(60, Math.min(1800, Math.round((Number(mins) || 5) * 60)));
+  lastStandAt = elapsedSeconds - Math.max(0, standIntervalSec - snoozeSec);
+  if (popupWindow && !popupWindow.isDestroyed()) {
+    popupWindow.close();
+  }
+  broadcastState();
+});
+
 ipcMain.on('prayer:snooze-followup', (_event, payload) => {
   const key = isValidDateKey(payload && payload.dateKey) ? payload.dateKey : currentDateKey;
   const prayerKey = payload && payload.prayerKey;
@@ -1926,6 +2049,8 @@ ipcMain.handle('tasks:add', (_event, payload) => {
   const parsedMins = parseInt(payload && payload.mins, 10);
   const mins = Math.max(1, Math.min(600, Number.isFinite(parsedMins) ? parsedMins : 30));
   const reward = sanitizeTaskReward(payload && payload.reward);
+  const rawCat = typeof (payload && payload.category) === 'string' ? payload.category.trim() : '';
+  const category = ['study', 'work', 'personal'].includes(rawCat) ? rawCat : '';
 
   const newTask = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1934,6 +2059,8 @@ ipcMain.handle('tasks:add', (_event, payload) => {
     remainingSec: mins * 60,
     done: false,
     reward,
+    category,
+    subtasks: [],
   };
 
   day.tasks.push(newTask);
@@ -2068,6 +2195,58 @@ ipcMain.handle('tasks:rename', (_event, payload) => {
   return day.tasks;
 });
 
+ipcMain.handle('tasks:add-subtask', (_event, payload) => {
+  const today = getTodayEntry(false);
+  const taskId = payload && payload.taskId;
+  const text = String((payload && payload.text) || '').trim().slice(0, 80);
+  const target = today.tasks.find((t) => t.id === taskId);
+  if (target && text) {
+    if (!Array.isArray(target.subtasks)) target.subtasks = [];
+    if (target.subtasks.length < 15) {
+      target.subtasks.push({
+        id: `sub-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        text,
+        done: false,
+      });
+      saveJournal(journalPath, journal);
+      broadcastTasks();
+      broadcastJournalUpdate();
+    }
+  }
+  return today.tasks;
+});
+
+ipcMain.handle('tasks:toggle-subtask', (_event, payload) => {
+  const today = getTodayEntry(false);
+  const taskId = payload && payload.taskId;
+  const subId = payload && payload.subId;
+  const target = today.tasks.find((t) => t.id === taskId);
+  if (target && Array.isArray(target.subtasks)) {
+    const sub = target.subtasks.find((s) => s.id === subId);
+    if (sub) {
+      sub.done = Boolean(payload && payload.done);
+      saveJournal(journalPath, journal);
+      broadcastTasks();
+      broadcastJournalUpdate();
+    }
+  }
+  return today.tasks;
+});
+
+ipcMain.handle('tasks:delete-subtask', (_event, payload) => {
+  const today = getTodayEntry(false);
+  const taskId = payload && payload.taskId;
+  const subId = payload && payload.subId;
+  const target = today.tasks.find((t) => t.id === taskId);
+  if (target && Array.isArray(target.subtasks)) {
+    target.subtasks = target.subtasks.filter((s) => s.id !== subId);
+    saveJournal(journalPath, journal);
+    broadcastTasks();
+    broadcastJournalUpdate();
+  }
+  return today.tasks;
+});
+
 ipcMain.handle('tasks:clear', () => {
   const today = getTodayEntry(false);
   activeTaskId = null;
@@ -2134,6 +2313,35 @@ app.whenReady().then(() => {
   startTimerLoop();
   checkPrayers();
   prayerCheckInterval = setInterval(checkPrayers, 15000);
+  widgetGuardInterval = setInterval(() => {
+    if (
+      !widgetWindow ||
+      widgetWindow.isDestroyed() ||
+      widgetExplicitlyHidden ||
+      isQuitting ||
+      !getWidgetAlwaysOnTop()
+    ) {
+      return;
+    }
+    if (widgetWindow.isMinimized()) {
+      widgetWindow.restore();
+    }
+    if (!widgetWindow.isVisible()) {
+      widgetWindow.showInactive();
+    }
+    const secondaryFocused = [
+      popupWindow,
+      dashboardWindow,
+      settingsWindow,
+      welcomeWindow,
+      salawatWindow,
+    ].some((w) => w && !w.isDestroyed() && w.isFocused());
+    if (!secondaryFocused) {
+      try {
+        widgetWindow.setAlwaysOnTop(true, 'screen-saver', 0);
+      } catch (_err) {}
+    }
+  }, 2000);
   broadcastState();
   broadcastTheme(true);
 
@@ -2155,6 +2363,8 @@ app.on('before-quit', () => {
   if (updater) updater.stop();
   if (tickInterval) clearInterval(tickInterval);
   if (prayerCheckInterval) clearInterval(prayerCheckInterval);
+  if (widgetGuardInterval) clearInterval(widgetGuardInterval);
+  stopMiniHoverWatch();
   if (journal && journalPath) {
     saveJournal(journalPath, journal);
   }

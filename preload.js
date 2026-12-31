@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('timerAPI', {
   startBreak: (payload) => ipcRenderer.send('timer:start-break', payload),
   stopBreak: () => ipcRenderer.send('timer:stop-break'),
   hideWidget: () => ipcRenderer.send('widget:hide'),
+  quitApp: () => ipcRenderer.send('app:quit'),
   setMiniMode: (mini) => ipcRenderer.send('widget:set-mini-mode', mini),
   setTodoExpanded: (expanded) => ipcRenderer.send('widget:set-todo-expanded', expanded),
   setWidgetMenuOpen: (open) => ipcRenderer.send('widget:set-menu-open', open),
@@ -28,6 +29,7 @@ contextBridge.exposeInMainWorld('timerAPI', {
   onResetAnim: (cb) => subscribe('timer:reset-anim', cb),
   onWidgetCelebrate: (cb) => subscribe('widget:celebrate', cb),
   onMiniPeek: (cb) => subscribe('widget:mini-peek', cb),
+  onMiniHover: (cb) => subscribe('widget:mini-hover', cb),
   openSettings: () => ipcRenderer.send('settings:open'),
   minimizeSettings: () => ipcRenderer.send('settings:minimize'),
   openRewardsFile: () => ipcRenderer.send('config:open'),
@@ -46,8 +48,14 @@ contextBridge.exposeInMainWorld('timerAPI', {
 
   // --- دوال قائمة مهام الشغل ومؤقت المهمة ---
   getTasks: () => ipcRenderer.invoke('tasks:get'),
-  addTask: (name, mins, reward = null, dateKey = null) =>
-    ipcRenderer.invoke('tasks:add', { name, mins, reward, dateKey }),
+  addTask: (name, mins, reward = null, dateKey = null, category = '') =>
+    ipcRenderer.invoke('tasks:add', { name, mins, reward, dateKey, category }),
+  addSubtask: (taskId, text) =>
+    ipcRenderer.invoke('tasks:add-subtask', { taskId, text }),
+  toggleSubtask: (taskId, subId, done) =>
+    ipcRenderer.invoke('tasks:toggle-subtask', { taskId, subId, done }),
+  deleteSubtask: (taskId, subId) =>
+    ipcRenderer.invoke('tasks:delete-subtask', { taskId, subId }),
   startTaskTimer: (id) => ipcRenderer.invoke('tasks:start-timer', id),
   stopTaskTimer: () => ipcRenderer.invoke('tasks:stop-timer'),
   extendTask: (id, extraMins = 10) =>
@@ -65,6 +73,7 @@ contextBridge.exposeInMainWorld('timerAPI', {
   markAdhkarDone: (period) => ipcRenderer.invoke('adhkar:mark-done', period),
   getAdhkarLibrary: () => ipcRenderer.invoke('adhkar:get-library'),
   closePopup: () => ipcRenderer.send('popup:close'),
+  snoozeStand: (mins = 5) => ipcRenderer.send('stand:snooze', mins),
 
   // --- دوال إعدادات المكافآت + مواعيد الصلاة والأذكار ---
   getConfig: () => ipcRenderer.invoke('config:get'),

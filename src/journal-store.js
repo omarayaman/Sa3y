@@ -72,6 +72,20 @@ function getWeekStartKey(date = new Date()) {
   return getLocalDateKey(d);
 }
 
+const VALID_TASK_CATEGORIES = ['study', 'work', 'personal'];
+
+function sanitizeSubtasks(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((s) => s && typeof s.text === 'string' && s.text.trim())
+    .slice(0, 15)
+    .map((s, idx) => ({
+      id: String(s.id || `sub-${Date.now()}-${idx}`),
+      text: s.text.trim().slice(0, 80),
+      done: Boolean(s.done),
+    }));
+}
+
 function sanitizeTasks(rawTasks) {
   if (!Array.isArray(rawTasks)) return [];
   return rawTasks
@@ -94,6 +108,9 @@ function sanitizeTasks(rawTasks) {
         };
       }
 
+      const rawCat = typeof t.category === 'string' ? t.category.trim() : '';
+      const category = VALID_TASK_CATEGORIES.includes(rawCat) ? rawCat : '';
+
       return {
         id: String(t.id || `${Date.now()}-${index}`),
         name: t.name.trim(),
@@ -101,6 +118,8 @@ function sanitizeTasks(rawTasks) {
         remainingSec,
         done: Boolean(t.done),
         reward,
+        category,
+        subtasks: sanitizeSubtasks(t.subtasks),
       };
     });
 }

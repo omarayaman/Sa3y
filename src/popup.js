@@ -48,6 +48,8 @@ let popupStage = 'normal';
 let openChestAction = null;
 let charAnimTimer = null;
 let standCountdownTimer = null;
+let standLockSec = 0;
+let standLockTimer = null;
 let charAnimTick = 0;
 let animationsEnabled = true;
 let activeCharMode = 'idle';
@@ -99,8 +101,27 @@ function stopStandCountdown() {
   }
 }
 
+function stopStandLock() {
+  if (standLockTimer) {
+    clearInterval(standLockTimer);
+    standLockTimer = null;
+  }
+  standLockSec = 0;
+  if (closeXBtn) closeXBtn.classList.remove('is-lock-guarded');
+}
+
+function nudgeStandSnooze() {
+  const snoozeBtn = document.getElementById('standSnoozeBtn');
+  if (!snoozeBtn) return;
+  snoozeBtn.classList.remove('nudge');
+  void snoozeBtn.offsetWidth;
+  snoozeBtn.classList.add('nudge');
+  setTimeout(() => snoozeBtn.classList.remove('nudge'), 380);
+}
+
 function clearDynamicBoxes() {
   stopStandCountdown();
+  stopStandLock();
   ['choiceGrid', 'adhkarBox', 'chestStageBox', 'lootCardsBox', 'orderSlipsBox', 'rewardHeroBox', 'breakDurBox', 'standTimerBox'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.remove();
@@ -617,14 +638,67 @@ async function renderPopup(data, withSound = true) {
     updateStandUI();
     startTick();
 
+    const LOCK_TOTAL = 20;
+    standLockSec = LOCK_TOTAL;
+    if (closeXBtn) closeXBtn.classList.add('is-lock-guarded');
+
     const okBtn = document.createElement('button');
-    okBtn.className = 'pbtn';
-    okBtn.textContent = 'تمام، اتحركت ✓';
+    okBtn.id = 'standOkBtn';
+    okBtn.type = 'button';
+    okBtn.className = 'pbtn stand-ok-btn is-locked';
+    okBtn.disabled = true;
+
+    const okFill = document.createElement('span');
+    okFill.className = 'stand-ok-fill';
+    okFill.style.width = '0%';
+
+    const okLabel = document.createElement('span');
+    okLabel.className = 'stand-ok-label';
+    okLabel.textContent = `⏳ استنى ${standLockSec} ث لراحة عينيك`;
+
+    okBtn.appendChild(okFill);
+    okBtn.appendChild(okLabel);
     okBtn.addEventListener('click', () => {
+      if (standLockSec > 0) {
+        nudgeStandSnooze();
+        return;
+      }
       stopStandCountdown();
+      stopStandLock();
       window.timerAPI.closePopup();
     });
+
+    const snoozeBtn = document.createElement('button');
+    snoozeBtn.id = 'standSnoozeBtn';
+    snoozeBtn.type = 'button';
+    snoozeBtn.className = 'pbtn alt';
+    snoozeBtn.setAttribute('data-tip', 'تأجيل التذكير 5 دقايق');
+    snoozeBtn.setAttribute('data-tip-en', 'Snooze reminder for 5 min');
+    snoozeBtn.innerHTML = 'مشغول دلوقتي (<span dir="ltr" style="unicode-bidi:isolate;">+5</span> د)';
+    snoozeBtn.addEventListener('click', () => {
+      stopStandCountdown();
+      stopStandLock();
+      if (window.timerAPI.snoozeStand) window.timerAPI.snoozeStand(5);
+      else window.timerAPI.closePopup();
+    });
+
+    standLockTimer = setInterval(() => {
+      standLockSec = Math.max(0, standLockSec - 1);
+      const pct = Math.round(((LOCK_TOTAL - standLockSec) / LOCK_TOTAL) * 100);
+      okFill.style.width = `${pct}%`;
+      if (standLockSec <= 0) {
+        stopStandLock();
+        okBtn.disabled = false;
+        okBtn.classList.remove('is-locked');
+        okFill.style.width = '100%';
+        okLabel.textContent = 'تمام، اتحركت ✓';
+        return;
+      }
+      okLabel.textContent = `⏳ استنى ${standLockSec} ث لراحة عينيك`;
+    }, 1000);
+
     btnsEl.appendChild(okBtn);
+    btnsEl.appendChild(snoozeBtn);
 
     if (withSound) playChime('stand');
     return;
@@ -1046,10 +1120,20 @@ if (window.__appThemeState && typeof window.__appThemeState.animations === 'bool
   document.documentElement.classList.toggle('no-anim', !animationsEnabled);
 }
 
-closeXBtn.addEventListener('click', () => window.timerAPI.closePopup());
+closeXBtn.addEventListener('click', () => {
+  if (standLockSec > 0) {
+    nudgeStandSnooze();
+    return;
+  }
+  window.timerAPI.closePopup();
+});
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
+    if (standLockSec > 0) {
+      nudgeStandSnooze();
+      return;
+    }
     window.timerAPI.closePopup();
     return;
   }
@@ -1059,6 +1143,10 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.key === 'Enter' && !(event.target && event.target.closest('button, a, input, select, textarea'))) {
+    if (standLockSec > 0) {
+      nudgeStandSnooze();
+      return;
+    }
     window.timerAPI.closePopup();
   }
 });
@@ -1066,6 +1154,7 @@ document.addEventListener('keydown', (event) => {
 window.addEventListener('beforeunload', () => {
   stopPopupCharAnim();
   stopStandCountdown();
+  stopStandLock();
 });
 
 let hasRenderedInitial = false;
