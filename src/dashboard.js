@@ -172,10 +172,19 @@ function renderAdhkarReader() {
     textEl.className = 'adhkar-card-text';
     textEl.textContent = item.text;
 
+    const descText = item.description ? String(item.description).trim() : '';
+    let descEl = null;
+    if (descText) {
+      descEl = document.createElement('div');
+      descEl.className = 'adhkar-card-desc';
+      descEl.textContent = `✨ ${descText}`;
+    }
+
     const foot = document.createElement('div');
     foot.className = 'adhkar-card-foot';
     const noteEl = document.createElement('span');
-    noteEl.textContent = item.note || `${item.count}×`;
+    const baseNote = item.note || `${item.count}×`;
+    noteEl.textContent = item.reference ? `${baseNote} · ${item.reference}` : baseNote;
     const hintEl = document.createElement('span');
     hintEl.textContent = isDone ? 'تم بفضل الله ✓' : 'اضغط للعدّ';
     foot.appendChild(noteEl);
@@ -183,6 +192,7 @@ function renderAdhkarReader() {
 
     card.appendChild(head);
     card.appendChild(textEl);
+    if (descEl) card.appendChild(descEl);
     card.appendChild(foot);
 
     const bump = async () => {
