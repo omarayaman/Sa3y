@@ -24,79 +24,187 @@
 
     <!-- التبويب الأول: الصينية والحركة + المنيو -->
     <div class="settings-content" id="tabTimerPane">
-      <div class="ahwa-card">
-        <span class="ahwa-tag">🎨 شكل التايمر والحركة</span>
-        <div class="intervals-grid">
-          <div class="field">
-            <label for="trayShapeSelect">شكل التايمر</label>
-            <select class="px-input" id="trayShapeSelect">
+      <!-- 1. استوديو رفيقك التفاعلي -->
+      <div class="ahwa-card playful-section buddy-studio-card">
+        <span class="ahwa-tag">🎭 رفيقك على المكتب</span>
+        <p class="section-playful-sub">اختار شكل رفيقك وروحه — وجرّب تدوس عليه!</p>
+        <div class="buddy-studio-layout">
+          <div class="buddy-preview-stage">
+            <div class="buddy-preview-bubble" id="settingsBuddyBubble">جاهز ننجز سوا! 💪</div>
+            <div id="settingsBuddyPreview" class="ahwagi-3d-host settings-buddy-3d" data-tip="دوس عليا لتجربة الحركات ✨" data-tip-en="Click to preview poses ✨"></div>
+            <span class="buddy-name-tag" id="settingsBuddyNameTag" style="display:none;"></span>
+            <span class="buddy-preview-hint">دوس عليا لتجربة الحركات ✨</span>
+          </div>
+
+          <div class="buddy-studio-controls">
+            <div class="choice-field">
+              <label class="choice-label" for="buddyNameInput">اسم رفيقك (اختياري)</label>
+              <input class="px-input buddy-name-input" id="buddyNameInput" type="text" maxlength="20" placeholder="مثلاً: زيد، عمر، سلمى...">
+            </div>
+
+            <div class="choice-field">
+              <span class="choice-label">الشخصية</span>
+              <div class="choice-pill-group" data-bind-select="characterGenderSelect">
+                <button type="button" class="choice-pill active" data-val="boy" aria-pressed="true">👦 ولد</button>
+                <button type="button" class="choice-pill" data-val="girl" aria-pressed="false">👧 بنت</button>
+              </div>
+              <select class="px-input sr-only-select" id="characterGenderSelect">
+                <option value="boy">ولد</option>
+                <option value="girl">بنت</option>
+              </select>
+            </div>
+
+            <div class="choice-field">
+              <span class="choice-label">حيوية الشخصية</span>
+              <div class="choice-pill-group" data-bind-select="buddyEnergySelect">
+                <button type="button" class="choice-pill active" data-val="lively" aria-pressed="true">⚡ مرِح</button>
+                <button type="button" class="choice-pill" data-val="calm" aria-pressed="false">🌿 هادي</button>
+                <button type="button" class="choice-pill" data-val="still" aria-pressed="false">🧘 ثابت</button>
+              </div>
+              <select class="px-input sr-only-select" id="buddyEnergySelect">
+                <option value="lively">مرِح (حركات وكلام كل شوية)</option>
+                <option value="calm">هادي (حركات خفيفة على فترات)</option>
+                <option value="still">ثابت (بدون حركات تلقائية)</option>
+              </select>
+            </div>
+
+            <div class="choice-field">
+              <span class="choice-label">ستايل اللبس</span>
+              <div class="choice-pill-group" data-bind-select="buddyOutfitSelect">
+                <button type="button" class="choice-pill active" data-val="casual" aria-pressed="true">🧥 كاجوال</button>
+                <button type="button" class="choice-pill" data-val="home" aria-pressed="false">🛋️ بيتي</button>
+                <button type="button" class="choice-pill" data-val="street" aria-pressed="false">🔥 صايع</button>
+              </div>
+              <select class="px-input sr-only-select" id="buddyOutfitSelect">
+                <option value="casual">كاجوال</option>
+                <option value="home">بيتي</option>
+                <option value="street">صايع</option>
+              </select>
+            </div>
+
+            <div class="choice-field">
+              <span class="choice-label">لون اللبس</span>
+              <div class="choice-pill-group buddy-color-swatches" data-bind-select="buddyColorSelect">
+                <button type="button" class="choice-pill active" data-val="teal" aria-pressed="true"><i class="swatch-dot sw-teal"></i> بترولي</button>
+                <button type="button" class="choice-pill" data-val="navy" aria-pressed="false"><i class="swatch-dot sw-navy"></i> كحلي</button>
+                <button type="button" class="choice-pill" data-val="burgundy" aria-pressed="false"><i class="swatch-dot sw-burgundy"></i> نبيتي</button>
+                <button type="button" class="choice-pill" data-val="olive" aria-pressed="false"><i class="swatch-dot sw-olive"></i> زيتي</button>
+                <button type="button" class="choice-pill" data-val="plum" aria-pressed="false"><i class="swatch-dot sw-plum"></i> موف</button>
+                <button type="button" class="choice-pill" data-val="charcoal" aria-pressed="false"><i class="swatch-dot sw-charcoal"></i> فحمي</button>
+              </div>
+              <select class="px-input sr-only-select" id="buddyColorSelect">
+                <option value="teal">بترولي</option>
+                <option value="navy">كحلي</option>
+                <option value="burgundy">نبيتي</option>
+                <option value="olive">زيتي</option>
+                <option value="plum">موف</option>
+                <option value="charcoal">فحمي</option>
+              </select>
+            </div>
+
+            <div class="choice-field">
+              <span class="choice-label">حركة تصفير العداد</span>
+              <div class="choice-pill-group" data-bind-select="resetAnimSelect">
+                <button type="button" class="choice-pill active" data-val="stomp" aria-pressed="true">🦘 ينط فوق التايمر</button>
+                <button type="button" class="choice-pill" data-val="sweep" aria-pressed="false">🚶 يمسحه وهو ماشي</button>
+              </div>
+              <select class="px-input sr-only-select" id="resetAnimSelect">
+                <option value="stomp">ينط فوق التايمر (مرحة)</option>
+                <option value="sweep">يمسحها وهو ماشي (هادية)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. شكل ومظهر التايمر -->
+      <div class="ahwa-card playful-section tray-look-card">
+        <span class="ahwa-tag teal">🎨 شكل ومظهر التايمر</span>
+        <p class="section-playful-sub">ظبّط شكل العداد وألوانه على مزاجك</p>
+        <div class="playful-choice-grid">
+          <div class="choice-field">
+            <span class="choice-label">الشكل</span>
+            <div class="choice-pill-group" data-bind-select="trayShapeSelect">
+              <button type="button" class="choice-pill active" data-val="hex" aria-pressed="true">⬡ سداسي</button>
+              <button type="button" class="choice-pill" data-val="oct" aria-pressed="false">⯃ ثماني</button>
+            </div>
+            <select class="px-input sr-only-select" id="trayShapeSelect">
               <option value="hex">سداسي (⬡)</option>
               <option value="oct">ثماني (⯃)</option>
             </select>
           </div>
-          <div class="field">
-            <label for="trayFinishSelect">لون التايمر</label>
-            <select class="px-input" id="trayFinishSelect">
+
+          <div class="choice-field">
+            <span class="choice-label">خامة التايمر</span>
+            <div class="choice-pill-group" data-bind-select="trayFinishSelect">
+              <button type="button" class="choice-pill active" data-val="brass" aria-pressed="true"><i class="swatch-dot sw-brass"></i> نحاسي</button>
+              <button type="button" class="choice-pill" data-val="cream" aria-pressed="false"><i class="swatch-dot sw-cream"></i> كريمي</button>
+              <button type="button" class="choice-pill" data-val="night" aria-pressed="false"><i class="swatch-dot sw-night"></i> ليلي</button>
+            </div>
+            <select class="px-input sr-only-select" id="trayFinishSelect">
               <option value="brass">نحاسي أصلي</option>
               <option value="cream">كريمي</option>
               <option value="night">ليلي</option>
             </select>
           </div>
-          <div class="field">
-            <label for="themeModeSelect">وضع الألوان</label>
-            <select class="px-input" id="themeModeSelect">
+
+          <div class="choice-field">
+            <span class="choice-label">وضع الألوان</span>
+            <div class="choice-pill-group" data-bind-select="themeModeSelect">
+              <button type="button" class="choice-pill active" data-val="auto" aria-pressed="true">🌅 تلقائي</button>
+              <button type="button" class="choice-pill" data-val="light" aria-pressed="false">☀️ نهاري</button>
+              <button type="button" class="choice-pill" data-val="dark" aria-pressed="false">🌙 ليلي</button>
+            </div>
+            <select class="px-input sr-only-select" id="themeModeSelect">
               <option value="auto">تلقائي (ليلي بعد المغرب)</option>
               <option value="light">نهاري دايماً</option>
               <option value="dark">ليلي دايماً</option>
             </select>
           </div>
-          <div class="field">
-            <label for="resetAnimSelect">حركة التصفير</label>
-            <select class="px-input" id="resetAnimSelect">
-              <option value="stomp">ينط فوق التايمر (مرحة)</option>
-              <option value="sweep">يمسحها وهو ماشي (هادية)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="characterGenderSelect">الشخصية</label>
-            <select class="px-input" id="characterGenderSelect">
-              <option value="boy">ولد</option>
-              <option value="girl">بنت</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="tooltipLangSelect">لغة تلميحات التمرير (Hover)</label>
-            <select class="px-input" id="tooltipLangSelect">
+
+          <div class="choice-field">
+            <span class="choice-label">تلميحات الماوس</span>
+            <div class="choice-pill-group" data-bind-select="tooltipLangSelect">
+              <button type="button" class="choice-pill active" data-val="ar" aria-pressed="true">🇪🇬 عربي</button>
+              <button type="button" class="choice-pill" data-val="en" aria-pressed="false">🇬🇧 English</button>
+            </div>
+            <select class="px-input sr-only-select" id="tooltipLangSelect">
               <option value="ar">العربية (بخط ناعم)</option>
               <option value="en">English</option>
             </select>
           </div>
-          <div class="field" style="grid-column: 1 / -1; flex-direction:row; flex-wrap:wrap; gap:14px;">
-            <label class="chk-label">
-              <input type="checkbox" id="animationsEnabledChk" checked>
-              <span>حركات الشخصية والموشن جرافيك</span>
-            </label>
-            <label class="chk-label">
-              <input type="checkbox" id="alwaysOnTopChk" checked>
-              <span>التايمر يفضل فوق كل النوافذ</span>
-            </label>
-            <label class="chk-label">
-              <input type="checkbox" id="openAtLoginChk" checked>
-              <span>يفتح تلقائي أول ما أشغّل اللاب</span>
-            </label>
-          </div>
-          <div class="field" style="grid-column: 1 / -1; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:6px; border-top:1px dashed var(--track);">
-            <span id="appVersionLabel" class="mono" style="font-size:12px; font-weight:800; color:var(--muted);">الإصدار الحالي</span>
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span id="updateStatusText" style="font-size:11px; color:var(--muted);"></span>
-              <button class="mini-btn" id="checkUpdateBtn" type="button">🔄 فحص التحديثات</button>
-            </div>
+        </div>
+      </div>
+
+      <!-- 3. سلوك البرنامج والتحديثات -->
+      <div class="ahwa-card playful-section app-behavior-card">
+        <span class="ahwa-tag gold">⚡ سلوك البرنامج والتحديثات</span>
+        <div class="toggle-pill-row">
+          <label class="chk-label toggle-pill-card">
+            <input type="checkbox" id="animationsEnabledChk" checked>
+            <span>حركات الشخصية والموشن جرافيك</span>
+          </label>
+          <label class="chk-label toggle-pill-card">
+            <input type="checkbox" id="alwaysOnTopChk" checked>
+            <span>التايمر يفضل فوق كل النوافذ</span>
+          </label>
+          <label class="chk-label toggle-pill-card">
+            <input type="checkbox" id="openAtLoginChk" checked>
+            <span>يفتح تلقائي أول ما أشغّل اللاب</span>
+          </label>
+        </div>
+        <div class="version-bar-row">
+          <span id="appVersionLabel" class="mono" style="font-size:12px; font-weight:800; color:var(--muted);">الإصدار الحالي</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="updateStatusText" style="font-size:11px; color:var(--muted);"></span>
+            <button class="mini-btn" id="checkUpdateBtn" type="button">🔄 فحص التحديثات</button>
           </div>
         </div>
       </div>
 
       <div class="ahwa-card">
         <span class="ahwa-tag teal">⏱ أوقات التذكير</span>
+        <p class="section-playful-sub">ظبّط أوقات الراحة عشان عينيك وضهرك يفضلوا بخير 🧘</p>
         <div class="intervals-grid">
           <div class="field">
             <label for="standMinsInput">تذكير الحركة والاستراحة كل (دقيقة)</label>
@@ -127,6 +235,7 @@
 
       <div class="ahwa-card">
         <span class="ahwa-tag gold">🎁 قائمة المكافآت (<span id="rewardsCount">0</span>)</span>
+        <p class="section-playful-sub">دلّع نفسك بعد كل ساعة تركيز — تستاهل! 🎉</p>
         <div class="rewards-list" id="rewardsList"></div>
       </div>
 
@@ -201,6 +310,7 @@
   <script src="./theme-sync.js"></script>
   <script src="./pixel-art.js"></script>
   <script src="./reward-art.js"></script>
+  <script src="./ahwagi-3d.js"></script>
   <script src="./settings.js"></script>
 </body>
 </html>

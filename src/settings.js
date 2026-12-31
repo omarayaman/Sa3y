@@ -17,6 +17,9 @@ const salawatEveryInput = document.getElementById('salawatEveryInput');
 const trayShapeSelect = document.getElementById('trayShapeSelect');
 const trayFinishSelect = document.getElementById('trayFinishSelect');
 const characterGenderSelect = document.getElementById('characterGenderSelect');
+const buddyEnergySelect = document.getElementById('buddyEnergySelect');
+const buddyOutfitSelect = document.getElementById('buddyOutfitSelect');
+const buddyColorSelect = document.getElementById('buddyColorSelect');
 const tooltipLangSelect = document.getElementById('tooltipLangSelect');
 const alwaysOnTopChk = document.getElementById('alwaysOnTopChk');
 const openAtLoginChk = document.getElementById('openAtLoginChk');
@@ -49,6 +52,128 @@ const openTxtBtn = document.getElementById('openTxtBtn');
 const minSettingsBtn = document.getElementById('minSettingsBtn');
 const closeSettingsBtn = document.getElementById('closeSettingsBtn');
 const saveStatusEl = document.getElementById('saveStatus');
+const settingsBuddyPreview = document.getElementById('settingsBuddyPreview');
+const settingsBuddyBubble = document.getElementById('settingsBuddyBubble');
+const buddyNameInput = document.getElementById('buddyNameInput');
+const settingsBuddyNameTag = document.getElementById('settingsBuddyNameTag');
+
+function syncBuddyNameTag(raw) {
+  const clean = String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20);
+  if (settingsBuddyNameTag) {
+    if (clean) {
+      settingsBuddyNameTag.textContent = clean;
+      settingsBuddyNameTag.style.display = 'inline-flex';
+    } else {
+      settingsBuddyNameTag.textContent = '';
+      settingsBuddyNameTag.style.display = 'none';
+    }
+  }
+  return clean;
+}
+
+if (buddyNameInput) {
+  buddyNameInput.addEventListener('input', () => {
+    const clean = syncBuddyNameTag(buddyNameInput.value);
+    if (clean && settingsBuddyPreview && typeof window.setAhwagiState === 'function') {
+      window.setAhwagiState(settingsBuddyPreview, 'play');
+      showPreviewBubble(`أنا ${clean}! جاهز ننجز سوا 💪`);
+    }
+  });
+}
+let previewBubbleTimer = null;
+let previewPoseIdx = 0;
+
+function showPreviewBubble(text, ms = 2600) {
+  if (!settingsBuddyBubble || !text) return;
+  settingsBuddyBubble.textContent = text;
+  settingsBuddyBubble.classList.add('pop');
+  if (previewBubbleTimer) clearTimeout(previewBubbleTimer);
+  previewBubbleTimer = setTimeout(() => {
+    settingsBuddyBubble.classList.remove('pop');
+  }, 280);
+}
+
+function syncVisualPillsFromSelects() {
+  document.querySelectorAll('.choice-pill-group[data-bind-select]').forEach((group) => {
+    const sel = document.getElementById(group.dataset.bindSelect);
+    if (!sel) return;
+    group.querySelectorAll('.choice-pill[data-val]').forEach((btn) => {
+      const isMatch = btn.dataset.val === sel.value;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-pressed', String(isMatch));
+    });
+  });
+}
+
+document.querySelectorAll('.choice-pill-group[data-bind-select]').forEach((group) => {
+  const selectId = group.dataset.bindSelect;
+  group.addEventListener('click', (e) => {
+    const pill = e.target.closest('.choice-pill[data-val]');
+    if (!pill) return;
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const val = pill.dataset.val;
+    sel.value = val;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    syncVisualPillsFromSelects();
+
+    if (settingsBuddyPreview && typeof window.setAhwagiState === 'function') {
+      if (selectId === 'characterGenderSelect' && typeof window.setAhwagiGender === 'function') {
+        window.setAhwagiGender(settingsBuddyPreview, val);
+        window.setAhwagiState(settingsBuddyPreview, 'play');
+        showPreviewBubble(val === 'girl' ? 'أهلاً بيكي! يلا نبدأ سَعْي ✨' : 'أهلاً بيك! جاهز ننجز سوا 💪');
+      } else if (selectId === 'buddyEnergySelect') {
+        if (val === 'lively') {
+          window.setAhwagiState(settingsBuddyPreview, 'play');
+          showPreviewBubble('هشجعك وألعب معاك كل شوية ⚡');
+        } else if (val === 'calm') {
+          window.setAhwagiState(settingsBuddyPreview, 'wink');
+          showPreviewBubble('هادي ورايق معاك على فترات 🌿');
+        } else {
+          window.setAhwagiState(settingsBuddyPreview, 'idle');
+          showPreviewBubble('ساكت خالص عشان تركّز 🧘');
+        }
+      } else if (selectId === 'buddyOutfitSelect' && typeof window.setAhwagiStyle === 'function') {
+        window.setAhwagiOutfit(settingsBuddyPreview, 'casual');
+        window.setAhwagiStyle(settingsBuddyPreview, val);
+        window.setAhwagiState(settingsBuddyPreview, 'idle');
+        if (val === 'home') showPreviewBubble('مود البيت الرايق 🛋️');
+        else if (val === 'street') showPreviewBubble('الستايل الصايع جاهز! 🔥');
+        else showPreviewBubble('الستايل الكاجوال الأصلي 🧥');
+      } else if (selectId === 'buddyColorSelect' && typeof window.setAhwagiColor === 'function') {
+        window.setAhwagiColor(settingsBuddyPreview, val);
+        showPreviewBubble('اللون ده جامد أوي! 🎨');
+      } else if (selectId === 'resetAnimSelect') {
+        if (val === 'stomp') {
+          window.setAhwagiState(settingsBuddyPreview, 'cheer');
+          showPreviewBubble('نطّة جامدة فوق التايمر! 🦘');
+        } else {
+          window.setAhwagiState(settingsBuddyPreview, 'walk');
+          showPreviewBubble('همسحه وأنا ماشي بهدوء 🚶');
+        }
+      }
+    }
+  });
+});
+
+if (settingsBuddyPreview && typeof window.mountAhwagi3D === 'function') {
+  window.mountAhwagi3D(settingsBuddyPreview, { mode: 'full', state: 'idle' });
+  settingsBuddyPreview.addEventListener('click', () => {
+    const isGirl = characterGenderSelect && characterGenderSelect.value === 'girl';
+    const hero = isGirl ? 'بطلة' : 'بطل';
+    const demos = [
+      { state: 'study', text: 'نذاكر سوا في الكشكول ✍️' },
+      { state: 'work', text: 'فاتح اللاب وشغّال معاك 💻' },
+      { state: 'cool', text: 'عظمة على عظمة! 😎' },
+      { state: 'sleep', text: 'هاخد غفوة لحد ما ترجع 😴' },
+      { state: 'idle', text: `عاش يا ${hero}! يلا بينا ✋` },
+    ];
+    const item = demos[previewPoseIdx % demos.length];
+    previewPoseIdx += 1;
+    window.setAhwagiState(settingsBuddyPreview, item.state);
+    showPreviewBubble(item.text);
+  });
+}
 
 const ICONS = [
   { id: 'tea', label: 'شاي' },
@@ -323,6 +448,21 @@ async function saveAllSettings() {
           ? trayFinishSelect.value
           : 'brass',
       characterGender: characterGenderSelect.value === 'girl' ? 'girl' : 'boy',
+      buddyName: buddyNameInput
+        ? buddyNameInput.value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20)
+        : '',
+      buddyEnergy:
+        buddyEnergySelect && (buddyEnergySelect.value === 'calm' || buddyEnergySelect.value === 'still')
+          ? buddyEnergySelect.value
+          : 'lively',
+      buddyOutfit:
+        buddyOutfitSelect && (buddyOutfitSelect.value === 'home' || buddyOutfitSelect.value === 'street')
+          ? buddyOutfitSelect.value
+          : 'casual',
+      buddyColor:
+        buddyColorSelect && ['teal', 'navy', 'burgundy', 'olive', 'plum', 'charcoal'].includes(buddyColorSelect.value)
+          ? buddyColorSelect.value
+          : 'teal',
       tooltipLang: tooltipLangSelect && tooltipLangSelect.value === 'en' ? 'en' : 'ar',
       alwaysOnTop: alwaysOnTopChk.checked,
       openAtLogin: openAtLoginChk.checked,
@@ -443,6 +583,27 @@ Promise.all([window.timerAPI.getConfig(), window.timerAPI.getAppSettings()]).the
             ? appCfg.ui.trayFinish
             : 'brass';
         characterGenderSelect.value = appCfg.ui.characterGender === 'girl' ? 'girl' : 'boy';
+        if (buddyNameInput) {
+          buddyNameInput.value = typeof appCfg.ui.buddyName === 'string' ? appCfg.ui.buddyName : '';
+          syncBuddyNameTag(buddyNameInput.value);
+        }
+        if (buddyEnergySelect) {
+          buddyEnergySelect.value =
+            appCfg.ui.buddyEnergy === 'calm' || appCfg.ui.buddyEnergy === 'still'
+              ? appCfg.ui.buddyEnergy
+              : 'lively';
+        }
+        if (buddyOutfitSelect) {
+          buddyOutfitSelect.value =
+            appCfg.ui.buddyOutfit === 'home' || appCfg.ui.buddyOutfit === 'street'
+              ? appCfg.ui.buddyOutfit
+              : 'casual';
+        }
+        if (buddyColorSelect) {
+          buddyColorSelect.value = ['teal', 'navy', 'burgundy', 'olive', 'plum', 'charcoal'].includes(appCfg.ui.buddyColor)
+            ? appCfg.ui.buddyColor
+            : 'teal';
+        }
         if (tooltipLangSelect) {
           tooltipLangSelect.value = appCfg.ui.tooltipLang === 'en' ? 'en' : 'ar';
         }
@@ -451,6 +612,18 @@ Promise.all([window.timerAPI.getConfig(), window.timerAPI.getAppSettings()]).the
       }
     }
 
+    syncVisualPillsFromSelects();
+    if (settingsBuddyPreview && appCfg && appCfg.ui) {
+      if (typeof window.setAhwagiGender === 'function') {
+        window.setAhwagiGender(settingsBuddyPreview, appCfg.ui.characterGender === 'girl' ? 'girl' : 'boy');
+      }
+      if (typeof window.setAhwagiStyle === 'function') {
+        window.setAhwagiStyle(settingsBuddyPreview, appCfg.ui.buddyOutfit || 'casual');
+      }
+      if (typeof window.setAhwagiColor === 'function') {
+        window.setAhwagiColor(settingsBuddyPreview, appCfg.ui.buddyColor || 'teal');
+      }
+    }
     renderPrayerOffsetsPreview();
   }
 );

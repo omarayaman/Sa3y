@@ -13,6 +13,10 @@
       themeMode: 'auto',
       resolvedTheme: resolved,
       animations: true,
+      buddyName: '',
+      buddyEnergy: 'lively',
+      buddyOutfit: 'casual',
+      buddyColor: 'teal',
       tooltipLang: 'ar',
     };
     window.dispatchEvent(new CustomEvent('app-theme-change', { detail: window.__appThemeState }));

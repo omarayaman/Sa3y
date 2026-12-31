@@ -11,6 +11,41 @@ const welcomeBuddyHost = document.getElementById('welcomeBuddyHost');
 const headlineEl = document.getElementById('welcomeHeadline');
 const subEl = document.getElementById('welcomeSub');
 const prayerPillEl = document.getElementById('welcomePrayerPill');
+const welcomeOpeningDuaTextEl = document.getElementById('welcomeOpeningDuaText');
+const welcomeOpeningDuaSourceEl = document.getElementById('welcomeOpeningDuaSource');
+const welcomeDuaNextBtn = document.getElementById('welcomeDuaNextBtn');
+
+const WELCOME_OPENING_DUAS = [
+  {
+    text: 'اللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي، وَعَلِّمْنِي مَا يَنْفَعُنِي، وَزِدْنِي عِلْمًا.',
+    source: 'رواه الترمذي وابن ماجه',
+  },
+  {
+    text: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا.',
+    source: 'رواه ابن ماجه',
+  },
+  {
+    text: 'اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا.',
+    source: 'رواه ابن حبان',
+  },
+  {
+    text: 'رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي، وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي يَفْقَهُوا قَوْلِي.',
+    source: 'سورة طه: 25–28',
+  },
+];
+let welcomeDuaIdx = Math.floor(Math.random() * WELCOME_OPENING_DUAS.length);
+function renderWelcomeOpeningDua() {
+  const item = WELCOME_OPENING_DUAS[welcomeDuaIdx % WELCOME_OPENING_DUAS.length];
+  if (welcomeOpeningDuaTextEl) welcomeOpeningDuaTextEl.textContent = item.text;
+  if (welcomeOpeningDuaSourceEl) welcomeOpeningDuaSourceEl.textContent = item.source;
+}
+renderWelcomeOpeningDua();
+if (welcomeDuaNextBtn) {
+  welcomeDuaNextBtn.addEventListener('click', () => {
+    welcomeDuaIdx = (welcomeDuaIdx + 1) % WELCOME_OPENING_DUAS.length;
+    renderWelcomeOpeningDua();
+  });
+}
 
 const prayerChipsEl = document.getElementById('welcomePrayerChips');
 const duaBoxEl = document.getElementById('welcomeDuaBox');

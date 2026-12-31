@@ -36,6 +36,10 @@ const DEFAULT_APP_SETTINGS = {
     trayShape: 'hex',
     trayFinish: 'brass',
     characterGender: 'boy',
+    buddyName: '',
+    buddyEnergy: 'lively',
+    buddyOutfit: 'casual',
+    buddyColor: 'teal',
     tooltipLang: 'ar',
     alwaysOnTop: true,
     openAtLogin: true,
@@ -48,6 +52,9 @@ const VALID_RESET_ANIMS = ['stomp', 'sweep'];
 const VALID_TRAY_SHAPES = ['hex', 'oct'];
 const VALID_TRAY_FINISHES = ['brass', 'cream', 'night'];
 const VALID_CHARACTER_GENDERS = ['boy', 'girl'];
+const VALID_BUDDY_ENERGIES = ['lively', 'calm', 'still'];
+const VALID_BUDDY_OUTFITS = ['casual', 'home', 'street'];
+const VALID_BUDDY_COLORS = ['teal', 'navy', 'burgundy', 'olive', 'plum', 'charcoal'];
 const VALID_TOOLTIP_LANGS = ['ar', 'en'];
 
 function getAppSettingsPath(app) {
@@ -91,6 +98,25 @@ function sanitizeSettings(raw) {
   const characterGender = VALID_CHARACTER_GENDERS.includes(characterGenderRaw)
     ? characterGenderRaw
     : DEFAULT_APP_SETTINGS.ui.characterGender;
+  const buddyName =
+    typeof rawUi.buddyName === 'string'
+      ? rawUi.buddyName.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20)
+      : '';
+  const buddyEnergyRaw =
+    typeof rawUi.buddyEnergy === 'string' ? rawUi.buddyEnergy.trim() : '';
+  const buddyEnergy = VALID_BUDDY_ENERGIES.includes(buddyEnergyRaw)
+    ? buddyEnergyRaw
+    : DEFAULT_APP_SETTINGS.ui.buddyEnergy;
+  const buddyOutfitRaw =
+    typeof rawUi.buddyOutfit === 'string' ? rawUi.buddyOutfit.trim() : '';
+  const buddyOutfit = VALID_BUDDY_OUTFITS.includes(buddyOutfitRaw)
+    ? buddyOutfitRaw
+    : DEFAULT_APP_SETTINGS.ui.buddyOutfit;
+  const buddyColorRaw =
+    typeof rawUi.buddyColor === 'string' ? rawUi.buddyColor.trim() : '';
+  const buddyColor = VALID_BUDDY_COLORS.includes(buddyColorRaw)
+    ? buddyColorRaw
+    : DEFAULT_APP_SETTINGS.ui.buddyColor;
   const tooltipLangRaw =
     typeof rawUi.tooltipLang === 'string' ? rawUi.tooltipLang.trim() : '';
   const tooltipLang = VALID_TOOLTIP_LANGS.includes(tooltipLangRaw)
@@ -151,6 +177,10 @@ function sanitizeSettings(raw) {
       trayShape,
       trayFinish,
       characterGender,
+      buddyName,
+      buddyEnergy,
+      buddyOutfit,
+      buddyColor,
       tooltipLang,
       alwaysOnTop,
       openAtLogin,
