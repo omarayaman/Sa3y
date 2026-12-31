@@ -82,8 +82,8 @@
     return p;
   }
 
-  function resolveBoySpriteSrc(mode, outfit, style, state) {
-    const base = './assets/buddy/boy/';
+  function resolvePixarSpriteSrc(gender, mode, outfit, style, state) {
+    const base = gender === 'girl' ? './assets/buddy/girl/' : './assets/buddy/boy/';
     if (mode === 'head') return base + 'casual-head.webp';
     if (outfit === 'prayer') return base + 'prayer.webp';
     const st = VALID_STYLES.includes(style) ? style : 'casual';
@@ -731,15 +731,16 @@
 </svg>`;
   }
 
-  function syncPixarBoyImage(el) {
+  function syncPixarImage(el) {
     const imgEl = el.querySelector('.aw-pixar-img');
     if (!imgEl) return;
+    const gender = el.dataset.gender === 'girl' ? 'girl' : 'boy';
     const mode = el.dataset.ahwagiMounted === 'head' ? 'head' : 'full';
     const outfit = el.dataset.outfit === 'prayer' ? 'prayer' : 'casual';
     const style = VALID_STYLES.includes(el.dataset.style) ? el.dataset.style : globalStyle;
     const color = VALID_COLORS.includes(el.dataset.color) ? el.dataset.color : globalColor;
     const state = el.dataset.state || 'idle';
-    const src = resolveBoySpriteSrc(mode, outfit, style, state);
+    const src = resolvePixarSpriteSrc(gender, mode, outfit, style, state);
     const key = src + '|' + color;
     if (el._pixarLastKey === key && imgEl.getAttribute('src')) return;
     el._pixarLastKey = key;
@@ -753,24 +754,18 @@
     const outfit = el.dataset.outfit === 'prayer' ? 'prayer' : 'casual';
     const gender = el.dataset.gender === 'girl' ? 'girl' : 'boy';
 
-    if (gender === 'boy') {
-      el.dataset.renderer = 'pixar';
-      el._pixarLastKey = '';
-      el.innerHTML = `<div class="aw-pixar-wrap"><img class="aw-pixar-img" draggable="false" alt="" />${mode === 'head' ? '' : buildPixarSparklesSvg()}</div>`;
-      const imgEl = el.querySelector('.aw-pixar-img');
-      if (imgEl) {
-        imgEl.onerror = () => {
-          // Graceful fallback to SVG rig if sprite ever fails to load
-          el.dataset.renderer = 'svg';
-          el.innerHTML = buildCharacterSvg(++uidCounter, { mode, gender, outfit });
-        };
-      }
-      syncPixarBoyImage(el);
-      return;
+    el.dataset.renderer = 'pixar';
+    el._pixarLastKey = '';
+    el.innerHTML = `<div class="aw-pixar-wrap"><img class="aw-pixar-img" draggable="false" alt="" />${mode === 'head' ? '' : buildPixarSparklesSvg()}</div>`;
+    const imgEl = el.querySelector('.aw-pixar-img');
+    if (imgEl) {
+      imgEl.onerror = () => {
+        // Graceful fallback to SVG rig if sprite ever fails to load
+        el.dataset.renderer = 'svg';
+        el.innerHTML = buildCharacterSvg(++uidCounter, { mode, gender, outfit });
+      };
     }
-
-    el.dataset.renderer = 'svg';
-    el.innerHTML = buildCharacterSvg(uidCounter, { mode, gender, outfit });
+    syncPixarImage(el);
   }
 
   function refreshAllMountedHosts(updates = {}) {
@@ -795,7 +790,7 @@
         el.dataset.color = globalColor;
       }
       if (needFullRender) renderHost(el);
-      else if (el.dataset.gender === 'boy' && el.dataset.renderer === 'pixar') syncPixarBoyImage(el);
+      else if (el.dataset.renderer === 'pixar') syncPixarImage(el);
     }
   }
 
@@ -843,8 +838,8 @@
     const next = valid.includes(state) ? state : 'idle';
     if (containerEl.dataset.state !== next) {
       containerEl.dataset.state = next;
-      if (containerEl.dataset.gender === 'boy' && containerEl.dataset.renderer === 'pixar') {
-        syncPixarBoyImage(containerEl);
+      if (containerEl.dataset.renderer === 'pixar') {
+        syncPixarImage(containerEl);
       }
     }
   }
@@ -858,8 +853,8 @@
     }
     if (containerEl.dataset.outfit !== next) {
       containerEl.dataset.outfit = next;
-      if (containerEl.dataset.gender === 'boy' && containerEl.dataset.renderer === 'pixar') {
-        syncPixarBoyImage(containerEl);
+      if (containerEl.dataset.renderer === 'pixar') {
+        syncPixarImage(containerEl);
       } else {
         renderHost(containerEl);
       }
@@ -890,8 +885,8 @@
     }
     if (containerEl.dataset.style !== next) {
       containerEl.dataset.style = next;
-      if (containerEl.dataset.gender === 'boy' && containerEl.dataset.renderer === 'pixar') {
-        syncPixarBoyImage(containerEl);
+      if (containerEl.dataset.renderer === 'pixar') {
+        syncPixarImage(containerEl);
       }
     }
   }
@@ -904,8 +899,8 @@
     }
     if (containerEl.dataset.color !== next) {
       containerEl.dataset.color = next;
-      if (containerEl.dataset.gender === 'boy' && containerEl.dataset.renderer === 'pixar') {
-        syncPixarBoyImage(containerEl);
+      if (containerEl.dataset.renderer === 'pixar') {
+        syncPixarImage(containerEl);
       }
     }
   }
