@@ -505,7 +505,7 @@ let currentUpdateState = null;
 function renderUpdateState(st) {
   if (!st) return;
   currentUpdateState = st;
-  appVersionLabel.textContent = `الإصدار v${st.currentVersion || '3.4.0'}`;
+  appVersionLabel.textContent = `الإصدار v${st.currentVersion || '3.5.0'}`;
   updateStatusText.textContent = st.message || '';
 
   if (st.status === 'downloaded') {
