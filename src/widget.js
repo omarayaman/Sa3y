@@ -80,10 +80,21 @@ const quickDurRowEl = document.getElementById('quickDurRow');
 const quickCatRowEl = document.getElementById('quickCatRow');
 const wsTabTasksBtn = document.getElementById('wsTabTasksBtn');
 const wsTabHabitsBtn = document.getElementById('wsTabHabitsBtn');
+const wsTabNotesBtn = document.getElementById('wsTabNotesBtn');
 const wsPaneTasksEl = document.getElementById('wsPaneTasks');
 const wsPaneHabitsEl = document.getElementById('wsPaneHabits');
+const wsPaneNotesEl = document.getElementById('wsPaneNotes');
 const wsTasksBadgeEl = document.getElementById('wsTasksBadge');
 const wsHabitsBadgeEl = document.getElementById('wsHabitsBadge');
+const wsNotesBadgeEl = document.getElementById('wsNotesBadge');
+const openNotesBoardBtn = document.getElementById('openNotesBoardBtn');
+const quickNoteInputEl = document.getElementById('quickNoteInput');
+const addQuickNoteBtn = document.getElementById('addQuickNoteBtn');
+const quickNoteColorRowEl = document.getElementById('quickNoteColorRow');
+const quickNoteRemRowEl = document.getElementById('quickNoteRemRow');
+const quickNoteCustomTimeRowEl = document.getElementById('quickNoteCustomTimeRow');
+const quickNoteCustomTimeEl = document.getElementById('quickNoteCustomTime');
+const drawerNotesListEl = document.getElementById('drawerNotesList');
 const wsCatFilterRowEl = document.getElementById('wsCatFilterRow');
 const addTaskBtn = document.getElementById('addTaskBtn');
 const dailyMotiveTextEl = document.getElementById('dailyMotiveText');
@@ -123,6 +134,10 @@ let selectedQuickMins = 30;
 let selectedQuickCat = '';
 let activeWsTab = 'tasks';
 let activeCatFilter = 'all';
+let cachedNotes = [];
+let selectedQuickNoteColor = 'butter';
+let selectedQuickRemMode = '';
+const NOTE_VALID_COLORS = ['butter', 'mint', 'peach', 'lavender'];
 const expandedSubtaskIds = new Set();
 const CAT_META = {
   study: { label: 'مذاكرة', icon: '📚' },
@@ -1815,7 +1830,7 @@ function renderCatFilterRow(list) {
 }
 
 function setActiveWsTab(tab) {
-  activeWsTab = tab === 'habits' ? 'habits' : 'tasks';
+  activeWsTab = tab === 'habits' || tab === 'notes' ? tab : 'tasks';
   if (wsTabTasksBtn) {
     wsTabTasksBtn.classList.toggle('active', activeWsTab === 'tasks');
     wsTabTasksBtn.setAttribute('aria-selected', String(activeWsTab === 'tasks'));
@@ -1824,8 +1839,190 @@ function setActiveWsTab(tab) {
     wsTabHabitsBtn.classList.toggle('active', activeWsTab === 'habits');
     wsTabHabitsBtn.setAttribute('aria-selected', String(activeWsTab === 'habits'));
   }
+  if (wsTabNotesBtn) {
+    wsTabNotesBtn.classList.toggle('active', activeWsTab === 'notes');
+    wsTabNotesBtn.setAttribute('aria-selected', String(activeWsTab === 'notes'));
+  }
   if (wsPaneTasksEl) wsPaneTasksEl.classList.toggle('active', activeWsTab === 'tasks');
   if (wsPaneHabitsEl) wsPaneHabitsEl.classList.toggle('active', activeWsTab === 'habits');
+  if (wsPaneNotesEl) wsPaneNotesEl.classList.toggle('active', activeWsTab === 'notes');
+}
+
+function formatQuickNoteReminder(note) {
+  if (!note || !note.reminderAt) return null;
+  if (note.reminderFired) {
+    return { text: '✓ تم التذكير', cls: 'fired' };
+  }
+  const diffMs = note.reminderAt - Date.now();
+  const dt = new Date(note.reminderAt);
+  const hh = dt.getHours();
+  const mm = String(dt.getMinutes()).padStart(2, '0');
+  const h12 = hh % 12 || 12;
+  const suffix = hh >= 12 ? 'م' : 'ص';
+  const timeStr = `${h12}:${mm} ${suffix}`;
+  if (diffMs <= 0) return { text: `⏰ الآن · ${timeStr}`, cls: 'soon' };
+  const mins = Math.ceil(diffMs / 60000);
+  if (mins < 60) return { text: `⏰ بعد ${mins} د`, cls: mins <= 15 ? 'soon' : 'upcoming' };
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return { text: `⏰ بعد ${hrs} س · ${timeStr}`, cls: 'upcoming' };
+  return { text: `⏰ ${dt.getDate()}/${dt.getMonth() + 1} · ${timeStr}`, cls: 'upcoming' };
+}
+
+function renderNotesDrawer(notes) {
+  cachedNotes = Array.isArray(notes) ? notes : [];
+  const activeRems = cachedNotes.filter((n) => n && n.reminderAt && !n.reminderFired).length;
+  if (wsNotesBadgeEl) {
+    wsNotesBadgeEl.textContent = String(cachedNotes.length);
+    wsNotesBadgeEl.classList.toggle('has-reminder', activeRems > 0);
+  }
+  if (!drawerNotesListEl) return;
+  drawerNotesListEl.innerHTML = '';
+
+  if (cachedNotes.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'ws-notes-empty';
+    empty.textContent = '📌 سجّل فكرة سريعة أو اضبط تذكير فوق — وهفكّرك في ميعادها!';
+    drawerNotesListEl.appendChild(empty);
+    return;
+  }
+
+  cachedNotes.forEach((n) => {
+    const safeColor = NOTE_VALID_COLORS.includes(n.color) ? n.color : 'butter';
+    const card = document.createElement('div');
+    card.className = `ws-note-card note-color-${safeColor}`;
+
+    const top = document.createElement('div');
+    top.className = 'ws-note-card-top';
+
+    const clickable = document.createElement('div');
+    clickable.className = 'ws-note-clickable';
+    clickable.title = 'افتح في بورد الملاحظات للتعديل';
+    clickable.addEventListener('click', () => {
+      if (window.timerAPI.openNotes) window.timerAPI.openNotes({ editId: n.id });
+    });
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'ws-note-title';
+    titleEl.textContent = n.title || (n.body ? n.body.split('\n')[0].slice(0, 50) : 'ملاحظة سريعة');
+    clickable.appendChild(titleEl);
+
+    if (n.body && n.body.trim() && n.title) {
+      const bodyEl = document.createElement('div');
+      bodyEl.className = 'ws-note-body';
+      bodyEl.textContent = n.body;
+      clickable.appendChild(bodyEl);
+    }
+
+    const btns = document.createElement('div');
+    btns.className = 'ws-note-btns';
+
+    const pinBtn = document.createElement('button');
+    pinBtn.type = 'button';
+    pinBtn.className = `ws-note-icon-btn${n.pinned ? ' is-pinned' : ''}`;
+    pinBtn.title = n.pinned ? 'فك التثبيت' : 'تثبيت بالأعلى';
+    pinBtn.textContent = '📌';
+    pinBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.timerAPI.updateNote) {
+        window.timerAPI.updateNote({ id: n.id, pinned: !n.pinned });
+      }
+    });
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'ws-note-icon-btn';
+    editBtn.title = 'تعديل في البورد';
+    editBtn.textContent = '✏️';
+    editBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.timerAPI.openNotes) window.timerAPI.openNotes({ editId: n.id });
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'ws-note-icon-btn';
+    delBtn.title = 'حذف الملاحظة';
+    delBtn.textContent = '✕';
+    delBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.timerAPI.deleteNote) window.timerAPI.deleteNote(n.id);
+    });
+
+    btns.appendChild(pinBtn);
+    btns.appendChild(editBtn);
+    btns.appendChild(delBtn);
+
+    top.appendChild(clickable);
+    top.appendChild(btns);
+    card.appendChild(top);
+
+    const remInfo = formatQuickNoteReminder(n);
+    if (remInfo) {
+      const remBadge = document.createElement('span');
+      remBadge.className = `note-rem-badge ${remInfo.cls}`;
+      remBadge.textContent = remInfo.text;
+      card.appendChild(remBadge);
+    }
+
+    drawerNotesListEl.appendChild(card);
+  });
+}
+
+async function handleAddQuickNote() {
+  if (!quickNoteInputEl || !window.timerAPI.addNote) return;
+  const raw = quickNoteInputEl.value.trim();
+  if (!raw) {
+    quickNoteInputEl.focus();
+    return;
+  }
+
+  let reminderAt = null;
+  if (selectedQuickRemMode === 'custom') {
+    const val = quickNoteCustomTimeEl ? quickNoteCustomTimeEl.value : '';
+    if (!val) {
+      if (quickNoteCustomTimeEl) quickNoteCustomTimeEl.focus();
+      showBuddyLine('اختار وقت التذكير الأول 🕐', 2400);
+      return;
+    }
+    const parsed = new Date(val).getTime();
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      showBuddyLine('الوقت ده مش صحيح — جرّب تاني', 2400);
+      return;
+    }
+    reminderAt = Math.round(parsed);
+  } else if (selectedQuickRemMode) {
+    const mins = parseInt(selectedQuickRemMode, 10);
+    if (Number.isFinite(mins) && mins > 0) {
+      reminderAt = Date.now() + mins * 60000;
+    }
+  }
+
+  const title = raw.length <= 55 ? raw : raw.slice(0, 52) + '...';
+  const body = raw.length <= 55 ? '' : raw;
+  const res = await window.timerAPI.addNote({
+    title,
+    body,
+    color: selectedQuickNoteColor,
+    pinned: false,
+    reminderAt,
+  });
+
+  if (res && res.ok) {
+    quickNoteInputEl.value = '';
+    selectedQuickRemMode = '';
+    if (quickNoteCustomTimeEl) quickNoteCustomTimeEl.value = '';
+    if (quickNoteCustomTimeRowEl) quickNoteCustomTimeRowEl.style.display = 'none';
+    if (quickNoteRemRowEl) {
+      quickNoteRemRowEl.querySelectorAll('.note-rem-chip').forEach((b) => {
+        b.classList.toggle('active', b.dataset.rem === '');
+      });
+    }
+    if (Array.isArray(res.notes)) renderNotesDrawer(res.notes);
+    showBuddyLine(
+      reminderAt ? 'تمام! هفكّرك في ميعادها 🔔' : 'حفظتلك الملاحظة في الكشكول 📌',
+      2500
+    );
+  }
 }
 
 function renderTasks(tasks) {
@@ -2220,6 +2417,7 @@ widgetMenuEl.addEventListener('click', (e) => {
 
   if (act === 'dashboard') window.timerAPI.openDashboard();
   else if (act === 'adhkar') window.timerAPI.openDashboard({ tab: 'adhkar' });
+  else if (act === 'notes') { if (window.timerAPI.openNotes) window.timerAPI.openNotes(); }
   else if (act === 'opening-dua') showStartupDua();
   else if (act === 'settings') window.timerAPI.openSettings();
   else if (act === 'theme') window.timerAPI.toggleTheme();
@@ -2309,6 +2507,45 @@ if (wsTabTasksBtn) {
 if (wsTabHabitsBtn) {
   wsTabHabitsBtn.addEventListener('click', () => setActiveWsTab('habits'));
 }
+if (wsTabNotesBtn) {
+  wsTabNotesBtn.addEventListener('click', () => setActiveWsTab('notes'));
+}
+if (openNotesBoardBtn) {
+  openNotesBoardBtn.addEventListener('click', () => {
+    if (window.timerAPI.openNotes) window.timerAPI.openNotes();
+  });
+}
+if (quickNoteColorRowEl) {
+  quickNoteColorRowEl.addEventListener('click', (e) => {
+    const dot = e.target.closest('.note-dot-btn[data-color]');
+    if (!dot) return;
+    selectedQuickNoteColor = dot.dataset.color;
+    quickNoteColorRowEl.querySelectorAll('.note-dot-btn').forEach((b) => {
+      b.classList.toggle('active', b === dot);
+    });
+  });
+}
+if (quickNoteRemRowEl) {
+  quickNoteRemRowEl.addEventListener('click', (e) => {
+    const chip = e.target.closest('.note-rem-chip');
+    if (!chip) return;
+    selectedQuickRemMode = chip.dataset.rem || '';
+    quickNoteRemRowEl.querySelectorAll('.note-rem-chip').forEach((b) => {
+      b.classList.toggle('active', b === chip);
+    });
+    if (quickNoteCustomTimeRowEl) {
+      quickNoteCustomTimeRowEl.style.display = selectedQuickRemMode === 'custom' ? 'flex' : 'none';
+    }
+  });
+}
+if (addQuickNoteBtn) {
+  addQuickNoteBtn.addEventListener('click', handleAddQuickNote);
+}
+if (quickNoteInputEl) {
+  quickNoteInputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleAddQuickNote();
+  });
+}
 
 addRelTaskBtn.addEventListener('click', handleAddReligiousTask);
 relTaskInput.addEventListener('keydown', (e) => {
@@ -2334,6 +2571,9 @@ window.timerAPI.onTasksUpdate(renderTasks);
 window.timerAPI.onPrayerUpdate(renderPrayerInfo);
 window.timerAPI.onWeeklyGoalUpdate(renderWeeklyGoal);
 window.timerAPI.onJournalUpdate(renderDayReligious);
+if (window.timerAPI.onNotesUpdate) {
+  window.timerAPI.onNotesUpdate(renderNotesDrawer);
+}
 
 window.timerAPI.onResetAnim((payload) => {
   const fromSec = payload && typeof payload.fromSeconds === 'number' ? payload.fromSeconds : 0;
@@ -2372,3 +2612,6 @@ window.timerAPI.getTasks().then(renderTasks);
 window.timerAPI.getPrayerInfo().then(renderPrayerInfo);
 window.timerAPI.getWeeklyGoal().then(renderWeeklyGoal);
 window.timerAPI.getDaySnapshot().then(renderDayReligious);
+if (window.timerAPI.getNotes) {
+  window.timerAPI.getNotes().then(renderNotesDrawer);
+}

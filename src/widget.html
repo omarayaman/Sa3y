@@ -80,6 +80,7 @@
             <div class="widget-menu" id="widgetMenu">
               <button type="button" data-act="dashboard">📊 ملخص الأسبوع</button>
               <button type="button" data-act="adhkar">📿 الأذكار</button>
+              <button type="button" data-act="notes">📌 الملاحظات والتذكيرات</button>
               <button type="button" data-act="opening-dua">🤲 دعاء بداية الشغل</button>
               <button type="button" data-act="settings">⚙️ الإعدادات</button>
               <button type="button" data-act="theme" id="menuThemeBtn">🌙 الوضع الليلي</button>
@@ -151,15 +152,19 @@
         </div>
       </div>
 
-      <!-- تبويبين واضحين: مهام اليوم | وردك وعاداتك -->
+      <!-- تبويبات الكشكول: المهام | الورد | ملاحظات -->
       <div class="ws-tabs" role="tablist">
         <button class="ws-tab-btn active" id="wsTabTasksBtn" type="button" role="tab" aria-selected="true">
-          <span>📝 مهام اليوم</span>
+          <span>📝 المهام</span>
           <span class="ws-tab-badge mono" id="wsTasksBadge">0/0</span>
         </button>
         <button class="ws-tab-btn" id="wsTabHabitsBtn" type="button" role="tab" aria-selected="false">
-          <span>📿 وردك وعاداتك</span>
+          <span>📿 الورد</span>
           <span class="ws-tab-badge mono" id="wsHabitsBadge">0/0</span>
+        </button>
+        <button class="ws-tab-btn" id="wsTabNotesBtn" type="button" role="tab" aria-selected="false">
+          <span>📌 ملاحظات</span>
+          <span class="ws-tab-badge mono" id="wsNotesBadge">0</span>
         </button>
       </div>
 
@@ -218,6 +223,41 @@
           <input class="ws-input" id="relTaskInput" placeholder="أضف ورد أو عادة يومية (مثلاً: سورة الملك)..." maxlength="50">
           <button class="ws-add-btn" id="addRelTaskBtn" type="button">+ إضافة</button>
         </div>
+      </div>
+
+      <!-- التبويب التالت: ملاحظات وتذكير سريع -->
+      <div class="ws-pane" id="wsPaneNotes" role="tabpanel">
+        <div class="ws-notes-head">
+          <span class="ws-habits-hint">أفكارك السريعة وتذكيراتك</span>
+          <button class="ws-expand-notes-btn" id="openNotesBoardBtn" type="button" data-tip="فتح بورد الملاحظات الكبير" data-tip-en="Open Notes Board">⤢ بورد الملاحظات</button>
+        </div>
+
+        <div class="ws-note-composer">
+          <div class="ws-composer-row">
+            <input class="ws-input" id="quickNoteInput" placeholder="اكتب ملاحظة سريعة أو تذكير..." maxlength="300">
+            <button class="ws-add-btn" id="addQuickNoteBtn" type="button">+ أضف</button>
+          </div>
+          <div class="ws-note-meta">
+            <div class="note-color-dots" id="quickNoteColorRow" role="group" aria-label="لون الملاحظة">
+              <button class="note-dot-btn swatch-butter active" type="button" data-color="butter" title="أصفر دافي"></button>
+              <button class="note-dot-btn swatch-mint" type="button" data-color="mint" title="نعناعي"></button>
+              <button class="note-dot-btn swatch-peach" type="button" data-color="peach" title="خوخي"></button>
+              <button class="note-dot-btn swatch-lavender" type="button" data-color="lavender" title="لافندر"></button>
+            </div>
+            <div class="note-rem-row" id="quickNoteRemRow">
+              <button class="note-rem-chip active" type="button" data-rem="">بلا</button>
+              <button class="note-rem-chip" type="button" data-rem="15">+15 د</button>
+              <button class="note-rem-chip" type="button" data-rem="30">+30 د</button>
+              <button class="note-rem-chip" type="button" data-rem="60">+1 س</button>
+              <button class="note-rem-chip" type="button" data-rem="custom">🕐 وقت</button>
+            </div>
+          </div>
+          <div class="ws-note-custom-row" id="quickNoteCustomTimeRow" style="display:none;">
+            <input type="datetime-local" id="quickNoteCustomTime" class="ws-note-dt-input">
+          </div>
+        </div>
+
+        <div class="ws-notes-list" id="drawerNotesList"></div>
       </div>
 
       <!-- شريط سفلي هادي ومختصر -->

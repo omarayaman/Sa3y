@@ -66,6 +66,7 @@ function playChime(kind) {
     let notes = [523, 659, 784, 1046];
     if (kind === 'stand') notes = [440, 554, 659];
     if (kind === 'break-ended') notes = [587, 784, 988, 1175];
+    if (kind === 'reminder') notes = [587, 740, 880];
     if (kind === 'switch') notes = [587, 740];
     if (kind === 'stamp') notes = [740, 988];
     if (kind === 'task-timeout') notes = [523, 659, 523, 784];
@@ -77,7 +78,7 @@ function playChime(kind) {
       const gain = audioCtx.createGain();
       const start = audioCtx.currentTime + index * 0.1;
 
-      osc.type = kind === 'prayer' ? 'triangle' : 'square';
+      osc.type = kind === 'prayer' || kind === 'reminder' ? 'triangle' : 'square';
       osc.frequency.value = freq;
 
       gain.gain.setValueAtTime(0.05, start);
@@ -122,7 +123,7 @@ function nudgeStandSnooze() {
 function clearDynamicBoxes() {
   stopStandCountdown();
   stopStandLock();
-  ['choiceGrid', 'adhkarBox', 'chestStageBox', 'lootCardsBox', 'orderSlipsBox', 'rewardHeroBox', 'breakDurBox', 'standTimerBox'].forEach((id) => {
+  ['choiceGrid', 'adhkarBox', 'chestStageBox', 'lootCardsBox', 'orderSlipsBox', 'rewardHeroBox', 'breakDurBox', 'standTimerBox', 'noteReminderBox'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.remove();
   });
@@ -508,6 +509,85 @@ async function renderPopup(data, withSound = true) {
   motiveEl.style.display = 'inline-block';
   setBubble('');
   renderStreakBadge(0);
+
+  // 0. تذكير من كشكول الملاحظات
+  if (data.kind === 'note-reminder') {
+    const note = data.note || {};
+    titleBarEl.className = 'ahwa-sign-header';
+    titleEl.textContent = '🔔 تذكير من كشكولك';
+    startPopupCharAnim('play');
+    setBubble('ميعاد التذكير وصل! 🔔');
+    msgEl.textContent = note.title || 'ملاحظة سريعة';
+
+    let remLabel = 'ميعاد التذكير دلوقتي';
+    if (note.reminderAt) {
+      const dt = new Date(note.reminderAt);
+      const hh = dt.getHours();
+      const mm = String(dt.getMinutes()).padStart(2, '0');
+      const h12 = hh % 12 || 12;
+      const suffix = hh >= 12 ? 'م' : 'ص';
+      remLabel = `⏰ ميعاد التذكير · ${h12}:${mm} ${suffix}`;
+    }
+    subEl.textContent = remLabel;
+
+    const noteBodyText = String(note.body || '').trim();
+    if (noteBodyText) {
+      const noteCard = document.createElement('div');
+      noteCard.id = 'noteReminderBox';
+      const safeColor = ['butter', 'mint', 'peach', 'lavender'].includes(note.color)
+        ? note.color
+        : 'butter';
+      noteCard.className = `pop-note-card note-color-${safeColor}`;
+      noteCard.textContent = noteBodyText;
+      bodyEl.insertBefore(noteCard, motiveEl);
+    }
+
+    motiveEl.textContent = 'خلي بالك منها وخلصها على طول ✨';
+
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'pbtn green';
+    okBtn.textContent = 'تمام ✓';
+    okBtn.addEventListener('click', () => {
+      if (note.id) window.timerAPI.ackNoteReminder(note.id);
+      else window.timerAPI.closePopup();
+    });
+
+    const sn10Btn = document.createElement('button');
+    sn10Btn.type = 'button';
+    sn10Btn.className = 'pbtn alt';
+    sn10Btn.textContent = '⏰ أجّل 10 د';
+    sn10Btn.addEventListener('click', () => {
+      if (note.id) window.timerAPI.snoozeNoteReminder(note.id, 10);
+      else window.timerAPI.closePopup();
+    });
+
+    const sn30Btn = document.createElement('button');
+    sn30Btn.type = 'button';
+    sn30Btn.className = 'pbtn alt';
+    sn30Btn.textContent = '⏰ أجّل 30 د';
+    sn30Btn.addEventListener('click', () => {
+      if (note.id) window.timerAPI.snoozeNoteReminder(note.id, 30);
+      else window.timerAPI.closePopup();
+    });
+
+    const openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'pbtn alt';
+    openBtn.textContent = '📌 الملاحظات';
+    openBtn.addEventListener('click', () => {
+      window.timerAPI.openNotes(note.id ? { editId: note.id } : null);
+      window.timerAPI.closePopup();
+    });
+
+    btnsEl.appendChild(okBtn);
+    btnsEl.appendChild(sn10Btn);
+    btnsEl.appendChild(sn30Btn);
+    btnsEl.appendChild(openBtn);
+
+    if (withSound) playChime('reminder');
+    return;
+  }
 
   // 1. قوم فُكّ رجليك!
   if (data.kind === 'stand') {

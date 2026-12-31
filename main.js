@@ -27,6 +27,13 @@ const {
 
 const { getConfigPath, loadConfig, saveConfig } = require('./src/config-loader');
 const { getTasksPath } = require('./src/tasks-store');
+const {
+  getNotesPath,
+  loadNotes,
+  saveNotes,
+  sanitizeNote,
+  sortNotes,
+} = require('./src/notes-store');
 const { getAppSettingsPath, loadAppSettings, saveAppSettings } = require('./src/app-settings');
 const { getPrayerSchedule } = require('./src/prayer-times');
 const { pickAfterPrayerDua, ADHKAR_CONTENT, ADHKAR_LIBRARY } = require('./src/duas');
@@ -90,7 +97,7 @@ function migrateLegacyUserData() {
 // =============================================================================
 const WIDGET_WIDTH = 436;
 const WIDGET_COMPACT_HEIGHT = 266;
-const WIDGET_MENU_HEIGHT = 532;
+const WIDGET_MENU_HEIGHT = 566;
 const WIDGET_EXPANDED_WIDTH = 476;
 const WIDGET_EXPANDED_HEIGHT = 760;
 const WIDGET_MINI_WIDTH = 150;
@@ -110,6 +117,10 @@ let salawatWindow = null;
 let welcomeWindow = null;
 let dashboardWindow = null;
 let pendingDashboardNav = null;
+let notesWindow = null;
+let notesFilePath = '';
+let notesData = [];
+let pendingNotesFocusId = null;
 let tray = null;
 let updater = null;
 
@@ -344,6 +355,7 @@ function broadcastTheme(force = false) {
   [
     widgetWindow,
     dashboardWindow,
+    notesWindow,
     popupWindow,
     settingsWindow,
     welcomeWindow,
@@ -486,6 +498,15 @@ function broadcastJournalUpdate() {
   [widgetWindow, dashboardWindow, welcomeWindow].forEach((win) => {
     if (win && !win.isDestroyed()) {
       win.webContents.send('journal:update', snap);
+    }
+  });
+}
+
+function broadcastNotes() {
+  notesData = sortNotes(notesData);
+  [widgetWindow, notesWindow].forEach((win) => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('notes:update', notesData);
     }
   });
 }
@@ -919,6 +940,10 @@ function showWindowsNotification(kind, payload) {
       payload && payload.title
         ? `خلصت كل مهامك النهاردة! مكافأتك: ${payload.title}`
         : 'خلصت كل مهامك النهاردة! تستاهل راحة حلوة 🎉';
+  } else if (kind === 'note-reminder') {
+    const note = payload && payload.note ? payload.note : {};
+    title = `🔔 تذكير: ${note.title || 'ملاحظة سريعة'}`;
+    body = String(note.body || '').trim().slice(0, 140) || 'ميعاد التذكير اللي حدّدته وصل دلوقتي';
   } else if (kind === 'reward-choice') {
     title = 'عاش! وقت المكافأة 🎁';
     body =
@@ -971,6 +996,11 @@ function openPopup(kind, payload = null) {
       period: payload.period,
       content: payload.content,
     };
+  } else if (kind === 'note-reminder') {
+    currentPopupData = {
+      kind: 'note-reminder',
+      note: payload && payload.note ? payload.note : null,
+    };
   } else if (kind === 'reward-choice') {
     currentPopupData = {
       kind: 'reward-choice',
@@ -993,6 +1023,8 @@ function openPopup(kind, payload = null) {
     if (miniMode) triggerMiniPeek('🎁');
   } else if (kind === 'prayer-adhan' || kind === 'prayer-followup') {
     if (miniMode) triggerMiniPeek('🕌');
+  } else if (kind === 'note-reminder') {
+    if (miniMode) triggerMiniPeek('🔔');
   }
 
   if (popupWindow && !popupWindow.isDestroyed()) {
@@ -1208,6 +1240,78 @@ function openDashboardWindow(opts = null) {
   dashboardWindow.on('closed', () => {
     dashboardWindow = null;
   });
+}
+
+function openNotesWindow(opts = null) {
+  if (opts && typeof opts.editId === 'string' && opts.editId.trim()) {
+    pendingNotesFocusId = opts.editId.trim();
+  }
+  if (notesWindow && !notesWindow.isDestroyed()) {
+    if (notesWindow.isMinimized()) notesWindow.restore();
+    notesWindow.show();
+    notesWindow.focus();
+    if (pendingNotesFocusId) {
+      notesWindow.webContents.send('notes:focus-edit', pendingNotesFocusId);
+      pendingNotesFocusId = null;
+    }
+    return;
+  }
+
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const notesBounds = clampWindowBounds(
+    workArea,
+    Math.min(820, workArea.width - 40),
+    Math.min(640, workArea.height - 40)
+  );
+
+  notesWindow = new BrowserWindow({
+    ...notesBounds,
+    icon: getAppIcon(),
+    minWidth: 620,
+    minHeight: 500,
+    frame: false,
+    transparent: false,
+    backgroundColor: '#1f7f7a',
+    hasShadow: true,
+    movable: true,
+    resizable: true,
+    minimizable: true,
+    maximizable: true,
+    fullscreenable: false,
+    alwaysOnTop: false,
+    skipTaskbar: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  notesWindow.loadFile(path.join(__dirname, 'src', 'notes.html'));
+
+  notesWindow.webContents.once('did-finish-load', () => {
+    if (notesWindow && !notesWindow.isDestroyed() && pendingNotesFocusId) {
+      notesWindow.webContents.send('notes:focus-edit', pendingNotesFocusId);
+      pendingNotesFocusId = null;
+    }
+  });
+
+  notesWindow.on('closed', () => {
+    notesWindow = null;
+  });
+}
+
+function checkNoteReminders() {
+  if (!Array.isArray(notesData) || notesData.length === 0) return;
+  const now = Date.now();
+  const due = notesData.find((n) => n && n.reminderAt && !n.reminderFired && n.reminderAt <= now);
+  if (!due) return;
+
+  due.reminderFired = true;
+  due.updatedAt = now;
+  notesData = saveNotes(notesFilePath, notesData);
+  broadcastNotes();
+  openPopup('note-reminder', { note: { ...due } });
 }
 
 function openSettingsWindow() {
@@ -1433,6 +1537,10 @@ function updateTrayMenu() {
     {
       label: '📿 الأذكار (الصباح والمساء)',
       click: () => openDashboardWindow({ tab: 'adhkar' }),
+    },
+    {
+      label: '📌 الملاحظات والتذكيرات',
+      click: () => openNotesWindow(),
     },
     {
       label: 'تسجيل الصلوات السريع',
@@ -1879,6 +1987,127 @@ ipcMain.on('welcome:close', () => {
   }
 });
 
+// --- الملاحظات والتذكيرات (Notes & Reminders) ---
+ipcMain.handle('notes:get', () => sortNotes(notesData));
+
+ipcMain.handle('notes:add', (_event, payload) => {
+  const now = Date.now();
+  const candidate = sanitizeNote({
+    ...(payload && typeof payload === 'object' ? payload : {}),
+    id: `note-${now}-${Math.random().toString(36).slice(2, 7)}`,
+    reminderFired: false,
+    createdAt: now,
+    updatedAt: now,
+  });
+  if (!candidate) {
+    return { ok: false, error: 'اكتب عنوان أو نص للملاحظة الأول' };
+  }
+  notesData = saveNotes(notesFilePath, [candidate, ...notesData]);
+  broadcastNotes();
+  return { ok: true, note: candidate, notes: notesData };
+});
+
+ipcMain.handle('notes:update', (_event, payload) => {
+  if (!payload || typeof payload !== 'object' || !payload.id) {
+    return { ok: false, error: 'معرّف الملاحظة غير صالح' };
+  }
+  const idx = notesData.findIndex((n) => n.id === payload.id);
+  if (idx === -1) {
+    return { ok: false, error: 'الملاحظة غير موجودة' };
+  }
+  const prev = notesData[idx];
+  const now = Date.now();
+  const hasReminderKey = Object.prototype.hasOwnProperty.call(payload, 'reminderAt');
+  const nextRem = hasReminderKey ? payload.reminderAt : prev.reminderAt;
+  let nextFired = prev.reminderFired;
+  if (hasReminderKey) {
+    const parsedRem = nextRem === null || nextRem === undefined || nextRem === '' ? null : Number(nextRem);
+    if (!parsedRem || !Number.isFinite(parsedRem)) {
+      nextFired = false;
+    } else if (parsedRem !== prev.reminderAt) {
+      nextFired = false;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(payload, 'reminderFired')) {
+    nextFired = Boolean(payload.reminderFired);
+  }
+  const merged = sanitizeNote({
+    ...prev,
+    title: Object.prototype.hasOwnProperty.call(payload, 'title') ? payload.title : prev.title,
+    body: Object.prototype.hasOwnProperty.call(payload, 'body') ? payload.body : prev.body,
+    color: Object.prototype.hasOwnProperty.call(payload, 'color') ? payload.color : prev.color,
+    pinned: Object.prototype.hasOwnProperty.call(payload, 'pinned') ? payload.pinned : prev.pinned,
+    reminderAt: nextRem,
+    reminderFired: nextFired,
+    updatedAt: now,
+  });
+  if (!merged) {
+    return { ok: false, error: 'الملاحظة مينفعش تبقى فاضية' };
+  }
+  const nextList = notesData.slice();
+  nextList[idx] = merged;
+  notesData = saveNotes(notesFilePath, nextList);
+  broadcastNotes();
+  return { ok: true, note: merged, notes: notesData };
+});
+
+ipcMain.handle('notes:delete', (_event, id) => {
+  notesData = saveNotes(
+    notesFilePath,
+    notesData.filter((n) => n.id !== id)
+  );
+  broadcastNotes();
+  return { ok: true, notes: notesData };
+});
+
+ipcMain.on('notes:snooze-reminder', (_event, payload) => {
+  const id = payload && payload.id;
+  const rawMins = Number(payload && payload.mins);
+  const mins = Math.max(1, Math.min(1440, Number.isFinite(rawMins) ? Math.round(rawMins) : 10));
+  const idx = notesData.findIndex((n) => n.id === id);
+  if (idx !== -1) {
+    const now = Date.now();
+    const nextList = notesData.slice();
+    nextList[idx] = {
+      ...nextList[idx],
+      reminderAt: now + mins * 60 * 1000,
+      reminderFired: false,
+      updatedAt: now,
+    };
+    notesData = saveNotes(notesFilePath, nextList);
+    broadcastNotes();
+  }
+  if (popupWindow && !popupWindow.isDestroyed()) {
+    popupWindow.close();
+  }
+});
+
+ipcMain.on('notes:ack-reminder', (_event, id) => {
+  const idx = notesData.findIndex((n) => n.id === id);
+  if (idx !== -1) {
+    const now = Date.now();
+    const nextList = notesData.slice();
+    nextList[idx] = {
+      ...nextList[idx],
+      reminderFired: true,
+      updatedAt: now,
+    };
+    notesData = saveNotes(notesFilePath, nextList);
+    broadcastNotes();
+  }
+  if (popupWindow && !popupWindow.isDestroyed()) {
+    popupWindow.close();
+  }
+});
+
+ipcMain.on('notes:open', (_event, opts) => openNotesWindow(opts));
+ipcMain.on('notes:minimize', () => {
+  if (notesWindow && !notesWindow.isDestroyed()) notesWindow.minimize();
+});
+ipcMain.on('notes:close', () => {
+  if (notesWindow && !notesWindow.isDestroyed()) notesWindow.close();
+});
+
 // --- الداشبورد الأسبوعي، سجل الأيام (Checkbox)، والجزء الديني ---
 ipcMain.on('dashboard:open', (_event, opts) => openDashboardWindow(opts));
 ipcMain.on('dashboard:minimize', () => {
@@ -2280,9 +2509,11 @@ app.whenReady().then(() => {
   configPath = getConfigPath(app);
   appSettingsPath = getAppSettingsPath(app);
   journalPath = getJournalPath(app);
+  notesFilePath = getNotesPath(app);
 
   appSettings = loadAppSettings(appSettingsPath);
   journal = loadJournal(journalPath, getTasksPath(app));
+  notesData = loadNotes(notesFilePath).notes;
   currentDateKey = getLocalDateKey();
   applyAutoStartSetting();
 
@@ -2312,7 +2543,11 @@ app.whenReady().then(() => {
   updater.start();
   startTimerLoop();
   checkPrayers();
-  prayerCheckInterval = setInterval(checkPrayers, 15000);
+  checkNoteReminders();
+  prayerCheckInterval = setInterval(() => {
+    checkPrayers();
+    checkNoteReminders();
+  }, 15000);
   widgetGuardInterval = setInterval(() => {
     if (
       !widgetWindow ||
@@ -2332,6 +2567,7 @@ app.whenReady().then(() => {
     const secondaryFocused = [
       popupWindow,
       dashboardWindow,
+      notesWindow,
       settingsWindow,
       welcomeWindow,
       salawatWindow,

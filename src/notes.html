@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>ملاحظات وتذكيرات سَعْي</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="notes-page">
+  <div class="notes-shell">
+    <header class="notes-header">
+      <div class="notes-title-group">
+        <h1 class="notes-sign-title">📌 ملاحظات وتذكيرات سَعْي</h1>
+        <span class="notes-summary-pill" id="notesSummaryBadge">0 ملاحظات</span>
+      </div>
+      <div class="notes-win-controls">
+        <button class="notes-win-btn" id="minNotesBtn" type="button" title="تصغير">−</button>
+        <button class="notes-win-btn close" id="closeNotesBtn" type="button" title="إغلاق">✕</button>
+      </div>
+    </header>
+
+    <main class="notes-main">
+      <div class="notes-toolbar">
+        <input type="search" class="notes-search-input" id="notesSearchInput" placeholder="🔍 ابحث في ملاحظاتك..." maxlength="80">
+        <div class="notes-filter-row" id="notesFilterRow">
+          <button type="button" class="notes-filter-btn active" data-filter="all">الكل</button>
+          <button type="button" class="notes-filter-btn" data-filter="pinned">📌 مثبّتة</button>
+          <button type="button" class="notes-filter-btn" data-filter="reminders">⏰ بتذكير</button>
+        </div>
+        <button type="button" class="notes-new-btn" id="newNoteToggleBtn">+ ملاحظة جديدة</button>
+      </div>
+
+      <section class="note-editor-panel" id="noteEditorPanel" style="display:none;" aria-label="محرر الملاحظة">
+        <div class="note-editor-head">
+          <span class="note-editor-heading" id="noteEditorHeading">✨ ملاحظة جديدة</span>
+          <button type="button" class="note-pin-toggle" id="notePinToggleBtn" aria-pressed="false">📌 تثبيت بالأعلى</button>
+        </div>
+
+        <input type="text" class="note-editor-title" id="noteTitleInput" placeholder="عنوان مختصر (اختياري)..." maxlength="80">
+        <textarea class="note-editor-body" id="noteBodyInput" rows="4" placeholder="اكتب فكرتك، تفاصيل شغلك، أو الحاجة اللي عايز تفتكرها..." maxlength="2000"></textarea>
+
+        <div class="note-editor-options">
+          <div class="note-editor-colors" id="editorColorRow">
+            <span class="note-opt-label">لون الورقة:</span>
+            <button type="button" class="editor-color-pill swatch-butter active" data-color="butter">أصفر دافي</button>
+            <button type="button" class="editor-color-pill swatch-mint" data-color="mint">نعناعي</button>
+            <button type="button" class="editor-color-pill swatch-peach" data-color="peach">خوخي</button>
+            <button type="button" class="editor-color-pill swatch-lavender" data-color="lavender">لافندر</button>
+          </div>
+
+          <div class="note-editor-rem">
+            <span class="note-opt-label">⏰ التذكير:</span>
+            <div class="editor-rem-chips" id="editorRemChips">
+              <button type="button" class="editor-rem-chip active" data-rem="">بدون تذكير</button>
+              <button type="button" class="editor-rem-chip" data-rem="15">+15 د</button>
+              <button type="button" class="editor-rem-chip" data-rem="30">+30 د</button>
+              <button type="button" class="editor-rem-chip" data-rem="60">+1 س</button>
+              <button type="button" class="editor-rem-chip" data-rem="180">+3 س</button>
+              <button type="button" class="editor-rem-chip" data-rem="tomorrow9">بكرة 9 ص</button>
+            </div>
+            <input type="datetime-local" id="noteReminderInput" class="note-editor-dt">
+          </div>
+        </div>
+
+        <div class="note-editor-footer">
+          <span class="note-editor-error" id="noteEditorError"></span>
+          <div class="note-editor-actions">
+            <button type="button" class="note-btn-cancel" id="cancelNoteBtn">إلغاء</button>
+            <button type="button" class="note-btn-save" id="saveNoteBtn">💾 حفظ الملاحظة</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="notes-board-grid" id="notesBoardGrid" aria-label="لوحة الملاحظات"></section>
+    </main>
+  </div>
+
+  <script src="./theme-sync.js"></script>
+  <script src="./notes.js"></script>
+</body>
+</html>

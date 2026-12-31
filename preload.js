@@ -98,6 +98,20 @@ contextBridge.exposeInMainWorld('timerAPI', {
   getWelcomeData: () => ipcRenderer.invoke('welcome:get-data'),
   closeWelcome: () => ipcRenderer.send('welcome:close'),
 
+  // --- دوال الملاحظات والتذكيرات (Notes & Reminders) ---
+  getNotes: () => ipcRenderer.invoke('notes:get'),
+  addNote: (payload) => ipcRenderer.invoke('notes:add', payload),
+  updateNote: (payload) => ipcRenderer.invoke('notes:update', payload),
+  deleteNote: (id) => ipcRenderer.invoke('notes:delete', id),
+  snoozeNoteReminder: (id, mins = 10) =>
+    ipcRenderer.send('notes:snooze-reminder', { id, mins }),
+  ackNoteReminder: (id) => ipcRenderer.send('notes:ack-reminder', id),
+  openNotes: (opts = null) => ipcRenderer.send('notes:open', opts),
+  minimizeNotes: () => ipcRenderer.send('notes:minimize'),
+  closeNotes: () => ipcRenderer.send('notes:close'),
+  onNotesUpdate: (cb) => subscribe('notes:update', cb),
+  onNotesFocusEdit: (cb) => subscribe('notes:focus-edit', cb),
+
   // --- دوال الداشبورد الأسبوعي، سجل الأيام (Checkbox)، والجزء الديني ---
   openDashboard: (opts = null) => ipcRenderer.send('dashboard:open', opts),
   onDashboardSwitchTab: (cb) => subscribe('dashboard:switch-tab', cb),
