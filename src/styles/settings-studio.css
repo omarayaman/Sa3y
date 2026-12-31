@@ -1,0 +1,359 @@
+/* ============================================================================
+   21. لمسة مرحة وتفاعلية في الإعدادات (استوديو الشخصية) + الكشكول
+   ============================================================================ */
+.sr-only-select {
+  display: none !important;
+}
+
+.ahwa-card.playful-section {
+  border-radius: 10px;
+  border-width: 2.4px;
+  padding: 12px 13px 11px;
+  box-shadow: 4px 4px 0 rgba(26, 20, 16, 0.36);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ahwa-card.playful-section:hover {
+  transform: translateY(-1px);
+  box-shadow: 5px 6px 0 rgba(26, 20, 16, 0.34);
+}
+
+.ahwa-card.buddy-studio-card {
+  border-top: 4px solid #c8382e;
+}
+
+.ahwa-card.tray-look-card {
+  border-top: 4px solid #1f7f7a;
+}
+
+.ahwa-card.app-behavior-card {
+  border-top: 4px solid #d4a640;
+}
+
+html.night .ahwa-card.playful-section {
+  background: #1b262d;
+  color: #f3ead7;
+  border-color: #0b1013;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5);
+}
+
+.section-playful-sub {
+  margin: -2px 0 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #5b4d3e;
+  line-height: 1.4;
+}
+
+html.night .section-playful-sub {
+  color: #9cb3bc;
+}
+
+/* استوديو الشخصية الحيّ */
+.buddy-studio-layout {
+  display: grid;
+  grid-template-columns: 162px minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.buddy-preview-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 176px;
+  padding: 36px 8px 8px;
+  border-radius: 10px;
+  border: 2px dashed rgba(180, 128, 28, 0.65);
+  background:
+    radial-gradient(circle, rgba(212, 166, 64, 0.16) 1.2px, transparent 1.3px) 0 0 / 12px 12px,
+    linear-gradient(180deg, #fffdf5 0%, #f4ebd2 100%);
+  overflow: visible;
+}
+
+html.night .buddy-preview-stage {
+  border-color: rgba(242, 190, 53, 0.42);
+  background:
+    radial-gradient(circle, rgba(242, 190, 53, 0.12) 1.2px, transparent 1.3px) 0 0 / 12px 12px,
+    linear-gradient(180deg, #213038 0%, #152026 100%);
+}
+
+.buddy-preview-bubble {
+  position: absolute;
+  top: 7px;
+  left: 6px;
+  right: 6px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1.6px solid #1a1410;
+  background: #ffffff;
+  color: #1a1410;
+  font-size: 10.2px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.32;
+  box-shadow: 2px 2px 0 rgba(26, 20, 16, 0.25);
+  transition: transform 0.2s cubic-bezier(0.22, 1.35, 0.4, 1);
+  pointer-events: none;
+}
+
+.buddy-preview-bubble.pop {
+  transform: scale(1.07) rotate(-1deg);
+}
+
+html.night .buddy-preview-bubble {
+  background: #131c21;
+  color: #ffe799;
+  border-color: rgba(242, 190, 53, 0.55);
+}
+
+.settings-buddy-3d {
+  width: 96px;
+  height: 112px;
+  pointer-events: auto !important;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.settings-buddy-3d:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.settings-buddy-3d:active {
+  transform: scale(0.95);
+}
+
+.buddy-preview-hint {
+  margin-top: 2px;
+  font-size: 9.8px;
+  font-weight: 800;
+  color: #7c674a;
+  white-space: nowrap;
+}
+
+html.night .buddy-preview-hint {
+  color: #9ab0b8;
+}
+
+.buddy-studio-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.playful-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.choice-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.choice-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #3f3327;
+}
+
+html.night .choice-label {
+  color: #e6dac2;
+}
+
+.choice-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.choice-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1.8px solid #1a1410;
+  background: #fffdf5;
+  color: #2b2118;
+  font-family: 'Cairo', 'Dubai', 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(26, 20, 16, 0.32);
+  transition: transform 0.12s ease, background 0.14s ease, box-shadow 0.12s ease, color 0.14s ease;
+  white-space: nowrap;
+}
+
+.choice-pill:hover:not(.active) {
+  background: #f5ecd2;
+  transform: translateY(-1px);
+}
+
+.choice-pill:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: none;
+}
+
+.choice-pill.active {
+  background: #1f7f7a;
+  color: #fff9ea;
+  border-color: #1a1410;
+  box-shadow: 2px 2px 0 #1a1410;
+}
+
+html.night .choice-pill {
+  background: #23313a;
+  color: #d6e3e8;
+  border-color: #0b1013;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+html.night .choice-pill:hover:not(.active) {
+  background: #2b3c47;
+}
+
+html.night .choice-pill.active {
+  background: #f2be35;
+  color: #1a1410;
+  border-color: #0b1013;
+}
+
+.swatch-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.4px solid #1a1410;
+  flex: none;
+}
+
+.swatch-dot.sw-brass {
+  background: linear-gradient(135deg, #ffe285, #b78520);
+}
+
+.swatch-dot.sw-cream {
+  background: linear-gradient(135deg, #ffffff, #dfd2b5);
+}
+
+.swatch-dot.sw-night {
+  background: linear-gradient(135deg, #3a5b68, #0e1a20);
+}
+
+/* بطاقات التبديل المرحة */
+.toggle-pill-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.toggle-pill-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1.7px solid rgba(26, 20, 16, 0.35);
+  background: rgba(255, 253, 245, 0.72);
+  font-size: 11px;
+  font-weight: 800;
+  color: #3a3026;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.toggle-pill-card:has(input:checked) {
+  background: rgba(47, 158, 68, 0.14);
+  border-color: #1f7a38;
+  color: #154e24;
+  box-shadow: 2px 2px 0 rgba(31, 122, 56, 0.25);
+}
+
+html.night .toggle-pill-card {
+  background: #223038;
+  color: #d0dde2;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html.night .toggle-pill-card:has(input:checked) {
+  background: rgba(47, 158, 68, 0.22);
+  border-color: #52c968;
+  color: #a4f0b4;
+}
+
+.version-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1.5px dashed rgba(26, 20, 16, 0.2);
+}
+
+html.night .version-bar-row {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+/* لمسة مرحة داخل الكشكول: شريط لصق + لون مميز لتبويب العبادات + نطة علامة الصح */
+.todo-panel.sa3y-workspace #wsTabHabitsBtn.active {
+  box-shadow: inset 0 3px 0 #2f9e44;
+}
+
+.todo-panel.sa3y-workspace .ws-goal-pill {
+  position: relative;
+  transform: rotate(-0.4deg);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.todo-panel.sa3y-workspace .ws-goal-pill::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%) rotate(1.5deg);
+  width: 44px;
+  height: 9px;
+  border-radius: 1px;
+  background: rgba(255, 252, 232, 0.72);
+  border: 1px solid rgba(157, 114, 28, 0.28);
+  pointer-events: none;
+}
+
+html.night .todo-panel.sa3y-workspace .ws-goal-pill::before {
+  background: rgba(242, 190, 53, 0.28);
+  border-color: rgba(242, 190, 53, 0.45);
+}
+
+.todo-panel.sa3y-workspace .ws-goal-pill:hover {
+  transform: rotate(0deg) translateY(-1px);
+  box-shadow: 2.5px 2.5px 0 rgba(42, 32, 24, 0.24) !important;
+}
+
+.todo-panel.sa3y-workspace .ws-chk.on,
+.todo-panel.sa3y-workspace .ws-sub-chk.on {
+  animation: wsChkPop 0.28s cubic-bezier(0.22, 1.5, 0.4, 1);
+}
+
+@keyframes wsChkPop {
+  0% { transform: scale(0.75); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+html.no-anim .todo-panel.sa3y-workspace .ws-chk.on,
+html.no-anim .todo-panel.sa3y-workspace .ws-sub-chk.on {
+  animation: none !important;
+}
+
+

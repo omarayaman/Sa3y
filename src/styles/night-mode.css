@@ -1,0 +1,471 @@
+/* ============================================================================
+   22. الوضع الليلي المحسّن «ليلة سَعْي» (Midnight Indigo-Slate & Warm Lantern Gold)
+       — جميع القواعد مقيّدة بـ html.night حتى لا يتأثر الوضع النهاري نهائياً
+   ============================================================================ */
+html.night {
+  --ahwa-teal: #0e1a26;
+  --ahwa-teal-deep: #09121b;
+  --cream: #15212f;
+  --paper: #15212f;
+  --paper2: #1c2b3c;
+  --paper3: #0f1722;
+  --surface: #1b2a3b;
+  --ink: #f2ebdc;
+  --muted: #9cb0c4;
+  --border: #080d14;
+  --track: #26394d;
+  --chalk-bg: #132621;
+  --chalk-frame: #4c2f18;
+  --chalk-ink: #f1ede2;
+}
+
+/* خلفية النوافذ الليلية وتهدئة شريط الزينة */
+html.night .ahwa-wall {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(232, 184, 75, 0.11), transparent 54%),
+    linear-gradient(180deg, #0f1d2b 0%, #0a131d 100%);
+}
+
+html.night .bunting-triangles {
+  opacity: 0.62;
+  filter: saturate(0.72) brightness(0.85);
+}
+
+html.night .bunting-triangles::before {
+  background: rgba(232, 184, 75, 0.35);
+}
+
+html.night .bunting-triangles i {
+  border-top-color: rgba(8, 13, 20, 0.85);
+}
+
+/* لوحة الهيدر الليلية — كحلي ملكي بإطار نحاسي دافئ بدل الأصفر الساطع */
+html.night .ahwa-sign-header {
+  background: linear-gradient(135deg, #1b2b3d 0%, #111d2a 100%);
+  border: 2px solid #d4a640;
+  outline: none;
+  border-radius: 8px;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 232, 165, 0.18);
+  color: #f6d57a;
+}
+
+html.night .ahwa-sign-title {
+  color: #f6d57a;
+}
+
+html.night .ahwa-sign-header .close-x,
+html.night .dash-nav-btn {
+  background: #1e3044;
+  color: #f2ebdc;
+  border-color: rgba(212, 166, 64, 0.45);
+  box-shadow: 1.5px 1.5px 0 #080d14;
+  border-radius: 5px;
+}
+
+html.night .ahwa-sign-header .close-x:hover,
+html.night .dash-nav-btn:hover {
+  background: #274059;
+  color: #fff8e7;
+}
+
+html.night .ahwa-sign-header .close-x#closeSettingsBtn:hover,
+html.night .ahwa-sign-header .close-x#closeDashBtn:hover,
+html.night .ahwa-sign-header .close-x#popCloseX:hover {
+  background: #7c2724;
+  color: #fff;
+  border-color: #d95b54;
+}
+
+/* تبويبات النوافذ الليلية */
+html.night .ahwa-tab-btn {
+  background: #14212f;
+  color: #9cb0c4;
+  border-color: rgba(148, 179, 209, 0.25);
+  box-shadow: 2px 2px 0 #080d14;
+  border-radius: 6px;
+}
+
+html.night .ahwa-tab-btn:hover:not(.active) {
+  background: #1b2c3f;
+  color: #e6dac2;
+}
+
+html.night .ahwa-tab-btn.active {
+  background: #1c3246;
+  color: #f6d57a;
+  border-color: #d4a640;
+  box-shadow: inset 0 3px 0 #d4a640, 2px 2px 0 #080d14;
+}
+
+/* شريط البلاط السفلي الليلي الهادي */
+html.night .ahwa-floor {
+  border-top: 2px solid rgba(212, 166, 64, 0.35);
+  background: repeating-conic-gradient(#0a121b 0 25%, #192838 0 50%) 0 0 / 22px 22px;
+}
+
+html.night .settings-footer {
+  background: #101924;
+  border-top: 1.5px solid rgba(212, 166, 64, 0.3);
+}
+
+/* الكروت والشارات والأزرار والمدخلات في الوضع الليلي */
+html.night .ahwa-card,
+html.night .ahwa-card.playful-section {
+  background: #15212f;
+  color: #f2ebdc;
+  border-color: rgba(148, 179, 209, 0.22);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+}
+
+html.night .ahwa-card.buddy-studio-card {
+  border-top: 3.5px solid #c94e47;
+}
+
+html.night .ahwa-card.tray-look-card {
+  border-top: 3.5px solid #228e88;
+}
+
+html.night .ahwa-card.app-behavior-card {
+  border-top: 3.5px solid #d4a640;
+}
+
+html.night .ahwa-tag {
+  background: #a8322c;
+  color: #fff6e8;
+  border-color: #080d14;
+  box-shadow: 2px 2px 0 #080d14;
+}
+
+html.night .ahwa-tag.teal {
+  background: #176a66;
+  color: #fff6e8;
+}
+
+html.night .ahwa-tag.gold {
+  background: #99711c;
+  color: #fff8e2;
+}
+
+html.night .section-playful-sub {
+  color: #9cb0c4;
+}
+
+/* استوديو الشخصية الليلي — سماء ليلية منقّطة بنجوم ذهبية هادية */
+html.night .buddy-preview-stage {
+  border-color: rgba(212, 166, 64, 0.45);
+  background:
+    radial-gradient(circle, rgba(232, 184, 75, 0.14) 1.2px, transparent 1.3px) 0 0 / 12px 12px,
+    radial-gradient(circle at 50% 62%, rgba(36, 155, 148, 0.18), transparent 62%),
+    linear-gradient(180deg, #101925 0%, #172536 100%);
+}
+
+html.night .buddy-preview-bubble {
+  background: #0d1520;
+  color: #f6d57a;
+  border-color: rgba(212, 166, 64, 0.55);
+}
+
+html.night .buddy-preview-hint {
+  color: #9cb0c4;
+}
+
+/* أزرار الاختيار (Pills) — تيل زمردي مضيء بإطار ذهبي بدل الكتل الصفرا الساطعة */
+html.night .choice-label {
+  color: #e6dcc7;
+}
+
+html.night .choice-pill {
+  background: #1c2b3c;
+  color: #c9d8e6;
+  border-color: rgba(148, 179, 209, 0.24);
+  box-shadow: 2px 2px 0 #080d14;
+}
+
+html.night .choice-pill:hover:not(.active) {
+  background: #24384e;
+  color: #f5ede0;
+}
+
+html.night .choice-pill.active {
+  background: #176d69;
+  color: #fff8e7;
+  border-color: #e5b84b;
+  box-shadow: 0 0 0 1px rgba(229, 184, 75, 0.25), 2px 2px 0 #080d14;
+}
+
+html.night .toggle-pill-card {
+  background: #1a2838;
+  color: #d4e0eb;
+  border-color: rgba(148, 179, 209, 0.2);
+}
+
+html.night .toggle-pill-card:has(input:checked) {
+  background: #143429;
+  border-color: #52c968;
+  color: #b0f2bd;
+  box-shadow: 0 0 0 1px rgba(82, 201, 104, 0.2);
+}
+
+html.night .px-input {
+  background: #101924;
+  color: #f2ebdc;
+  border-color: rgba(148, 179, 209, 0.26);
+}
+
+html.night .px-input:focus {
+  border-color: #e5b84b;
+  outline: none;
+}
+
+html.night .mini-btn,
+html.night .pbtn.alt {
+  background: #1c2b3c;
+  color: #f2ebdc;
+  border-color: rgba(148, 179, 209, 0.32);
+  box-shadow: 2px 2px 0 #080d14;
+}
+
+html.night .mini-btn:hover,
+html.night .pbtn.alt:hover {
+  background: #263b52;
+}
+
+html.night .pbtn {
+  background: #1f7a44;
+  color: #ffffff;
+  border-color: #080d14;
+  box-shadow: 2px 2px 0 #080d14;
+}
+
+html.night .pbtn:hover {
+  background: #269152;
+}
+
+/* الودجت العائم الليلي */
+html.night .tray-side-actions .more-btn,
+html.night .tray-mini-btn {
+  background: #162333;
+  color: #f2ebdc;
+  border-color: rgba(212, 166, 64, 0.45);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+html.night .tray-side-actions .more-btn:hover,
+html.night .tray-mini-btn:hover {
+  background: #20344b;
+  border-color: #f6d57a;
+}
+
+html.night .tray-side-actions .tray-pause-mini {
+  background: linear-gradient(180deg, #dfb149 0%, #b3801e 100%);
+  color: #141c24;
+  border-color: #080d14;
+}
+
+html.night .widget-shell.tray-shell .widget-bottom-strip {
+  background: #131f2d;
+  color: #f2ebdc;
+  border-color: rgba(212, 166, 64, 0.42);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.46);
+}
+
+html.night .widget-menu {
+  background: #131f2d;
+  color: #f2ebdc;
+  border-color: rgba(212, 166, 64, 0.42);
+}
+
+html.night .widget-menu button:hover {
+  background: #1d2f42;
+}
+
+html.night .buddy-bubble {
+  background: #121e2b;
+  color: #f6d57a;
+  border-color: rgba(212, 166, 64, 0.55);
+}
+
+/* كشكول سَعْي الليلي — ورق كحلي عميق بسطور سماوية خافتة وإطار نحاسي */
+html.night .todo-panel.sa3y-workspace {
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(100% - 27.5px),
+      rgba(226, 114, 102, 0.36) calc(100% - 27.5px),
+      rgba(226, 114, 102, 0.36) calc(100% - 26px),
+      transparent calc(100% - 26px)
+    ),
+    repeating-linear-gradient(
+      180deg,
+      #131d29 0 30px,
+      rgba(128, 174, 218, 0.14) 30px 31px
+    ),
+    #131d29 !important;
+  color: #f2ebdc !important;
+  border-color: rgba(212, 166, 64, 0.48) !important;
+  box-shadow:
+    0 2px 0 #1c2c3d,
+    0 4px 0 #080d14,
+    0 18px 34px rgba(0, 0, 0, 0.62) !important;
+}
+
+html.night .todo-panel.sa3y-workspace::before {
+  background: linear-gradient(90deg, #0c3a39 0%, #145250 58%, #175c58 100%);
+  border-left-color: #080d14;
+}
+
+html.night .todo-panel.sa3y-workspace::after {
+  border-right-color: rgba(232, 184, 75, 0.62);
+}
+
+html.night .ws-title {
+  background: #a8322c;
+  color: #fff6e8;
+  border-color: #080d14;
+  box-shadow: 2.5px 2.5px 0 #080d14;
+}
+
+html.night .ws-pct-pill {
+  background: #176d69;
+  color: #fff8e7;
+  border-color: rgba(229, 184, 75, 0.55);
+  box-shadow: 2px 2px 0 #080d14;
+}
+
+html.night .ws-newday-btn {
+  background: #1c2b3c;
+  color: #f2ebdc;
+  border-color: rgba(212, 166, 64, 0.4);
+  box-shadow: 2px 2px 0 #080d14;
+}
+
+html.night .ws-newday-btn:hover {
+  background: #25384e;
+}
+
+html.night .ws-tabs {
+  border-bottom-color: rgba(212, 166, 64, 0.42);
+}
+
+html.night .ws-tab-btn {
+  background: rgba(16, 26, 38, 0.78);
+  color: #9cb0c4;
+  border-color: rgba(148, 179, 209, 0.2);
+}
+
+html.night .ws-tab-btn.active {
+  background: rgba(22, 34, 49, 0.92);
+  color: #f6d57a;
+  border-color: rgba(212, 166, 64, 0.48);
+  border-bottom: 1.8px solid transparent;
+  box-shadow: inset 0 3px 0 #e5b84b;
+}
+
+html.night .todo-panel.sa3y-workspace #wsTabHabitsBtn.active {
+  box-shadow: inset 0 3px 0 #47c468;
+  color: #a6f0b8;
+}
+
+html.night .todo-panel.sa3y-workspace .dur-chip,
+html.night .ws-cat-chip,
+html.night .ws-filter-chip {
+  background: rgba(26, 40, 56, 0.85);
+  color: #bfd0e0;
+  border-color: rgba(148, 179, 209, 0.2);
+}
+
+html.night .todo-panel.sa3y-workspace .dur-chip.active,
+html.night .ws-filter-chip.active {
+  background: #176d69;
+  color: #fff8e7;
+  border-color: #e5b84b;
+  box-shadow: 0 0 0 1px rgba(229, 184, 75, 0.2);
+}
+
+html.night .ws-task-card.is-active {
+  background: linear-gradient(90deg, rgba(232, 184, 75, 0.05) 0%, rgba(232, 184, 75, 0.14) 100%);
+  border-right-color: #e5b84b;
+}
+
+html.night .ws-play-btn {
+  background: #1c2b3c;
+  color: #8eece6;
+  border-color: rgba(212, 166, 64, 0.35);
+}
+
+html.night .ws-play-btn.running {
+  background: #d4a640;
+  color: #121b24;
+  border-color: #080d14;
+}
+
+html.night .ws-task-card.is-active .ws-time-pill {
+  background: #176d69;
+  color: #ffe799;
+}
+
+html.night .todo-panel.sa3y-workspace .ws-goal-pill {
+  background: rgba(232, 184, 75, 0.13) !important;
+  color: #f6d57a !important;
+  border-color: rgba(232, 184, 75, 0.48) !important;
+}
+
+html.night .todo-panel.sa3y-workspace .ws-stats-row {
+  color: #a9bfd4;
+}
+
+/* لوحة الإنجاز الليلية (Dashboard) */
+html.night .ahwa-notebook {
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(100% - 28px),
+      rgba(226, 114, 102, 0.36) calc(100% - 28px),
+      rgba(226, 114, 102, 0.36) calc(100% - 26px),
+      transparent calc(100% - 26px)
+    ),
+    repeating-linear-gradient(
+      180deg,
+      #131d29 0 29px,
+      rgba(128, 174, 218, 0.14) 29px 30px
+    ),
+    #131d29 !important;
+  color: #f2ebdc !important;
+  border-color: rgba(212, 166, 64, 0.4) !important;
+}
+
+html.night .dash-streak-badge,
+html.night .dash-week-chip {
+  background: #1a2a3b;
+  color: #f6d57a;
+  border-color: rgba(212, 166, 64, 0.45);
+}
+
+html.night .prayer-chips-row .prayer-chip,
+html.night .day-tasks-list .day-task-row {
+  background: rgba(26, 40, 56, 0.78);
+  color: #e9e0cc;
+  border-color: rgba(148, 179, 209, 0.24);
+}
+
+html.night .prayer-chips-row .prayer-chip.done {
+  background: rgba(31, 122, 68, 0.28);
+  border-color: #52c968;
+  color: #b0f2bd;
+}
+
+html.night .hero-chalkboard {
+  background: radial-gradient(ellipse at 30% 20%, #1d3c34, #132621 62%, #0c1b17);
+  border-color: #4c2f18;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(212, 166, 64, 0.2);
+}
+
+html.night .chalk-status-chip {
+  background: rgba(212, 166, 64, 0.18);
+  color: #f6d57a;
+  border-color: rgba(212, 166, 64, 0.45);
+}
+
+

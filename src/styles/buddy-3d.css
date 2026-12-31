@@ -1,0 +1,495 @@
+/* ============================================================================
+   23. ترقية الشخصية شبه الواقعية + مشاهد المكتب + الاسم + دعاء بداية الشغل
+   ============================================================================ */
+.aw-chair-back,
+.aw-mouth-grin {
+  display: none;
+}
+
+.aw-brows {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: awBrowsLife 4.2s ease-in-out infinite;
+}
+
+@keyframes awBrowsLife {
+  0%, 84%, 100% { transform: translateY(0); }
+  90% { transform: translateY(-1px); }
+}
+
+.ahwagi-3d-host[data-state="idle"] .aw-head {
+  animation: awHeadIdleSway 4.8s ease-in-out infinite;
+}
+
+@keyframes awHeadIdleSway {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  35% { transform: rotate(-1.6deg) translateY(-0.6px); }
+  70% { transform: rotate(1.4deg) translateY(0.2px); }
+}
+
+.ahwagi-3d-host[data-state="cheer"] .aw-mouth-smile,
+.ahwagi-3d-host[data-state="play"] .aw-mouth-smile {
+  display: none;
+}
+
+.ahwagi-3d-host[data-state="cheer"] .aw-mouth-grin,
+.ahwagi-3d-host[data-state="play"] .aw-mouth-grin {
+  display: inline;
+}
+
+/* جلوس فعلي على المكتب وقت المذاكرة والشغل */
+.ahwagi-3d-host[data-state="study"] .aw-chair-back,
+.ahwagi-3d-host[data-state="work"] .aw-chair-back {
+  display: inline;
+}
+
+.ahwagi-3d-host[data-state="study"] .aw-legs,
+.ahwagi-3d-host[data-state="work"] .aw-legs,
+.ahwagi-3d-host[data-state="study"] .aw-ground-glow,
+.ahwagi-3d-host[data-state="work"] .aw-ground-glow {
+  display: none;
+}
+
+.ahwagi-3d-host[data-state="study"] .aw-rig,
+.ahwagi-3d-host[data-state="work"] .aw-rig {
+  transform: translateY(3px);
+}
+
+.ahwagi-3d-host[data-state="study"] .aw-study-pen {
+  transform-box: view-box;
+  transform-origin: 108px 98px;
+}
+
+.ahwagi-3d-host[data-state="work"] .aw-type-l {
+  transform-box: view-box;
+  transform-origin: 56px 97px;
+}
+
+.ahwagi-3d-host[data-state="work"] .aw-type-r {
+  transform-box: view-box;
+  transform-origin: 108px 97px;
+}
+
+html.no-anim .ahwagi-3d-host .aw-brows {
+  animation: none !important;
+}
+
+/* مقاس الشخصية المتوازن جنب السداسي وفي استوديو الإعدادات */
+#miniBuddy.ahwagi-3d-widget {
+  width: 106px;
+  height: 126px;
+}
+
+.ahwagi-stage {
+  width: 108px !important;
+  height: 132px !important;
+}
+
+.settings-buddy-3d {
+  width: 104px;
+  height: 124px;
+}
+
+.buddy-bubble {
+  bottom: 154px;
+}
+
+/* شارة الاسم + السلسلة تحت الشخصية */
+.buddy-meta-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 120px;
+  flex-wrap: nowrap;
+  position: relative;
+  z-index: 12;
+  margin-top: -2px;
+}
+
+.widget-name-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1b6b67 0%, #0f4442 100%);
+  border: 1.4px solid rgba(246, 201, 69, 0.78);
+  color: #fff6dc;
+  font-size: 9.8px;
+  font-weight: 800;
+  white-space: nowrap;
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.buddy-name-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 10px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: #176d69;
+  color: #fff8e6;
+  border: 1.4px solid #1a1410;
+  font-size: 10.5px;
+  font-weight: 800;
+  box-shadow: 1.5px 1.5px 0 rgba(26, 20, 16, 0.25);
+}
+
+html.night .buddy-name-tag {
+  background: #176d69;
+  border-color: rgba(229, 184, 75, 0.6);
+  color: #fff8e6;
+}
+
+.buddy-name-input {
+  width: 100%;
+  max-width: 240px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 7px;
+}
+
+/* بطاقة دعاء بداية المذاكرة والعمل في الودجت */
+.startup-dua-card {
+  position: absolute;
+  inset: 10px 10px auto 10px;
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid #1a1410;
+  background: linear-gradient(180deg, #fffdf5 0%, #f5ebd1 100%);
+  color: #1f1914;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.97);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.startup-dua-card.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+html.night .startup-dua-card {
+  background: linear-gradient(180deg, #162433 0%, #0f1a26 100%);
+  color: #f2ebdc;
+  border-color: rgba(212, 166, 64, 0.72);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.62);
+}
+
+.startup-dua-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.startup-dua-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: #1a6662;
+}
+
+html.night .startup-dua-title {
+  color: #f6d57a;
+}
+
+.startup-dua-head-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.startup-dua-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.4px solid rgba(26, 20, 16, 0.35);
+  background: rgba(255, 255, 255, 0.75);
+  color: #1a1410;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.startup-dua-icon:hover {
+  background: #f5ecd2;
+}
+
+html.night .startup-dua-icon {
+  background: #1e3044;
+  color: #f2ebdc;
+  border-color: rgba(212, 166, 64, 0.42);
+}
+
+.startup-dua-text {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.75;
+  text-align: center;
+  color: #1a2d45;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(26, 102, 98, 0.06);
+  border: 1px dashed rgba(26, 102, 98, 0.25);
+}
+
+html.night .startup-dua-text {
+  color: #f6efe0;
+  background: rgba(212, 166, 64, 0.08);
+  border-color: rgba(212, 166, 64, 0.3);
+}
+
+.startup-dua-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.startup-dua-source {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6f5f4d;
+}
+
+html.night .startup-dua-source {
+  color: #9cb0c4;
+}
+
+.startup-dua-ameen {
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1.8px solid #1a1410;
+  background: #1f7a44;
+  color: #ffffff;
+  font-family: 'Cairo', 'Dubai', 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #1a1410;
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.startup-dua-ameen:hover {
+  background: #259152;
+}
+
+.startup-dua-ameen:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: none;
+}
+
+/* بطاقة دعاء بداية المذاكرة والعمل في شاشة الترحيب */
+.welcome-dua-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px !important;
+}
+
+.welcome-dua-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.welcome-dua-text {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.65;
+  text-align: center;
+  color: #1b3556;
+}
+
+html.night .welcome-dua-text {
+  color: #f6d57a;
+}
+
+.welcome-dua-source {
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  color: #6b5b49;
+}
+
+html.night .welcome-dua-source {
+  color: #9cb0c4;
+}
+
+
+
+/* ============================================================================
+   25. شخصية Pixar 3D الحقيقية + مغيّر الألوان + حركة 60fps
+   ============================================================================ */
+.aw-pixar-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform-origin: center bottom;
+}
+
+.aw-pixar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+}
+
+.aw-pixar-sparkles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ahwagi-3d-host[data-renderer="pixar"]#miniBuddy.ahwagi-3d-widget {
+  width: 112px;
+  height: 132px;
+  filter: none;
+  transition: width 0.2s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ahwagi-3d-host[data-renderer="pixar"][data-state="study"]#miniBuddy.ahwagi-3d-widget,
+.ahwagi-3d-host[data-renderer="pixar"][data-state="work"]#miniBuddy.ahwagi-3d-widget {
+  width: 128px;
+}
+
+.ahwagi-3d-host[data-renderer="pixar"].settings-buddy-3d {
+  width: 150px;
+  height: 196px;
+  filter: none;
+}
+
+/* حركات 60fps سلسة لكل الحالات فوق صور الـ Pixar 3D */
+.ahwagi-3d-host[data-renderer="pixar"][data-state="idle"] .aw-pixar-wrap {
+  animation: pixarIdle 3.2s ease-in-out infinite;
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="serve"] .aw-pixar-wrap {
+  animation: pixarServe 2.2s ease-in-out infinite;
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="peek"] .aw-pixar-wrap {
+  animation: pixarPeek 2s ease-in-out infinite;
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="wink"] .aw-pixar-wrap,
+.ahwagi-3d-host[data-renderer="pixar"][data-state="play"] .aw-pixar-wrap,
+.ahwagi-3d-host[data-renderer="pixar"][data-state="cheer"] .aw-pixar-wrap {
+  animation: pixarHop 0.72s cubic-bezier(0.22, 1.35, 0.4, 1) infinite;
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="wink"] .aw-pixar-sparkles,
+.ahwagi-3d-host[data-renderer="pixar"][data-state="play"] .aw-pixar-sparkles,
+.ahwagi-3d-host[data-renderer="pixar"][data-state="cheer"] .aw-pixar-sparkles,
+.ahwagi-3d-host[data-renderer="pixar"][data-state="cool"] .aw-pixar-sparkles,
+.ahwagi-3d-host[data-renderer="pixar"][data-state="surprise"] .aw-pixar-sparkles {
+  display: block;
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="cool"] .aw-pixar-img {
+  filter: drop-shadow(0 0 11px rgba(246, 201, 69, 0.65)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="cool"] .aw-pixar-wrap {
+  animation: pixarCool 1.5s ease-in-out infinite;
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="study"] .aw-pixar-wrap,
+.ahwagi-3d-host[data-renderer="pixar"][data-state="work"] .aw-pixar-wrap {
+  animation: pixarFocus 2.8s ease-in-out infinite;
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="sleep"] .aw-pixar-wrap {
+  animation: pixarSleep 3.4s ease-in-out infinite;
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="surprise"] .aw-pixar-wrap {
+  animation: pixarWiggle 0.36s ease-in-out infinite;
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="squash"] .aw-pixar-wrap {
+  transform: scaleX(1.12) scaleY(0.86) translateY(4px);
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="walk"] .aw-pixar-wrap {
+  animation: pixarWalk 0.38s ease-in-out infinite;
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="stretch"] .aw-pixar-wrap {
+  animation: pixarStretch 1.6s ease-in-out infinite;
+}
+
+@keyframes pixarIdle {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-2.5px) scaleY(1.015); }
+}
+@keyframes pixarServe {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-3.5px) rotate(1.8deg); }
+}
+@keyframes pixarPeek {
+  0%, 100% { transform: translateX(-2px) rotate(-4deg); }
+  50% { transform: translateX(-5px) rotate(-7deg) translateY(-1px); }
+}
+@keyframes pixarHop {
+  0%, 100% { transform: translateY(0) scaleX(1.03) scaleY(0.97); }
+  45% { transform: translateY(-7px) scaleX(0.97) scaleY(1.04); }
+}
+@keyframes pixarCool {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2.5px) rotate(-1.5deg); }
+}
+@keyframes pixarFocus {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.8px) scale(1.01); }
+}
+@keyframes pixarSleep {
+  0%, 100% { transform: translateY(0) rotate(0.8deg); }
+  50% { transform: translateY(1.5px) rotate(2.2deg) scaleY(0.988); }
+}
+@keyframes pixarWiggle {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(-4deg) translateY(-3px); }
+  75% { transform: rotate(4deg) translateY(-3px); }
+}
+@keyframes pixarWalk {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+@keyframes pixarStretch {
+  0%, 100% { transform: scaleY(0.99); }
+  50% { transform: scaleY(1.035) translateY(-3px); }
+}
+
+html.no-anim .ahwagi-3d-host[data-renderer="pixar"] .aw-pixar-wrap,
+html.no-anim .ahwagi-3d-host[data-renderer="pixar"] .aw-pixar-sparkles * {
+  animation: none !important;
+}
+
+/* ألوان اللبس في استوديو الإعدادات */
+.swatch-dot.sw-teal     { background: linear-gradient(135deg, #2fb3ac, #135450); }
+.swatch-dot.sw-navy     { background: linear-gradient(135deg, #3c6fb8, #193159); }
+.swatch-dot.sw-burgundy { background: linear-gradient(135deg, #c43f59, #691727); }
+.swatch-dot.sw-olive    { background: linear-gradient(135deg, #8aa649, #4c5e23); }
+.swatch-dot.sw-plum     { background: linear-gradient(135deg, #9c5ec2, #4d2866); }
+.swatch-dot.sw-charcoal { background: linear-gradient(135deg, #5d6975, #293138); }
+
+.buddy-color-swatches .choice-pill {
+  padding: 4px 8px;
+  font-size: 10.8px;
+}

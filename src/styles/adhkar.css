@@ -1,0 +1,74 @@
+/* ============================================================================
+   24. قارئ الأذكار المحدّث (alazkar.today) — 4 تبويبات + فضل الذكر + تنسيق ليلي
+   ============================================================================ */
+.adhkar-cat-btn {
+  min-width: 105px;
+}
+
+.adhkar-card-desc {
+  margin-top: 2px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: rgba(212, 166, 64, 0.14);
+  border: 1px dashed rgba(157, 114, 28, 0.4);
+  color: #5b4310;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+html.night .adhkar-card-desc {
+  background: rgba(212, 166, 64, 0.1);
+  border-color: rgba(212, 166, 64, 0.34);
+  color: #f0d792;
+}
+
+html.night .adhkar-cat-btn {
+  background: #14212f;
+  color: #9cb0c4;
+  border-color: rgba(148, 179, 209, 0.25);
+  box-shadow: 2px 2px 0 #080d14;
+}
+
+html.night .adhkar-cat-btn:hover {
+  background: #1c2f42;
+  color: #f2ebdc;
+}
+
+html.night .adhkar-cat-btn.active {
+  background: #176d69;
+  color: #fff8e7;
+  border-color: #e5b84b;
+  box-shadow: 0 0 0 1px rgba(229, 184, 75, 0.22), 2px 2px 0 #080d14;
+}
+
+html.night .adhkar-card {
+  background: #15212f;
+  color: #f2ebdc;
+  border-color: rgba(148, 179, 209, 0.24);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+}
+
+html.night .adhkar-card:hover {
+  background: #1b2b3d;
+  border-color: rgba(212, 166, 64, 0.42);
+}
+
+html.night .adhkar-card.done {
+  background: #143429;
+  border-color: #47c468;
+}
+
+html.night .adhkar-count-pill {
+  background: #1c2b3c;
+  color: #f6d57a;
+  border-color: rgba(212, 166, 64, 0.48);
+}
+
+html.night .adhkar-card.done .adhkar-count-pill {
+  background: #1f7a44;
+  color: #ffffff;
+  border-color: #52c968;
+}
+
+
