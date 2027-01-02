@@ -52,6 +52,20 @@ const {
 } = require('./src/journal-store');
 const { createTrayIcon } = require('./src/tray-icon');
 const { createUpdater } = require('./src/updater');
+const {
+  getJourneyPath,
+  loadJourney,
+  saveJourney,
+  hydrateFromJournalIfNeeded,
+  syncDerivedStamps,
+  awardFocusMinutes,
+  awardTaskDone,
+  awardPrayerDone,
+  awardAdhkarDone,
+  buyShopItem,
+  equipTitle,
+  buildJourneySummary,
+} = require('./src/journey-store');
 
 app.setAppUserModelId('Sa3y.DesktopApp');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -130,6 +144,12 @@ let prayerCheckInterval = null;
 let elapsedSeconds = 0;
 let manualPaused = false;
 let popupOpen = false;
+let startupGateActive = false;
+let startupAwaitingWelcomeClose = false;
+let startupPendingAdhkar = null;
+let startupWaitingForDua = false;
+let pendingShowStartupDua = false;
+const alertQueue = [];
 let todoExpanded = false;
 let miniMode = false;
 let widgetMenuOpen = false;
@@ -158,8 +178,11 @@ const dismissedFollowUps = new Set();
 let configPath = '';
 let appSettingsPath = '';
 let journalPath = '';
+let journeyPath = '';
 let appSettings = null;
 let journal = null;
+let journey = null;
+let focusSecondsRemainder = 0;
 let currentDateKey = getLocalDateKey();
 
 const gotLock = app.requestSingleInstanceLock();
@@ -301,14 +324,23 @@ function applyWidgetAlwaysOnTop() {
   }
 }
 
+function normalizeTrayFinishValue(rawFinish) {
+  const valid = ['brass', 'emerald', 'desert', 'sinai', 'cream', 'night'];
+  const picked = valid.includes(rawFinish) ? rawFinish : 'brass';
+  if (picked === 'sinai') {
+    const unlocked = journey && Array.isArray(journey.unlockedFinishes) && journey.unlockedFinishes.includes('sinai');
+    if (!unlocked) return 'brass';
+  }
+  return picked;
+}
+
 function resolveTheme() {
   const ui = (appSettings && appSettings.ui) || {};
   const themeMode = ui.theme === 'light' || ui.theme === 'dark' ? ui.theme : 'auto';
   const animations = ui.animations !== false;
   const resetAnim = ui.resetAnim === 'sweep' ? 'sweep' : 'stomp';
   const trayShape = ui.trayShape === 'oct' ? 'oct' : 'hex';
-  const trayFinish =
-    ui.trayFinish === 'cream' || ui.trayFinish === 'night' ? ui.trayFinish : 'brass';
+  const trayFinish = normalizeTrayFinishValue(ui.trayFinish);
   const characterGender = ui.characterGender === 'girl' ? 'girl' : 'boy';
   const buddyName =
     typeof ui.buddyName === 'string'
@@ -393,8 +425,7 @@ function buildStateSnapshot() {
   const animations = ui.animations !== false;
   const resetAnim = ui.resetAnim === 'sweep' ? 'sweep' : 'stomp';
   const trayShape = ui.trayShape === 'oct' ? 'oct' : 'hex';
-  const trayFinish =
-    ui.trayFinish === 'cream' || ui.trayFinish === 'night' ? ui.trayFinish : 'brass';
+  const trayFinish = normalizeTrayFinishValue(ui.trayFinish);
   const characterGender = ui.characterGender === 'girl' ? 'girl' : 'boy';
   const buddyName =
     typeof ui.buddyName === 'string'
@@ -412,10 +443,12 @@ function buildStateSnapshot() {
 
   const cfg = configPath ? loadConfig(configPath) : { breakMinutes: 15 };
   const defaultBreakMins = cfg.breakMinutes || 15;
+  const journeySummary = journey ? buildJourneySummary(journey, streakInfo.current) : null;
 
   return {
     elapsedSeconds,
     paused: manualPaused || popupOpen,
+    startupWaiting: startupGateActive,
     manualPaused,
     popupOpen,
     todoExpanded,
@@ -429,6 +462,19 @@ function buildStateSnapshot() {
     activeBreak: activeBreak ? { ...activeBreak } : null,
     defaultBreakMins,
     streak: streakInfo.current,
+    journey: journeySummary
+      ? {
+          coins: journeySummary.coins,
+          km: journeySummary.km,
+          freezes: journeySummary.freezes,
+          equippedTitle: journeySummary.equippedTitle,
+          stampsCount: journeySummary.stampsCount,
+          totalStamps: journeySummary.totalStamps,
+          rank: journeySummary.rank,
+          stationInfo: journeySummary.stationInfo,
+          unlockedFinishes: journeySummary.unlockedFinishes,
+        }
+      : null,
     animations,
     resetAnim,
     trayShape,
@@ -451,16 +497,20 @@ function broadcastState() {
   }
   if (tray && !tray.isDestroyed()) {
     if (state.activeBreak) {
-      tray.setToolTip(`سعي · استراحة ${formatClock(state.activeBreak.remainingSec)} (${state.activeBreak.title})`);
+      tray.setToolTip(`سَعْي · استراحة ${formatClock(state.activeBreak.remainingSec)} (${state.activeBreak.title})`);
     } else {
-      const statusText = state.paused ? ' (متوقف)' : '';
+      const statusText = state.startupWaiting
+        ? ' (في انتظار البدء)'
+        : state.paused
+          ? ' (متوقف)'
+          : '';
       const taskPart = state.activeTask ? ` | ${state.activeTask.name}` : '';
       const prayer = getPrayerPayload();
       const prayerPart =
         prayer.enabled && prayer.nextPrayer
           ? ` | الصلاة الجاية: ${prayer.nextPrayer.nameAr} ${prayer.nextPrayer.timeText}`
           : '';
-      tray.setToolTip(`سعي · ${formatClock(elapsedSeconds)}${statusText}${taskPart}${prayerPart}`);
+      tray.setToolTip(`سَعْي · ${formatClock(elapsedSeconds)}${statusText}${taskPart}${prayerPart}`);
     }
   }
 }
@@ -498,6 +548,17 @@ function broadcastJournalUpdate() {
   [widgetWindow, dashboardWindow, welcomeWindow].forEach((win) => {
     if (win && !win.isDestroyed()) {
       win.webContents.send('journal:update', snap);
+    }
+  });
+}
+
+function broadcastJourneyUpdate() {
+  if (!journey) return;
+  const streak = computeStreak(journal, new Date()).current;
+  const summary = buildJourneySummary(journey, streak);
+  [widgetWindow, dashboardWindow, settingsWindow].forEach((win) => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('journey:update', summary);
     }
   });
 }
@@ -623,6 +684,13 @@ function createWidgetWindow() {
 
   applyWidgetAlwaysOnTop();
   widgetWindow.loadFile(path.join(__dirname, 'src', 'widget.html'));
+
+  widgetWindow.webContents.once('did-finish-load', () => {
+    if (pendingShowStartupDua && widgetWindow && !widgetWindow.isDestroyed()) {
+      pendingShowStartupDua = false;
+      widgetWindow.webContents.send('widget:show-startup-dua');
+    }
+  });
 
   widgetWindow.on('show', () => {
     applyWidgetAlwaysOnTop();
@@ -897,8 +965,8 @@ function hideWidget() {
     if (!shownHideNotice && Notification.isSupported()) {
       shownHideNotice = true;
       new Notification({
-        title: 'سعي',
-        body: 'التايمر مستخبي جنب الساعة ولسه شغّال',
+        title: 'سَعْي',
+        body: 'البوصلة مستخبية جنب الساعة ولسه شغّالة',
         icon: getAppIcon(),
         silent: true,
       }).show();
@@ -909,19 +977,19 @@ function hideWidget() {
 function showWindowsNotification(kind, payload) {
   if (!Notification.isSupported()) return;
 
-  let title = 'تستاهل مكافأة!';
+  let title = '🏝️ وصلت للواحة!';
   let body = '';
 
   if (kind === 'stand') {
     title = 'قوم حرّك جسمك شوية!';
     body = 'قاعد بقالك نص ساعة — اتمطّع دقيقتين وريّح عينيك وضهرك';
   } else if (kind === 'break-ended') {
-    title = 'وقت الراحة خلص! ⏰';
-    body = 'الاستراحة خلصت — يلا نرجع نكمّل شغلنا بنشاط 💪';
+    title = 'وقت الواحة خلص! ⏰';
+    body = 'انتهت الاستراحة — يلا نكمّل رحلتنا بنشاط 🧭';
   } else if (kind === 'task-timeout') {
-    title = 'وقت المهمة خلص!';
-    const taskName = payload && payload.task ? payload.task.name : 'المهمة';
-    body = `وقت «${taskName}» خلص — خلّصتها ولا نزوّد شوية؟`;
+    title = 'وقت المحطة خلص!';
+    const taskName = payload && payload.task ? payload.task.name : 'المحطة';
+    body = `وقت «${taskName}» خلص — ختمتها ولا نزوّد شوية؟`;
   } else if (kind === 'prayer-adhan') {
     const prayer = payload && payload.prayer ? payload.prayer : { nameAr: 'الصلاة', timeText: '' };
     title = `أذان ${prayer.nameAr} دلوقتي 🕌`;
@@ -935,24 +1003,24 @@ function showWindowsNotification(kind, payload) {
     title = content.title;
     body = content.subtitle;
   } else if (kind === 'eod') {
-    title = 'الحمد لله — إنجاز اليوم اكتمل!';
+    title = '🏆 ما شاء الله — ختمت محطات اليوم!';
     body =
       payload && payload.title
-        ? `خلصت كل مهامك النهاردة! مكافأتك: ${payload.title}`
-        : 'خلصت كل مهامك النهاردة! تستاهل راحة حلوة 🎉';
+        ? `ختمت كل محطاتك النهاردة! استراحتك: ${payload.title}`
+        : 'ختمت كل محطاتك النهاردة! تستاهل استراحة حلوة 🏝️';
   } else if (kind === 'note-reminder') {
     const note = payload && payload.note ? payload.note : {};
-    title = `🔔 تذكير: ${note.title || 'ملاحظة سريعة'}`;
+    title = `🔔 تذكير من مذكرة الرحلة: ${note.title || 'ملاحظة سريعة'}`;
     body = String(note.body || '').trim().slice(0, 140) || 'ميعاد التذكير اللي حدّدته وصل دلوقتي';
   } else if (kind === 'reward-choice') {
-    title = 'عاش! وقت المكافأة 🎁';
+    title = '🏝️ وصلت للواحة! وقت الاستراحة';
     body =
       payload && payload.taskName
-        ? `أنجزت «${payload.taskName}» — اختار مكافأتك دلوقتي`
-        : 'عدّت ساعة تركيز كاملة — اختار المكافأة اللي تريّحك';
+        ? `ختمت «${payload.taskName}» — اختار تذكرة استراحتك دلوقتي`
+        : 'عدّت ساعة تركيز كاملة — اختار تذكرة الاستراحة اللي تريّحك';
   } else {
     const reward = payload || { title: 'خد استراحة شوية', sub: '' };
-    title = 'مكافأتك جاهزة!';
+    title = '🏝️ تذكرة الواحة جاهزة!';
     body = `${reward.title}${reward.sub ? ' — ' + reward.sub : ''}`;
   }
 
@@ -966,6 +1034,74 @@ function showWindowsNotification(kind, payload) {
     }
   });
   notif.show();
+}
+
+function getAlertDedupKey(kind, payload) {
+  if (kind === 'prayer-adhan' || kind === 'prayer-followup') {
+    const p = payload && payload.prayer;
+    return p ? `${kind}:${p.dateKey}:${p.key}` : kind;
+  }
+  if (kind === 'adhkar') {
+    return `adhkar:${(payload && payload.period) || 'morning'}`;
+  }
+  if (kind === 'note-reminder') {
+    const n = payload && payload.note;
+    return n && n.id ? `note:${n.id}` : kind;
+  }
+  if (kind === 'task-timeout') {
+    const t = payload && payload.task;
+    return t && t.id ? `task:${t.id}` : kind;
+  }
+  return kind;
+}
+
+function enqueuePopup(kind, payload = null, opts = {}) {
+  const dedupKey = getAlertDedupKey(kind, payload);
+  const welcomeOpen = Boolean(welcomeWindow && !welcomeWindow.isDestroyed());
+  const blockedByStartup = startupGateActive || welcomeOpen || startupWaitingForDua;
+  const shouldQueue = !opts.forceImmediate && (popupOpen || blockedByStartup);
+
+  if (!shouldQueue) {
+    openPopup(kind, payload);
+    return;
+  }
+
+  if (alertQueue.some((item) => item.dedupKey === dedupKey)) {
+    return;
+  }
+  alertQueue.push({ kind, payload, dedupKey });
+}
+
+function flushAlertQueue() {
+  if (popupOpen || startupGateActive || startupWaitingForDua) return;
+  if (welcomeWindow && !welcomeWindow.isDestroyed()) return;
+  if (alertQueue.length === 0) return;
+  const next = alertQueue.shift();
+  openPopup(next.kind, next.payload);
+}
+
+function advanceStartupFlow() {
+  if (isTestMode || miniMode) {
+    startupPendingAdhkar = null;
+    startupWaitingForDua = false;
+    startupGateActive = false;
+    pendingShowStartupDua = false;
+    broadcastState();
+    updateTrayMenu();
+    flushAlertQueue();
+    return;
+  }
+
+  if (startupPendingAdhkar) {
+    const nextAdhkar = startupPendingAdhkar;
+    startupPendingAdhkar = null;
+    startupWaitingForDua = true;
+    openPopup('adhkar', nextAdhkar);
+    return;
+  }
+
+  startupWaitingForDua = false;
+  startOpeningDuaFlow();
 }
 
 function openPopup(kind, payload = null) {
@@ -1072,6 +1208,11 @@ function openPopup(kind, payload = null) {
     currentPopupData = null;
     broadcastState();
     updateTrayMenu();
+    if (startupWaitingForDua) {
+      setTimeout(() => advanceStartupFlow(), 260);
+    } else if (!startupGateActive) {
+      setTimeout(() => flushAlertQueue(), 320);
+    }
   });
 }
 
@@ -1125,35 +1266,58 @@ function openSalawatWindow() {
   });
 }
 
+function startOpeningDuaFlow() {
+  if (isTestMode || miniMode) {
+    startupGateActive = false;
+    pendingShowStartupDua = false;
+    broadcastState();
+    updateTrayMenu();
+    return;
+  }
+  startupGateActive = true;
+  if (widgetWindow && !widgetWindow.isDestroyed() && !widgetWindow.webContents.isLoading()) {
+    if (!widgetWindow.isVisible()) widgetWindow.showInactive();
+    widgetWindow.webContents.send('widget:show-startup-dua');
+  } else {
+    pendingShowStartupDua = true;
+  }
+  broadcastState();
+  updateTrayMenu();
+}
+
 function openWelcomeWindow(mode = 'full') {
   welcomeMode = mode;
-  const desiredWidth = mode === 'prayers-only' ? 468 : 500;
-  const desiredHeight = mode === 'prayers-only' ? 455 : 692;
+  const primaryWa = screen.getPrimaryDisplay().workArea;
+  const desiredWidth = mode === 'prayers-only' ? 484 : 540;
+  const desiredHeight =
+    mode === 'prayers-only'
+      ? Math.min(410, primaryWa.height - 30)
+      : Math.min(640, primaryWa.height - 30);
 
   if (welcomeWindow && !welcomeWindow.isDestroyed()) {
     const workArea = screen.getDisplayMatching(welcomeWindow.getBounds()).workArea;
     const bounds = clampWindowBounds(workArea, desiredWidth, desiredHeight);
-    welcomeWindow.setResizable(true);
+    welcomeWindow.setMinimumSize(420, mode === 'prayers-only' ? 350 : 500);
     welcomeWindow.setBounds(bounds);
-    welcomeWindow.setResizable(false);
     welcomeWindow.webContents.reload();
     welcomeWindow.show();
     welcomeWindow.focus();
     return;
   }
 
-  const workArea = screen.getPrimaryDisplay().workArea;
-  const bounds = clampWindowBounds(workArea, desiredWidth, desiredHeight);
+  const bounds = clampWindowBounds(primaryWa, desiredWidth, desiredHeight);
 
   welcomeWindow = new BrowserWindow({
     ...bounds,
     icon: getAppIcon(),
+    minWidth: 420,
+    minHeight: mode === 'prayers-only' ? 350 : 500,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
     hasShadow: false,
     movable: true,
-    resizable: false,
+    resizable: true,
     maximizable: false,
     fullscreenable: false,
     alwaysOnTop: true,
@@ -1179,6 +1343,12 @@ function openWelcomeWindow(mode = 'full') {
         const fKey = `${currentPrayer.dateKey}:${currentPrayer.key}`;
         prayerFollowUpSnooze.set(fKey, Date.now() + 15 * 60 * 1000);
       }
+    }
+    if (startupAwaitingWelcomeClose) {
+      startupAwaitingWelcomeClose = false;
+      setTimeout(() => advanceStartupFlow(), 260);
+    } else if (!startupGateActive) {
+      setTimeout(() => flushAlertQueue(), 300);
     }
   });
 }
@@ -1208,8 +1378,8 @@ function openDashboardWindow(opts = null) {
   dashboardWindow = new BrowserWindow({
     ...dashBounds,
     icon: getAppIcon(),
-    minWidth: 660,
-    minHeight: 560,
+    minWidth: 600,
+    minHeight: 520,
     frame: false,
     transparent: false,
     backgroundColor: '#1f7f7a',
@@ -1267,8 +1437,8 @@ function openNotesWindow(opts = null) {
   notesWindow = new BrowserWindow({
     ...notesBounds,
     icon: getAppIcon(),
-    minWidth: 620,
-    minHeight: 500,
+    minWidth: 520,
+    minHeight: 480,
     frame: false,
     transparent: false,
     backgroundColor: '#1f7f7a',
@@ -1303,6 +1473,9 @@ function openNotesWindow(opts = null) {
 
 function checkNoteReminders() {
   if (!Array.isArray(notesData) || notesData.length === 0) return;
+  if (startupGateActive || startupWaitingForDua || (welcomeWindow && !welcomeWindow.isDestroyed())) {
+    return;
+  }
   const now = Date.now();
   const due = notesData.find((n) => n && n.reminderAt && !n.reminderFired && n.reminderAt <= now);
   if (!due) return;
@@ -1311,7 +1484,7 @@ function checkNoteReminders() {
   due.updatedAt = now;
   notesData = saveNotes(notesFilePath, notesData);
   broadcastNotes();
-  openPopup('note-reminder', { note: { ...due } });
+  enqueuePopup('note-reminder', { note: { ...due } });
 }
 
 function openSettingsWindow() {
@@ -1323,19 +1496,25 @@ function openSettingsWindow() {
   }
 
   const workArea = screen.getPrimaryDisplay().workArea;
-  const settingsBounds = clampWindowBounds(workArea, 540, Math.min(680, workArea.height - 30));
+  const settingsBounds = clampWindowBounds(
+    workArea,
+    Math.min(720, workArea.width - 40),
+    Math.min(760, workArea.height - 30)
+  );
 
   settingsWindow = new BrowserWindow({
     ...settingsBounds,
     icon: getAppIcon(),
+    minWidth: 520,
+    minHeight: 540,
     frame: false,
     transparent: false,
     backgroundColor: '#1f7f7a',
     hasShadow: true,
     movable: true,
-    resizable: false,
+    resizable: true,
     minimizable: true,
-    maximizable: false,
+    maximizable: true,
     fullscreenable: false,
     alwaysOnTop: false,
     skipTaskbar: false,
@@ -1404,36 +1583,50 @@ function checkPrayers() {
     const diff = nowMs - p.timeMs;
     if (diff >= 0 && diff < 2 * 60 * 1000 && !firedPrayerAlerts.has(adhanKey)) {
       firedPrayerAlerts.add(adhanKey);
-      openPopup('prayer-adhan', { prayer: p });
+      enqueuePopup('prayer-adhan', { prayer: p });
       return;
     }
   }
 
   // 3. تذكير أذكار الصباح والمساء حسب مواعيد الفجر والعصر
-  if (payload.adhkarEnabled && payload.todayList.length === 5 && !popupOpen) {
+  if (payload.adhkarEnabled && payload.todayList.length === 5) {
     const [fajr, dhuhr, asr, _maghrib, isha] = payload.todayList;
     const morningKey = `${payload.dateKey}:adhkar:morning`;
     const eveningKey = `${payload.dateKey}:adhkar:evening`;
 
-    if (
+    const isMorningDue =
       nowMs >= fajr.timeMs + 20 * 60 * 1000 &&
       nowMs < dhuhr.timeMs - 15 * 60 * 1000 &&
       !today.religiousDone['rel-morning-adhkar'] &&
-      !firedPrayerAlerts.has(morningKey)
-    ) {
-      firedPrayerAlerts.add(morningKey);
-      openPopup('adhkar', { period: 'morning', content: ADHKAR_CONTENT.morning });
-      return;
-    }
+      !firedPrayerAlerts.has(morningKey);
 
-    if (
+    const isEveningDue =
       nowMs >= asr.timeMs + 15 * 60 * 1000 &&
       nowMs < isha.timeMs &&
       !today.religiousDone['rel-evening-adhkar'] &&
-      !firedPrayerAlerts.has(eveningKey)
-    ) {
+      !firedPrayerAlerts.has(eveningKey);
+
+    if (isMorningDue) {
+      firedPrayerAlerts.add(morningKey);
+      const adhkarPayload = { period: 'morning', content: ADHKAR_CONTENT.morning };
+      if (startupGateActive || startupAwaitingWelcomeClose || (welcomeWindow && !welcomeWindow.isDestroyed())) {
+        if (!startupPendingAdhkar) startupPendingAdhkar = adhkarPayload;
+        else enqueuePopup('adhkar', adhkarPayload);
+      } else {
+        enqueuePopup('adhkar', adhkarPayload);
+      }
+      return;
+    }
+
+    if (isEveningDue) {
       firedPrayerAlerts.add(eveningKey);
-      openPopup('adhkar', { period: 'evening', content: ADHKAR_CONTENT.evening });
+      const adhkarPayload = { period: 'evening', content: ADHKAR_CONTENT.evening };
+      if (startupGateActive || startupAwaitingWelcomeClose || (welcomeWindow && !welcomeWindow.isDestroyed())) {
+        if (!startupPendingAdhkar) startupPendingAdhkar = adhkarPayload;
+        else enqueuePopup('adhkar', adhkarPayload);
+      } else {
+        enqueuePopup('adhkar', adhkarPayload);
+      }
       return;
     }
   }
@@ -1449,6 +1642,8 @@ function checkPrayers() {
   if (
     followUpMins > 0 &&
     !popupOpen &&
+    !startupGateActive &&
+    !startupWaitingForDua &&
     !(welcomeWindow && !welcomeWindow.isDestroyed())
   ) {
     const currentPrayer = getCurrentActivePrayer(payload.todayList, nowMs);
@@ -1460,7 +1655,7 @@ function checkPrayers() {
       );
       if (nowMs >= dueAt && !dismissedFollowUps.has(fKey)) {
         dismissedFollowUps.add(fKey);
-        openPopup('prayer-followup', {
+        enqueuePopup('prayer-followup', {
           prayer: currentPrayer,
           elapsedMins: Math.max(1, Math.round((nowMs - currentPrayer.timeMs) / 60000)),
         });
@@ -1488,25 +1683,25 @@ function updateTrayMenu() {
         ]
       : []),
     {
-      label: isVisible ? 'إخفاء العداد' : 'إظهار العداد',
+      label: isVisible ? 'إخفاء البوصلة' : 'إظهار البوصلة',
       click: () => (isVisible ? hideWidget() : showWidget()),
     },
     {
-      label: miniMode ? 'الوضع العادي' : 'الوضع المصغّر',
+      label: miniMode ? 'البوصلة الكاملة' : 'البوصلة المصغّرة',
       click: () => {
         showWidget();
         setWidgetMiniMode(!miniMode);
       },
     },
     {
-      label: 'مهام اليوم والورد',
+      label: 'محطات اليوم والورد',
       click: () => {
         showWidget();
         resizeWidgetForTodo(true);
       },
     },
     {
-      label: 'تثبيت فوق النوافذ',
+      label: 'تثبيت البوصلة فوق النوافذ',
       type: 'checkbox',
       checked: getWidgetAlwaysOnTop(),
       click: (menuItem) => {
@@ -1524,14 +1719,14 @@ function updateTrayMenu() {
       },
     },
     {
-      label: 'إعادة العداد لمكانه',
+      label: 'إعادة البوصلة لمكانها',
       click: () => {
         showWidget();
         resetWidgetPosition();
       },
     },
     {
-      label: 'ملخص الأسبوع',
+      label: '🧭 رحلتي وسجل الإنجاز',
       click: () => openDashboardWindow(),
     },
     {
@@ -1539,7 +1734,7 @@ function updateTrayMenu() {
       click: () => openDashboardWindow({ tab: 'adhkar' }),
     },
     {
-      label: '📌 الملاحظات والتذكيرات',
+      label: '📌 مذكرة الرحلة والتذكيرات',
       click: () => openNotesWindow(),
     },
     {
@@ -1547,21 +1742,21 @@ function updateTrayMenu() {
       click: () => openWelcomeWindow('prayers-only'),
     },
     {
-      label: 'تخطيط اليوم',
+      label: 'تخطيط محطات اليوم',
       click: () => openWelcomeWindow('full'),
     },
     { type: 'separator' },
     {
-      label: manualPaused ? 'استئناف العداد' : 'إيقاف مؤقت',
+      label: manualPaused ? 'استكمال الرحلة' : 'إيقاف مؤقت',
       click: () => toggleManualPause(),
     },
     {
-      label: 'تصفير العداد',
+      label: 'تصفير البوصلة',
       click: () => resetTimerState(),
     },
     { type: 'separator' },
     {
-      label: 'الإعدادات ومواعيد الصلاة',
+      label: 'إعدادات رحلة سَعْي ومواعيد الصلاة',
       click: () => openSettingsWindow(),
     },
     {
@@ -1595,7 +1790,7 @@ function updateTrayMenu() {
       click: () => openSalawatWindow(),
     },
     {
-      label: 'تجربة: وقت المكافأة',
+      label: 'تجربة: تذكرة الواحة',
       click: () => openPopup('reward-choice', { source: 'hourly' }),
     },
     {
@@ -1636,7 +1831,7 @@ function updateTrayMenu() {
       click: () => openPopup('eod'),
     },
     {
-      label: 'تجربة: انتهاء وقت الراحة',
+      label: 'تجربة: انتهاء وقت الواحة',
       click: () => openPopup('break-ended', { breakInfo: { title: 'استراحة', totalSec: 900 } }),
     },
     { type: 'separator' },
@@ -1655,7 +1850,7 @@ function updateTrayMenu() {
 function createTray() {
   const icon = createTrayIcon(nativeImage);
   tray = new Tray(icon);
-  tray.setToolTip('سعي · 0:00:00');
+  tray.setToolTip('سَعْي · 0:00:00');
 
   tray.on('click', () => {
     if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
@@ -1673,7 +1868,19 @@ function createTray() {
 // منطق التحكم في التايمر والمهام
 // =============================================================================
 function toggleManualPause() {
-  manualPaused = !manualPaused;
+  if (startupGateActive) {
+    startupGateActive = false;
+    startupWaitingForDua = false;
+    startupPendingAdhkar = null;
+    pendingShowStartupDua = false;
+    manualPaused = false;
+    broadcastState();
+    updateTrayMenu();
+    flushAlertQueue();
+    return;
+  } else {
+    manualPaused = !manualPaused;
+  }
   broadcastState();
   updateTrayMenu();
 }
@@ -1735,7 +1942,7 @@ function startTimerLoop() {
   tickInterval = setInterval(() => {
     const today = getTodayEntry(true);
 
-    if (manualPaused || popupOpen) {
+    if (manualPaused || popupOpen || startupGateActive) {
       return;
     }
 
@@ -1755,6 +1962,17 @@ function startTimerLoop() {
 
     elapsedSeconds += 1;
     today.workSeconds += 1;
+
+    if (journey) {
+      focusSecondsRemainder += 1;
+      if (focusSecondsRemainder >= 60) {
+        focusSecondsRemainder -= 60;
+        const streakNow = computeStreak(journal, new Date()).current;
+        awardFocusMinutes(journey, 1, journal, streakNow, currentDateKey);
+        journey = saveJourney(journeyPath, journey);
+        broadcastJourneyUpdate();
+      }
+    }
 
     const { standIntervalSec, rewardIntervalSec, salawatIntervalSec } = getIntervals();
 
@@ -1874,6 +2092,17 @@ ipcMain.handle('updater:check', () =>
 );
 ipcMain.on('updater:install', () => {
   if (updater) updater.installNow();
+});
+
+ipcMain.on('startup:dua-done', () => {
+  if (startupGateActive) {
+    startupGateActive = false;
+    startupWaitingForDua = false;
+    pendingShowStartupDua = false;
+    broadcastState();
+    updateTrayMenu();
+    setTimeout(() => flushAlertQueue(), 300);
+  }
 });
 
 ipcMain.on('settings:open', () => openSettingsWindow());
@@ -2139,6 +2368,13 @@ ipcMain.handle('journal:toggle-prayer', (_event, payload) => {
   if (prayerKey && Object.prototype.hasOwnProperty.call(day.prayersDone, prayerKey)) {
     day.prayersDone[prayerKey] = done;
     saveJournal(journalPath, journal);
+    if (done && journey) {
+      const streakNow = computeStreak(journal, new Date()).current;
+      awardPrayerDone(journey, key, prayerKey, journal, streakNow);
+      journey = saveJourney(journeyPath, journey);
+      broadcastJourneyUpdate();
+      broadcastState();
+    }
     broadcastJournalUpdate();
   }
 
@@ -2158,6 +2394,13 @@ ipcMain.handle('journal:toggle-religious', (_event, payload) => {
   if (typeof templateId === 'string' && templateId.trim()) {
     day.religiousDone[templateId.trim()] = done;
     saveJournal(journalPath, journal);
+    if (done && journey) {
+      const streakNow = computeStreak(journal, new Date()).current;
+      awardAdhkarDone(journey, key, templateId.trim(), journal, streakNow);
+      journey = saveJourney(journeyPath, journey);
+      broadcastJourneyUpdate();
+      broadcastState();
+    }
     broadcastJournalUpdate();
   }
 
@@ -2177,6 +2420,12 @@ ipcMain.handle('journal:toggle-task', (_event, payload) => {
       target.remainingSec = 0;
       if (key === currentDateKey && activeTaskId === taskId) {
         activeTaskId = null;
+      }
+      if (journey) {
+        const streakNow = computeStreak(journal, new Date()).current;
+        awardTaskDone(journey, key, taskId, journal, streakNow);
+        journey = saveJourney(journeyPath, journey);
+        broadcastJourneyUpdate();
       }
     } else if (!target.remainingSec || target.remainingSec <= 0) {
       target.remainingSec = target.mins * 60;
@@ -2239,8 +2488,74 @@ ipcMain.handle('adhkar:mark-done', (_event, period) => {
   const today = getTodayEntry(false);
   today.religiousDone[content.id] = true;
   saveJournal(journalPath, journal);
+  if (journey) {
+    const streakNow = computeStreak(journal, new Date()).current;
+    awardAdhkarDone(journey, currentDateKey, content.id, journal, streakNow);
+    journey = saveJourney(journeyPath, journey);
+    broadcastJourneyUpdate();
+    broadcastState();
+  }
   broadcastJournalUpdate();
   return { ok: true, dua: content.dua };
+});
+
+// --- رحلة سَعْي وجواز السفر ومتجر الإنجاز ---
+ipcMain.handle('journey:get', () => {
+  if (!journey) return null;
+  const streakNow = computeStreak(journal, new Date()).current;
+  const newly = syncDerivedStamps(journey, journal, streakNow, currentDateKey);
+  if (newly.length > 0) journey = saveJourney(journeyPath, journey);
+  return buildJourneySummary(journey, streakNow);
+});
+
+ipcMain.handle('journey:buy', (_event, itemId) => {
+  if (!journey) return { ok: false, error: 'بيانات الرحلة غير جاهزة' };
+  const res = buyShopItem(journey, String(itemId || ''));
+  if (!res.ok) return res;
+  journey = saveJourney(journeyPath, journey);
+  const streakNow = computeStreak(journal, new Date()).current;
+  const summary = buildJourneySummary(journey, streakNow);
+  broadcastJourneyUpdate();
+  broadcastState();
+  broadcastTheme(true);
+  return { ok: true, item: res.item, journey: summary };
+});
+
+ipcMain.handle('journey:equip-title', (_event, titleText) => {
+  if (!journey) return { ok: false, error: 'بيانات الرحلة غير جاهزة' };
+  const res = equipTitle(journey, titleText);
+  if (!res.ok) return res;
+  journey = saveJourney(journeyPath, journey);
+  const streakNow = computeStreak(journal, new Date()).current;
+  const summary = buildJourneySummary(journey, streakNow);
+  broadcastJourneyUpdate();
+  broadcastState();
+  return { ok: true, equippedTitle: res.equippedTitle, journey: summary };
+});
+
+ipcMain.handle('journey:save-passport-png', async (_event, dataUrl) => {
+  try {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/png;base64,')) {
+      return { ok: false, error: 'صيغة الصورة غير صالحة' };
+    }
+    const base64 = dataUrl.replace(/^data:image\/png;base64,/, '');
+    const buf = Buffer.from(base64, 'base64');
+    if (buf.length === 0 || buf.length > 12 * 1024 * 1024) {
+      return { ok: false, error: 'حجم الصورة غير مناسب' };
+    }
+    const defaultName = `Sa3y-Passport-${currentDateKey}.png`;
+    const parent = dashboardWindow && !dashboardWindow.isDestroyed() ? dashboardWindow : undefined;
+    const { canceled, filePath } = await dialog.showSaveDialog(parent, {
+      title: 'حفظ بطاقة جواز سفر سَعْي',
+      defaultPath: path.join(app.getPath('pictures'), defaultName),
+      filters: [{ name: 'PNG Image', extensions: ['png'] }],
+    });
+    if (canceled || !filePath) return { ok: false, canceled: true };
+    fs.writeFileSync(filePath, buf);
+    return { ok: true, filePath };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : 'تعذّر حفظ الصورة' };
+  }
 });
 
 ipcMain.handle('journal:get-weekly-goal', () => {
@@ -2312,6 +2627,14 @@ ipcMain.handle('tasks:start-timer', (_event, id) => {
   }
 
   activeTaskId = target.id;
+  let releasedGate = false;
+  if (startupGateActive) {
+    startupGateActive = false;
+    startupWaitingForDua = false;
+    startupPendingAdhkar = null;
+    pendingShowStartupDua = false;
+    releasedGate = true;
+  }
   if (manualPaused) {
     manualPaused = false;
   }
@@ -2320,6 +2643,7 @@ ipcMain.handle('tasks:start-timer', (_event, id) => {
   broadcastTasks();
   broadcastState();
   updateTrayMenu();
+  if (releasedGate) flushAlertQueue();
   return today.tasks;
 });
 
@@ -2365,6 +2689,12 @@ ipcMain.handle('tasks:finish', (_event, id) => {
   }
 
   saveJournal(journalPath, journal);
+  if (journey) {
+    const streakNow = computeStreak(journal, new Date()).current;
+    awardTaskDone(journey, currentDateKey, id, journal, streakNow);
+    journey = saveJourney(journeyPath, journey);
+    broadcastJourneyUpdate();
+  }
   broadcastTasks();
   broadcastState();
   broadcastJournalUpdate();
@@ -2481,6 +2811,12 @@ ipcMain.handle('tasks:clear', () => {
   activeTaskId = null;
   today.tasks = [];
   saveJournal(journalPath, journal);
+  if (journey) {
+    const streakNow = computeStreak(journal, new Date()).current;
+    awardTaskDone(journey, currentDateKey, id, journal, streakNow);
+    journey = saveJourney(journeyPath, journey);
+    broadcastJourneyUpdate();
+  }
   broadcastTasks();
   broadcastState();
   broadcastJournalUpdate();
@@ -2509,12 +2845,19 @@ app.whenReady().then(() => {
   configPath = getConfigPath(app);
   appSettingsPath = getAppSettingsPath(app);
   journalPath = getJournalPath(app);
+  journeyPath = getJourneyPath(app);
   notesFilePath = getNotesPath(app);
 
   appSettings = loadAppSettings(appSettingsPath);
   journal = loadJournal(journalPath, getTasksPath(app));
+  journey = loadJourney(journeyPath);
   notesData = loadNotes(notesFilePath).notes;
   currentDateKey = getLocalDateKey();
+  const initialStreak = computeStreak(journal, new Date()).current;
+  const didHydrate = hydrateFromJournalIfNeeded(journey, journal, initialStreak, currentDateKey);
+  if (didHydrate) {
+    journey = saveJourney(journeyPath, journey);
+  }
   applyAutoStartSetting();
 
   const { salawatIntervalSec } = getIntervals();
@@ -2541,6 +2884,9 @@ app.whenReady().then(() => {
   });
   updateTrayMenu();
   updater.start();
+  if (!isTestMode) {
+    startupGateActive = true;
+  }
   startTimerLoop();
   checkPrayers();
   checkNoteReminders();
@@ -2581,15 +2927,20 @@ app.whenReady().then(() => {
   broadcastState();
   broadcastTheme(true);
 
-  // عند كل فتح للبرنامج: إما تخطيط اليوم + تشيك الصلاة، أو تشيك سريع "صليت؟" لو في صلوات فات وقتها
+  // عند كل فتح للبرنامج: التايمر متوقف تماماً لحد ما كل تنبيهات البداية تخلص بالترتيب:
+  // (1) تخطيط اليوم أو تشيك الصلاة «صليت؟» ← (2) دعاء بداية المذاكرة والعمل المنفصل ← (3) يبدأ العد!
   if (!isTestMode) {
     const today = getTodayEntry(false);
     if (!today.welcomeShown) {
       today.welcomeShown = true;
       saveJournal(journalPath, journal);
-      setTimeout(() => openWelcomeWindow('full'), 700);
+      startupAwaitingWelcomeClose = true;
+      setTimeout(() => openWelcomeWindow('full'), 600);
     } else if (getPassedUncheckedPrayers().length > 0) {
-      setTimeout(() => openWelcomeWindow('prayers-only'), 700);
+      startupAwaitingWelcomeClose = true;
+      setTimeout(() => openWelcomeWindow('prayers-only'), 600);
+    } else {
+      setTimeout(() => advanceStartupFlow(), 600);
     }
   }
 });
@@ -2603,6 +2954,9 @@ app.on('before-quit', () => {
   stopMiniHoverWatch();
   if (journal && journalPath) {
     saveJournal(journalPath, journal);
+  }
+  if (journey && journeyPath) {
+    saveJourney(journeyPath, journey);
   }
 });
 

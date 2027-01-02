@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>سعي</title>
+  <title>سَعْي</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="widget-page">
@@ -41,7 +41,7 @@
 
         <!-- الصينية النحاس السداسية / الثمانية الناعمة + حلقة SVG + كوباية ازاز -->
         <div class="tray-wrap" id="trayWrap">
-          <div class="tray-smooth" id="trayUnit" data-tip="اسحب التايمر لأي مكان" data-tip-en="Drag timer anywhere">
+          <div class="tray-smooth" id="trayUnit" data-tip="اسحب البوصلة لأي مكان" data-tip-en="Drag compass anywhere">
             <div class="tray-clip tray-shadow"></div>
             <div class="tray-clip tray-outer"></div>
             <div class="tray-clip tray-body"></div>
@@ -53,19 +53,21 @@
             <div class="tray-clip tray-screen">
               <svg class="tray-ring-svg" id="trayRingSvg" viewBox="-50 -50 100 100"></svg>
               <div class="tray-readout">
-                <div class="ahwa-glass-wrap">
-                  <div class="ahwa-glass">
-                    <i class="ahwa-glass-tea" id="trayTeaFill"></i>
-                    <span class="orb-pct mono" id="trayPctLabel">0%</span>
-                  </div>
-                  <div class="ahwa-steam" id="traySteam">
-                    <b style="left:2px"></b>
-                    <b style="left:7px;animation-delay:0.4s"></b>
-                    <b style="left:12px;animation-delay:0.8s"></b>
-                  </div>
+                <div class="tray-compass-wrap" id="trayCompassWrap">
+                  <svg class="tray-compass-svg" id="trayCompassSvg" viewBox="0 0 40 40" aria-hidden="true">
+                    <circle cx="20" cy="20" r="18" fill="rgba(12, 34, 34, 0.72)" stroke="#e5b84b" stroke-width="2"></circle>
+                    <circle cx="20" cy="20" r="14" fill="none" stroke="rgba(229, 184, 75, 0.35)" stroke-dasharray="2 2" stroke-width="1"></circle>
+                    <path d="M20 4 L22 10 L18 10 Z" fill="#f6c945"></path>
+                    <g class="compass-needle" id="trayCompassNeedle">
+                      <polygon points="20,6 23.2,20 20,23 16.8,20" fill="#e85a4f"></polygon>
+                      <polygon points="20,34 23.2,20 20,17 16.8,20" fill="#fdf6e3"></polygon>
+                    </g>
+                    <circle cx="20" cy="20" r="2.6" fill="#f6c945" stroke="#142b29" stroke-width="1"></circle>
+                  </svg>
+                  <span class="orb-pct mono" id="trayPctLabel">0%</span>
                 </div>
                 <div class="tray-clock mono" id="trayClock">0:00:00</div>
-                <div class="tray-sub" id="traySub">المكافأة بعد 60 د</div>
+                <div class="tray-sub" id="traySub">الواحة بعد 60 د</div>
               </div>
             </div>
           </div>
@@ -78,18 +80,18 @@
           <div class="more-wrap">
             <button class="more-btn" id="moreBtn" type="button" data-tip="القائمة والخيارات" data-tip-en="Menu &amp; Options">⋯</button>
             <div class="widget-menu" id="widgetMenu">
-              <button type="button" data-act="dashboard">📊 ملخص الأسبوع</button>
+              <button type="button" data-act="dashboard">🧭 رحلتي وسجل الإنجاز</button>
               <button type="button" data-act="adhkar">📿 الأذكار</button>
-              <button type="button" data-act="notes">📌 الملاحظات والتذكيرات</button>
-              <button type="button" data-act="opening-dua">🤲 دعاء بداية الشغل</button>
-              <button type="button" data-act="settings">⚙️ الإعدادات</button>
+              <button type="button" data-act="notes">📌 مذكرة الرحلة والتذكيرات</button>
+              <button type="button" data-act="opening-dua">🤲 دعاء بداية السَّعْي</button>
+              <button type="button" data-act="settings">⚙️ إعدادات الرحلة</button>
               <button type="button" data-act="theme" id="menuThemeBtn">🌙 الوضع الليلي</button>
               <button type="button" data-act="pin" id="menuPinBtn" class="menu-pin-btn is-pinned">
-                <span>📌 تثبيت فوق النوافذ</span>
+                <span>📌 تثبيت البوصلة فوق النوافذ</span>
                 <span class="menu-pin-badge" id="menuPinBadge">✓ مفعّل</span>
               </button>
-              <button type="button" data-act="reset">↺ تصفير العداد</button>
-              <button type="button" data-act="mini">↙ الوضع المصغّر</button>
+              <button type="button" data-act="reset">↺ تصفير البوصلة</button>
+              <button type="button" data-act="mini">↙ البوصلة المصغّرة</button>
               <button type="button" data-act="hide">✕ إخفاء في الخلفية</button>
               <button type="button" data-act="quit" class="menu-quit-btn">⏻ إغلاق البرنامج نهائياً</button>
             </div>
@@ -97,7 +99,7 @@
 
           <button class="tray-pause-mini" id="pauseBtn" type="button" data-tip="إيقاف مؤقت أو استكمال" data-tip-en="Pause / Resume">⏸</button>
           <button class="tray-mini-btn" id="quickMiniBtn" type="button" data-tip="تصغير للوضع العائم (Ctrl+M)" data-tip-en="Mini Mode (Ctrl+M)">↙</button>
-          <span class="status-pill" id="statusPill">شغّال</span>
+          <span class="status-pill" id="statusPill">سائر</span>
         </div>
       </div>
 
@@ -106,8 +108,8 @@
         <div class="prayer-dots" id="prayerDots"></div>
         <div class="prayer-strip-inline" id="prayerStrip" data-tip="اسحب لتحريك التايمر" data-tip-en="Drag to move widget">🕌 جاري حساب الصلاة...</div>
         <button class="end-break-btn" id="endBreakBtn" type="button" data-tip="إنهاء الاستراحة والرجوع للتركيز" data-tip-en="End Break &amp; Back to Focus">⏹ إنهاء الاستراحة</button>
-        <button class="expand-today-btn" id="todoToggleBtn" type="button" data-tip="مهام النهاردة ووردك اليومي" data-tip-en="Today's Tasks &amp; Daily Wird">
-          📒 المهام <span id="taskCountText" class="mono">0/0</span> <span id="expandArrow">▾</span>
+        <button class="expand-today-btn" id="todoToggleBtn" type="button" data-tip="محطات النهاردة ووردك اليومي" data-tip-en="Today's Stations &amp; Daily Wird">
+          🗺️ المحطات <span id="taskCountText" class="mono">0/0</span> <span id="expandArrow">▾</span>
         </button>
       </div>
     </div>
@@ -123,7 +125,14 @@
           <svg class="mini-ring-svg" id="miniRingSvg" viewBox="-50 -50 100 100"></svg>
           <div class="mini-hex-content">
             <div class="mini-hex-top">
-              <div class="mini-glass"><i class="mini-glass-tea" id="miniTeaFill"></i></div>
+              <svg class="mini-compass-svg" viewBox="0 0 40 40" aria-hidden="true">
+                <circle cx="20" cy="20" r="17" fill="rgba(12,34,34,0.75)" stroke="#e5b84b" stroke-width="2.5"></circle>
+                <g class="compass-needle" id="miniCompassNeedle">
+                  <polygon points="20,6 23.5,20 20,23 16.5,20" fill="#e85a4f"></polygon>
+                  <polygon points="20,34 23.5,20 20,17 16.5,20" fill="#fdf6e3"></polygon>
+                </g>
+                <circle cx="20" cy="20" r="2.8" fill="#f6c945"></circle>
+              </svg>
               <span class="mini-dot" id="miniDot"></span>
             </div>
             <span class="mini-clock mono" id="miniClock">0:00:00</span>
@@ -142,20 +151,33 @@
       <!-- شريط علوي هادي + شريط إنجاز رفيع -->
       <div class="todo-header ws-header" data-tip="اسحب لتحريك التايمر" data-tip-en="Drag to move widget">
         <div class="ws-header-top">
-          <span class="ws-title" id="noteDayLabel">مهام النهاردة</span>
+          <span class="ws-title" id="noteDayLabel">محطات اليوم</span>
           <span class="ws-pct-pill mono" id="dailyPctBadge">0%</span>
-          <button class="ws-newday-btn" id="newDayBtn" type="button" data-tip="مسح مهام اليوم والبدء من جديد" data-tip-en="Start Fresh Day">يوم جديد</button>
+          <button class="ws-newday-btn" id="newDayBtn" type="button" data-tip="مسح محطات اليوم والبدء من جديد" data-tip-en="Start Fresh Journey Day">يوم جديد</button>
         </div>
         <div class="ws-header-progress">
-          <span class="ws-motive" id="dailyMotiveText">جاهز تبدأ؟ اكتب أول مهمة وانطلق 🚀</span>
+          <span class="ws-motive" id="dailyMotiveText">جاهز تنطلق؟ اكتب أول محطة وابدأ رحلتك 🧭</span>
           <div class="ws-progress-track"><i class="ws-progress-fill" id="dailyProgressFill"></i></div>
         </div>
       </div>
 
+      <!-- شريط رحلة سَعْي السريع (يفتح جواز السفر) -->
+      <button class="ws-journey-strip" id="wsJourneyStrip" type="button" data-tip="افتح خريطة الرحلة وجواز السفر" data-tip-en="Open Journey Map &amp; Passport">
+        <div class="ws-journey-top">
+          <span id="wsJourneyRank">🌱 مسافر جديد · 0 كم</span>
+          <span class="ws-journey-coins mono" id="wsJourneyCoins">🪙 0</span>
+        </div>
+        <div class="ws-journey-track"><i class="ws-journey-fill" id="wsJourneyFill"></i></div>
+        <div class="ws-journey-sub">
+          <span id="wsJourneyNext">المحطة الجاية: الإسكندرية</span>
+          <span id="wsJourneyStamps">0/13 ختم</span>
+        </div>
+      </button>
+
       <!-- تبويبات الكشكول: المهام | الورد | ملاحظات -->
       <div class="ws-tabs" role="tablist">
         <button class="ws-tab-btn active" id="wsTabTasksBtn" type="button" role="tab" aria-selected="true">
-          <span>📝 المهام</span>
+          <span>🗺️ المحطات</span>
           <span class="ws-tab-badge mono" id="wsTasksBadge">0/0</span>
         </button>
         <button class="ws-tab-btn" id="wsTabHabitsBtn" type="button" role="tab" aria-selected="false">
@@ -163,7 +185,7 @@
           <span class="ws-tab-badge mono" id="wsHabitsBadge">0/0</span>
         </button>
         <button class="ws-tab-btn" id="wsTabNotesBtn" type="button" role="tab" aria-selected="false">
-          <span>📌 ملاحظات</span>
+          <span>📌 المذكرة</span>
           <span class="ws-tab-badge mono" id="wsNotesBadge">0</span>
         </button>
       </div>
@@ -183,8 +205,8 @@
         <!-- كارت إضافة مهمة نظيف -->
         <div class="ws-composer">
           <div class="ws-composer-row">
-            <input class="ws-input" id="quickTaskInput" placeholder="اكتب مهمتك... (مثلاً: مراجعة شابتر 3)" maxlength="75">
-            <button class="ws-add-btn" id="addTaskBtn" type="button" data-tip="إضافة المهمة" data-tip-en="Add Task">+ أضف</button>
+            <input class="ws-input" id="quickTaskInput" placeholder="اكتب محطة جديدة... (مثلاً: مراجعة شابتر 3)" maxlength="75">
+            <button class="ws-add-btn" id="addTaskBtn" type="button" data-tip="إضافة المحطة" data-tip-en="Add Station">+ أضف</button>
           </div>
           <div class="ws-composer-meta">
             <div class="quick-dur-row ws-dur-group" id="quickDurRow">
@@ -228,8 +250,8 @@
       <!-- التبويب التالت: ملاحظات وتذكير سريع -->
       <div class="ws-pane" id="wsPaneNotes" role="tabpanel">
         <div class="ws-notes-head">
-          <span class="ws-habits-hint">أفكارك السريعة وتذكيراتك</span>
-          <button class="ws-expand-notes-btn" id="openNotesBoardBtn" type="button" data-tip="فتح بورد الملاحظات الكبير" data-tip-en="Open Notes Board">⤢ بورد الملاحظات</button>
+          <span class="ws-habits-hint">أفكارك السريعة وتذكيرات الرحلة</span>
+          <button class="ws-expand-notes-btn" id="openNotesBoardBtn" type="button" data-tip="فتح مذكرة الرحلة كاملة" data-tip-en="Open Journey Notes Board">⤢ مذكرة الرحلة</button>
         </div>
 
         <div class="ws-note-composer">
@@ -262,7 +284,7 @@
 
       <!-- شريط سفلي هادي ومختصر -->
       <div class="ws-footer">
-        <button class="weekly-goal-banner ws-goal-pill" id="weeklyGoalBanner" type="button" data-tip="افتح لوحة الإنجاز وعدّل هدف الأسبوع" data-tip-en="Edit Weekly Goal">
+        <button class="weekly-goal-banner ws-goal-pill" id="weeklyGoalBanner" type="button" data-tip="افتح سجل الرحلة وعدّل هدف الأسبوع" data-tip-en="Open Journey Log &amp; Weekly Goal">
           <span>🎯</span>
           <span class="weekly-goal-text" id="weeklyGoalBannerText">هدف الأسبوع: دوس تحدد هدفك...</span>
         </button>

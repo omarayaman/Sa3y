@@ -29,9 +29,9 @@ const btnsEl = document.getElementById('popBtns');
 const closeXBtn = document.getElementById('popCloseX');
 
 const REWARD_MOTIVES = [
-  'المكافأة بعد الشغل، مش قبله',
-  'مهمة واحدة تخلص أحسن من عشرة مفتوحين',
-  'اللي بدأته يستاهل يتخلّص',
+  'الاستراحة بعد السَّعْي، مش قبله',
+  'محطة واحدة تختمها أحسن من عشرة مفتوحين',
+  'اللي بدأته يستاهل تكمّله للآخر',
   'خطوة خطوة، ربنا يبارك في وقتك',
 ];
 
@@ -298,7 +298,7 @@ function renderOrderSlipsStage(rewardsList, streak) {
   btnsEl.innerHTML = '';
   ahwagiSceneEl.style.display = 'flex';
   msgEl.textContent = '';
-  subEl.textContent = 'اختار مكافأة من التلاتة:';
+  subEl.textContent = 'اختار تذكرة استراحة من التلاتة:';
   motiveEl.style.display = 'none';
 
   const pickThree = shuffleArray(rewardsList).slice(0, 3);
@@ -310,17 +310,20 @@ function renderOrderSlipsStage(rewardsList, streak) {
   pickThree.forEach((item, idx) => {
     const slip = document.createElement('button');
     slip.type = 'button';
-    slip.className = 'order-slip';
+    slip.className = 'order-slip boarding-pass';
     slip.style.animationDelay = `${idx * 85}ms`;
 
-    const slipNo = document.createElement('div');
-    slipNo.className = 'order-slip-no mono';
+    const banner = document.createElement('div');
+    banner.className = 'boarding-pass-banner';
+    const bLabel = document.createElement('span');
+    bLabel.textContent = 'تذكرة الواحة';
     const numSpan = document.createElement('span');
+    numSpan.className = 'mono';
     numSpan.dir = 'ltr';
     numSpan.style.unicodeBidi = 'isolate';
     numSpan.textContent = `#${100 + Math.floor(Math.random() * 899)}`;
-    slipNo.textContent = 'بطاقة ';
-    slipNo.appendChild(numSpan);
+    banner.appendChild(bLabel);
+    banner.appendChild(numSpan);
 
     const artBox = document.createElement('div');
     artBox.className = 'reward-art-host reward-art-card';
@@ -328,20 +331,24 @@ function renderOrderSlipsStage(rewardsList, streak) {
       window.mountRewardArt(artBox, item.icon || 'tea', { size: 'card', animate: true });
     }
 
+    const perf = document.createElement('div');
+    perf.className = 'boarding-pass-perf';
+
     const title = document.createElement('div');
     title.className = 'order-slip-title';
     title.textContent = item.title;
 
     const sub = document.createElement('div');
     sub.className = 'order-slip-sub';
-    sub.textContent = item.sub || 'استراحة مستحقة';
+    sub.textContent = item.sub || 'استراحة مستحقة ✓';
 
     const bar = document.createElement('div');
     bar.className = 'loot-card-bar';
     bar.style.background = REWARD_COLORS[item.color] || REWARD_COLORS.blue;
 
-    slip.appendChild(slipNo);
+    slip.appendChild(banner);
     slip.appendChild(artBox);
+    slip.appendChild(perf);
     slip.appendChild(title);
     slip.appendChild(sub);
     slip.appendChild(bar);
@@ -353,12 +360,12 @@ function renderOrderSlipsStage(rewardsList, streak) {
       slip.classList.add('is-stamped');
       const stamp = document.createElement('span');
       stamp.className = 'slip-stamp';
-      stamp.textContent = 'اختيار موفق! ✓';
+      stamp.textContent = 'استراحة مستحقة ✓';
       slip.appendChild(stamp);
       [...slipsBox.children].forEach((el) => {
         if (el !== slip) el.style.opacity = '0.35';
       });
-      setBubble(`«${item.title}» استمتع بوقتك 🙌`);
+      setBubble(`«${item.title}» استمتع باستراحتك 🙌`);
       startPopupCharAnim('cheer');
       setTimeout(() => {
         renderPopup({ kind: 'reward', reward: item, streak }, false);
@@ -374,7 +381,7 @@ function renderOrderSlipsStage(rewardsList, streak) {
     const rerollBtn = document.createElement('button');
     rerollBtn.type = 'button';
     rerollBtn.className = 'pbtn gold';
-    rerollBtn.textContent = '🔄 اقتراحات تانية';
+    rerollBtn.textContent = '🔄 تذاكر تانية';
     rerollBtn.addEventListener('click', () => {
       playChime('switch');
       renderOrderSlipsStage(rewardsList, streak);
@@ -384,7 +391,7 @@ function renderOrderSlipsStage(rewardsList, streak) {
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
     allBtn.className = 'pbtn alt';
-    allBtn.textContent = '📋 كل المكافآت';
+    allBtn.textContent = '📋 كل الاستراحات';
     allBtn.addEventListener('click', () => {
       playChime('switch');
       renderAllRewardsGrid(rewardsList, streak);
@@ -416,7 +423,7 @@ function renderAllRewardsGrid(rewardsList, streak) {
   btnsEl.innerHTML = '';
   ahwagiSceneEl.style.display = 'none';
   msgEl.textContent = '';
-  subEl.textContent = 'اختار مكافأتك من القائمة:';
+  subEl.textContent = 'اختار استراحتك من القائمة:';
   motiveEl.style.display = 'none';
 
   const grid = document.createElement('div');
@@ -510,11 +517,11 @@ async function renderPopup(data, withSound = true) {
   setBubble('');
   renderStreakBadge(0);
 
-  // 0. تذكير من كشكول الملاحظات
+  // 0. تذكير من مذكرة الرحلة
   if (data.kind === 'note-reminder') {
     const note = data.note || {};
     titleBarEl.className = 'ahwa-sign-header';
-    titleEl.textContent = '🔔 تذكير من كشكولك';
+    titleEl.textContent = '🔔 تذكير من مذكرة الرحلة';
     startPopupCharAnim('play');
     setBubble('ميعاد التذكير وصل! 🔔');
     msgEl.textContent = note.title || 'ملاحظة سريعة';
@@ -574,7 +581,7 @@ async function renderPopup(data, withSound = true) {
     const openBtn = document.createElement('button');
     openBtn.type = 'button';
     openBtn.className = 'pbtn alt';
-    openBtn.textContent = '📌 الملاحظات';
+    openBtn.textContent = '📌 مذكرة الرحلة';
     openBtn.addEventListener('click', () => {
       window.timerAPI.openNotes(note.id ? { editId: note.id } : null);
       window.timerAPI.closePopup();
@@ -784,19 +791,19 @@ async function renderPopup(data, withSound = true) {
     return;
   }
 
-  // 1ب. انتهاء وقت الراحة / المكافأة
+  // 1ب. انتهاء وقت الواحة / الاستراحة
   if (data.kind === 'break-ended') {
     titleBarEl.className = 'ahwa-sign-header is-green';
-    titleEl.textContent = '⏰ وقت الراحة خلص!';
+    titleEl.textContent = '⏰ وقت الواحة خلص!';
     startPopupCharAnim('stretch');
-    setBubble('يلا نرجع نكمّل بنشاط! 💪');
-    msgEl.textContent = 'وقت الاستراحة خلص';
-    subEl.textContent = 'استعدت نشاطك؟ يلا نرجع نكمّل شغلنا وربنا يبارك في وقتك';
+    setBubble('استعدّيت؟ يلا نكمّل الرحلة! 🧭');
+    msgEl.textContent = 'انتهت الاستراحة — جاهز نكمّل الرحلة؟';
+    subEl.textContent = 'استعدت نشاطك؟ يلا نرجع نكمّل خطواتنا وربنا يبارك في وقتك';
     motiveEl.textContent = 'الاستمرارية تصنع الفرق';
 
     const backToWorkBtn = document.createElement('button');
     backToWorkBtn.className = 'pbtn';
-    backToWorkBtn.textContent = '🚀 يلا نرجع للشغل';
+    backToWorkBtn.textContent = '🧭 يلا نكمل الرحلة';
     backToWorkBtn.addEventListener('click', () => window.timerAPI.closePopup());
 
     const extraBtn = document.createElement('button');
@@ -964,7 +971,7 @@ async function renderPopup(data, withSound = true) {
     setBubble('خلّصتها ولا نزوّد شوية؟');
     msgEl.textContent = task.name;
     subEl.textContent = task.reward
-      ? `مكافأتك مستنياك: ${task.reward.title}`
+      ? `استراحتك مستنياك: ${task.reward.title}`
       : 'المدة المحددة خلصت — علّم لو خلّصتها أو زوّد دقايق';
     motiveEl.textContent = 'اللي بدأته يستاهل يتخلّص';
 
@@ -1003,17 +1010,17 @@ async function renderPopup(data, withSound = true) {
     return;
   }
 
-  // 5. القهوجي جه! (اختيار بون من 3 بونات مشرشرة مباشرة بعد دخول القهوجي)
+  // 5. تذكرة الواحة (اختيار استراحة من 3 تذاكر)
   if (data.kind === 'reward-choice') {
     popupStage = 'chest';
     titleBarEl.className = 'ahwa-sign-header';
-    titleEl.textContent = 'عاش! وقت المكافأة 🎁';
+    titleEl.textContent = '🏝️ وصلت للواحة! وقت الاستراحة';
     const shout =
       data.source === 'task' && data.taskName
-        ? `أنجزت «${data.taskName}» — تستاهل استراحة حلوة 👏`
+        ? `ختمت محطة «${data.taskName}» — تستاهل استراحة حلوة 👏`
         : data.source === 'eod'
-          ? 'ما شاء الله خلّصت يومك كله! تستاهل مكافأة كبيرة 🎉'
-          : 'عاش! عدّت ساعة تركيز كاملة — اختار مكافأتك 👏';
+          ? 'ما شاء الله ختمت كل محطات يومك! تستاهل استراحة كبيرة 🎉'
+          : 'عاش! عدّت ساعة تركيز كاملة — اختار تذكرة استراحتك 🏝️';
 
     startPopupCharAnim('ahwagi-enter');
     setBubble(shout);
@@ -1023,7 +1030,7 @@ async function renderPopup(data, withSound = true) {
     const safeList =
       Array.isArray(rewardsList) && rewardsList.length > 0
         ? rewardsList
-        : [{ title: 'شاي بالنعناع', sub: '٥ دقايق على رواقة', icon: 'tea', color: 'green' }];
+        : [{ title: 'مشروب دافي', sub: '15 دقيقة على رواقة', icon: 'tea', color: 'green' }];
 
     renderOrderSlipsStage(safeList, data.streak);
     motiveEl.style.display = 'inline-block';
@@ -1034,17 +1041,17 @@ async function renderPopup(data, withSound = true) {
     return;
   }
 
-  // 6. التحلية (نهاية اليوم)
+  // 6. إنجاز نهاية اليوم
   if (data.kind === 'eod') {
     const taskReward = data.reward || null;
     titleBarEl.className = 'ahwa-sign-header';
-    titleEl.textContent = 'الحمد لله — إنجاز اليوم اكتمل!';
+    titleEl.textContent = '🏆 ما شاء الله — ختمت محطات اليوم!';
     startPopupCharAnim('cheer');
     setBubble('يوم جميل ومليان إنجاز 🎉');
-    msgEl.textContent = 'خلصت كل مهامك النهاردة!';
+    msgEl.textContent = 'ختمت كل محطاتك النهاردة!';
     subEl.textContent = taskReward
-      ? `مكافأة نهاية اليوم: ${taskReward.title}${taskReward.sub ? ' — ' + taskReward.sub : ''}`
-      : 'الحمد لله على التوفيق والإنجاز — اختار اللي يريّحك';
+      ? `استراحة اليوم: ${taskReward.title}${taskReward.sub ? ' — ' + taskReward.sub : ''}`
+      : 'الحمد لله على التوفيق والإنجاز — اختار الاستراحة اللي تريّحك';
     motiveEl.textContent = 'الحمد لله الذي بنعمته تتم الصالحات';
     renderStreakBadge(data.streak);
 
@@ -1055,7 +1062,7 @@ async function renderPopup(data, withSound = true) {
 
     const pickBtn = document.createElement('button');
     pickBtn.className = 'pbtn gold';
-    pickBtn.textContent = 'اختار مكافأة اليوم 🎁';
+    pickBtn.textContent = 'اختار استراحة اليوم 🏝️';
     pickBtn.addEventListener('click', () => {
       playChime('switch');
       renderPopup({ kind: 'reward-choice', source: 'eod', streak: data.streak }, false);
@@ -1077,9 +1084,9 @@ async function renderPopup(data, withSound = true) {
   };
 
   titleBarEl.className = 'ahwa-sign-header';
-  titleEl.textContent = 'مكافأتك جاهزة!';
+  titleEl.textContent = '🏝️ تذكرة الواحة جاهزة!';
   startPopupCharAnim('cheer');
-  setBubble(`«${reward.title}» استمتع بوقتك 🙌`);
+  setBubble(`«${reward.title}» استمتع باستراحتك 🙌`);
   const heroBox = document.createElement('div');
   heroBox.id = 'rewardHeroBox';
   heroBox.className = 'reward-art-host reward-art-hero';
@@ -1088,7 +1095,7 @@ async function renderPopup(data, withSound = true) {
   }
   bodyEl.insertBefore(heroBox, msgEl);
   msgEl.textContent = reward.title;
-  subEl.textContent = reward.sub || 'التايمر مستنّيك لحد ما ترجع ✨';
+  subEl.textContent = reward.sub || 'البوصلة مستنّياك لحد ما ترجع بنشاط ✨';
   motiveEl.textContent = pickRandomMotive();
   renderStreakBadge(data.streak);
 
@@ -1175,7 +1182,7 @@ async function renderPopup(data, withSound = true) {
 
   const backBtn = document.createElement('button');
   backBtn.className = 'pbtn alt';
-  backBtn.textContent = 'أختار مكافأة تانية';
+  backBtn.textContent = 'أختار تذكرة تانية';
   backBtn.addEventListener('click', () => {
     playChime('switch');
     renderPopup({ kind: 'reward-choice', source: 'hourly', streak: data.streak }, false);

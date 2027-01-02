@@ -1,57 +1,30 @@
 /**
  * src/welcome.js
  * -----------------------------------------------------------------------------
- * كود بطاقة بداية اليوم + تشيك "صليت النهاردة؟" اللي بيظهر عند فتح البرنامج.
- * عند تعليم أي صلاة بتظهر دعوة لطيفة مباشرة!
+ * نافذة بداية اليوم المتدرجة (خطوتين بالترتيب داخل نفس النافذة):
+ *  1. تشيك الصلوات أولاً (بطقم الصلاة)
+ *  2. تحديد هدف الأسبوع ومحطات اليوم (بطقم الرحلة الكاجوال)
+ * بدون دعاء العمل هنا — دعاء العمل يظهر منفصلاً على الودجت بعد إغلاق النافذة
+ * وانتهاء أي تذكير أذكار مستحق!
  */
 
 const greetingEl = document.getElementById('welcomeGreeting');
 const buddyCanvas = document.getElementById('welcomeBuddy');
 const welcomeBuddyHost = document.getElementById('welcomeBuddyHost');
+const welcomeBuddyPlanHost = document.getElementById('welcomeBuddyPlanHost');
 const headlineEl = document.getElementById('welcomeHeadline');
 const subEl = document.getElementById('welcomeSub');
 const prayerPillEl = document.getElementById('welcomePrayerPill');
-const welcomeOpeningDuaTextEl = document.getElementById('welcomeOpeningDuaText');
-const welcomeOpeningDuaSourceEl = document.getElementById('welcomeOpeningDuaSource');
-const welcomeDuaNextBtn = document.getElementById('welcomeDuaNextBtn');
-
-const WELCOME_OPENING_DUAS = [
-  {
-    text: 'اللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي، وَعَلِّمْنِي مَا يَنْفَعُنِي، وَزِدْنِي عِلْمًا.',
-    source: 'رواه الترمذي وابن ماجه',
-  },
-  {
-    text: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا.',
-    source: 'رواه ابن ماجه',
-  },
-  {
-    text: 'اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا.',
-    source: 'رواه ابن حبان',
-  },
-  {
-    text: 'رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي، وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي يَفْقَهُوا قَوْلِي.',
-    source: 'سورة طه: 25–28',
-  },
-];
-let welcomeDuaIdx = Math.floor(Math.random() * WELCOME_OPENING_DUAS.length);
-function renderWelcomeOpeningDua() {
-  const item = WELCOME_OPENING_DUAS[welcomeDuaIdx % WELCOME_OPENING_DUAS.length];
-  if (welcomeOpeningDuaTextEl) welcomeOpeningDuaTextEl.textContent = item.text;
-  if (welcomeOpeningDuaSourceEl) welcomeOpeningDuaSourceEl.textContent = item.source;
-}
-renderWelcomeOpeningDua();
-if (welcomeDuaNextBtn) {
-  welcomeDuaNextBtn.addEventListener('click', () => {
-    welcomeDuaIdx = (welcomeDuaIdx + 1) % WELCOME_OPENING_DUAS.length;
-    renderWelcomeOpeningDua();
-  });
-}
-
 const prayerChipsEl = document.getElementById('welcomePrayerChips');
 const duaBoxEl = document.getElementById('welcomeDuaBox');
 
-const goalCardEl = document.getElementById('welcomeGoalCard');
-const tasksCardEl = document.getElementById('welcomeTasksCard');
+const stepperEl = document.getElementById('welcomeStepper');
+const stepDot1 = document.getElementById('welcomeStepDot1');
+const stepDot2 = document.getElementById('welcomeStepDot2');
+const stepLineEl = document.getElementById('welcomeStepLine');
+const stepPrayersPanel = document.getElementById('welcomeStepPrayers');
+const stepPlanPanel = document.getElementById('welcomeStepPlan');
+
 const goalInput = document.getElementById('welcomeGoalInput');
 const saveGoalBtn = document.getElementById('saveWelcomeGoalBtn');
 const welcomeGoalSavedTag = document.getElementById('welcomeGoalSavedTag');
@@ -59,6 +32,7 @@ const taskNameInput = document.getElementById('welcomeTaskName');
 const taskMinsInput = document.getElementById('welcomeTaskMins');
 const addBtn = document.getElementById('welcomeAddBtn');
 const taskListEl = document.getElementById('welcomeTaskList');
+const backBtn = document.getElementById('welcomeBackBtn');
 const startDayBtn = document.getElementById('startDayBtn');
 const laterBtn = document.getElementById('laterBtn');
 const closeXBtn = document.getElementById('closeWelcomeX');
@@ -76,10 +50,16 @@ let currentPrayersDone = {};
 let prayerScheduleList = [];
 let lastSavedWelcomeGoal = '';
 let welcomeGoalDebounce = null;
-
 let welcomeIsPrayerOnly = false;
+let currentStep = 1; // 1 = prayers, 2 = plan
+
 if (welcomeBuddyHost && window.mountAhwagi3D) {
   window.mountAhwagi3D(welcomeBuddyHost, { mode: 'full', state: 'serve' });
+  if (window.setAhwagiOutfit) window.setAhwagiOutfit(welcomeBuddyHost, 'prayer');
+}
+if (welcomeBuddyPlanHost && window.mountAhwagi3D) {
+  window.mountAhwagi3D(welcomeBuddyPlanHost, { mode: 'full', state: 'serve' });
+  if (window.setAhwagiOutfit) window.setAhwagiOutfit(welcomeBuddyPlanHost, 'casual');
 }
 
 function setGreetingByHour() {
@@ -90,6 +70,55 @@ function setGreetingByHour() {
     greetingEl.textContent = 'أهلاً بيك — يومك بركة! 🌤️';
   } else {
     greetingEl.textContent = 'مساء الخير — ربنا يبارك في وقتك! 🌙';
+  }
+}
+
+function setWelcomeStep(step) {
+  currentStep = welcomeIsPrayerOnly ? 1 : step === 2 ? 2 : 1;
+
+  if (stepperEl) {
+    stepperEl.style.display = welcomeIsPrayerOnly ? 'none' : 'flex';
+  }
+  if (stepDot1 && stepDot2 && stepLineEl) {
+    stepDot1.classList.toggle('active', currentStep === 1);
+    stepDot1.classList.toggle('done', currentStep === 2);
+    stepDot2.classList.toggle('active', currentStep === 2);
+    stepLineEl.classList.toggle('done', currentStep === 2);
+  }
+
+  if (stepPrayersPanel) {
+    stepPrayersPanel.style.display = currentStep === 1 ? 'flex' : 'none';
+  }
+  if (stepPlanPanel) {
+    stepPlanPanel.style.display = currentStep === 2 ? 'flex' : 'none';
+  }
+
+  if (welcomeIsPrayerOnly) {
+    if (backBtn) backBtn.style.display = 'none';
+    startDayBtn.textContent = 'الحمد لله — يلا نكمّل ✨';
+    laterBtn.style.display = 'none';
+  } else if (currentStep === 1) {
+    if (backBtn) backBtn.style.display = 'none';
+    startDayBtn.textContent = 'التالي: حدّد محطات اليوم 🧭';
+    laterBtn.style.display = '';
+    laterBtn.textContent = 'بعدين';
+  } else {
+    if (backBtn) backBtn.style.display = '';
+    startDayBtn.textContent = 'توكّلنا على الله — جاهز 🚀';
+    laterBtn.style.display = '';
+    laterBtn.textContent = 'بعدين';
+    setTimeout(() => {
+      if (taskNameInput) taskNameInput.focus();
+    }, 60);
+  }
+
+  if (welcomeBuddyHost && window.setAhwagiOutfit && currentStep === 1) {
+    window.setAhwagiOutfit(welcomeBuddyHost, 'prayer');
+    window.setAhwagiState(welcomeBuddyHost, 'serve');
+  }
+  if (welcomeBuddyPlanHost && window.setAhwagiOutfit && currentStep === 2) {
+    window.setAhwagiOutfit(welcomeBuddyPlanHost, 'casual');
+    window.setAhwagiState(welcomeBuddyPlanHost, 'serve');
   }
 }
 
@@ -143,7 +172,7 @@ function renderTasks(tasks) {
     const empty = document.createElement('li');
     empty.className = 'task-empty';
     empty.style.padding = '12px 6px';
-    empty.textContent = 'لسه ما ضفتش مهام — اكتب أول مهمة فوق';
+    empty.textContent = 'لسه ما ضفتش مهام — اكتب أول محطة فوق';
     taskListEl.appendChild(empty);
     return;
   }
@@ -231,7 +260,27 @@ goalInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') saveGoal();
 });
 
-startDayBtn.addEventListener('click', () => window.timerAPI.closeWelcome());
+if (stepDot1) {
+  stepDot1.addEventListener('click', () => {
+    if (!welcomeIsPrayerOnly) setWelcomeStep(1);
+  });
+}
+if (stepDot2) {
+  stepDot2.addEventListener('click', () => {
+    if (!welcomeIsPrayerOnly) setWelcomeStep(2);
+  });
+}
+if (backBtn) {
+  backBtn.addEventListener('click', () => setWelcomeStep(1));
+}
+
+startDayBtn.addEventListener('click', () => {
+  if (!welcomeIsPrayerOnly && currentStep === 1) {
+    setWelcomeStep(2);
+    return;
+  }
+  window.timerAPI.closeWelcome();
+});
 laterBtn.addEventListener('click', () => window.timerAPI.closeWelcome());
 closeXBtn.addEventListener('click', () => window.timerAPI.closeWelcome());
 
@@ -247,37 +296,24 @@ window.timerAPI.getWelcomeData().then((data) => {
   prayerScheduleList =
     data.prayer && Array.isArray(data.prayer.todayList) ? data.prayer.todayList : [];
 
+  if (buddyCanvas) buddyCanvas.style.display = 'none';
+
   if (data.mode === 'prayers-only') {
     welcomeIsPrayerOnly = true;
-    if (welcomeBuddyHost) {
-      welcomeBuddyHost.style.display = 'inline-flex';
-      if (window.setAhwagiOutfit) window.setAhwagiOutfit(welcomeBuddyHost, 'prayer');
-      window.setAhwagiState(welcomeBuddyHost, 'serve');
-    }
-    buddyCanvas.style.display = 'none';
     headlineEl.textContent = 'طمنّي — صلّيت النهاردة؟ 🕌';
-    subEl.textContent = 'طمني على صلاتك الأول وبعدها نكمّل شغل بالبركة';
-    goalCardEl.style.display = 'none';
-    tasksCardEl.style.display = 'none';
-    startDayBtn.textContent = 'الحمد لله — يلا نكمّل شغل ✨';
-    laterBtn.style.display = 'none';
+    subEl.textContent = 'طمني على صلاتك الأول وبعدها نكمّل رحلتك بالبركة';
+    setWelcomeStep(1);
   } else {
     welcomeIsPrayerOnly = false;
-    if (welcomeBuddyHost) {
-      welcomeBuddyHost.style.display = 'inline-flex';
-      if (window.setAhwagiOutfit) window.setAhwagiOutfit(welcomeBuddyHost, 'casual');
-      window.setAhwagiState(welcomeBuddyHost, 'serve');
-    }
-    buddyCanvas.style.display = 'none';
-    goalCardEl.style.display = 'block';
-    tasksCardEl.style.display = 'flex';
+    headlineEl.textContent = 'الخطوة ١: صلاتك أولاً 🕌';
+    subEl.textContent = 'علّم على الصلوات اللي صلّيتها وبعدها نحدّد محطات اليوم';
     renderTasks(data.tasks);
     if (data.weeklyGoal && data.weeklyGoal.text) {
       lastSavedWelcomeGoal = data.weeklyGoal.text.trim();
       goalInput.value = lastSavedWelcomeGoal;
       syncWelcomeGoalSavedUI();
     }
-    taskNameInput.focus();
+    setWelcomeStep(1);
   }
 
   renderPrayerCheckboxes();

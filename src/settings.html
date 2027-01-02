@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>الإعدادات ومواعيد الصلاة — سعي</title>
+  <title>إعدادات رحلة سَعْي ومواعيد الصلاة</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="settings-page">
@@ -10,7 +10,7 @@
     <div class="bunting-triangles" data-count="28"></div>
 
     <div class="ahwa-sign-header">
-      <span class="ahwa-sign-title">⚙ الإعدادات ومواعيد الصلاة</span>
+      <span class="ahwa-sign-title"><span class="sa3y-header-emblem">🧭</span><span>إعدادات رحلة سَعْي</span></span>
       <div style="display:flex; gap:5px;">
         <button class="close-x" id="minSettingsBtn" type="button" title="تصغير لشريط المهام">―</button>
         <button class="close-x" id="closeSettingsBtn" type="button" title="إغلاق">✕</button>
@@ -18,19 +18,19 @@
     </div>
 
     <div class="ahwa-tabs">
-      <button class="ahwa-tab-btn active" id="tabTimerBtn" type="button">⏱ التايمر والمكافآت</button>
+      <button class="ahwa-tab-btn active" id="tabTimerBtn" type="button">🧭 البوصلة والواحة</button>
       <button class="ahwa-tab-btn" id="tabPrayerBtn" type="button">🕌 مواعيد الصلاة</button>
     </div>
 
-    <!-- التبويب الأول: الصينية والحركة + المنيو -->
+    <!-- التبويب الأول: إعدادات البوصلة ورفيق الرحلة والواحة -->
     <div class="settings-content" id="tabTimerPane">
-      <!-- 1. استوديو رفيقك التفاعلي -->
+      <!-- 1. رفيق الرحلة التفاعلي -->
       <div class="ahwa-card playful-section buddy-studio-card">
-        <span class="ahwa-tag">🎭 رفيقك على المكتب</span>
-        <p class="section-playful-sub">اختار شكل رفيقك وروحه — وجرّب تدوس عليه!</p>
+        <span class="ahwa-tag">🧭 رفيق الرحلة</span>
+        <p class="section-playful-sub">اختار شكل رفيقك في الرحلة وروحه — وجرّب تدوس عليه!</p>
         <div class="buddy-studio-layout">
           <div class="buddy-preview-stage">
-            <div class="buddy-preview-bubble" id="settingsBuddyBubble">جاهز ننجز سوا! 💪</div>
+            <div class="buddy-preview-bubble" id="settingsBuddyBubble">جاهز نكمل رحلتنا سوا! 🧭</div>
             <div id="settingsBuddyPreview" class="ahwagi-3d-host settings-buddy-3d" data-tip="دوس عليا لتجربة الحركات ✨" data-tip-en="Click to preview poses ✨"></div>
             <span class="buddy-name-tag" id="settingsBuddyNameTag" style="display:none;"></span>
             <span class="buddy-preview-hint">دوس عليا لتجربة الحركات ✨</span>
@@ -38,7 +38,7 @@
 
           <div class="buddy-studio-controls">
             <div class="choice-field">
-              <label class="choice-label" for="buddyNameInput">اسم رفيقك (اختياري)</label>
+              <label class="choice-label" for="buddyNameInput">اسم رفيق الرحلة (اختياري)</label>
               <input class="px-input buddy-name-input" id="buddyNameInput" type="text" maxlength="20" placeholder="مثلاً: زيد، عمر، سلمى...">
             </div>
 
@@ -103,24 +103,24 @@
             </div>
 
             <div class="choice-field">
-              <span class="choice-label">حركة تصفير العداد</span>
+              <span class="choice-label">حركة تصفير البوصلة</span>
               <div class="choice-pill-group" data-bind-select="resetAnimSelect">
-                <button type="button" class="choice-pill active" data-val="stomp" aria-pressed="true">🦘 ينط فوق التايمر</button>
-                <button type="button" class="choice-pill" data-val="sweep" aria-pressed="false">🚶 يمسحه وهو ماشي</button>
+                <button type="button" class="choice-pill active" data-val="stomp" aria-pressed="true">🦘 ينط فوق البوصلة</button>
+                <button type="button" class="choice-pill" data-val="sweep" aria-pressed="false">🚶 يمسحها بهدوء</button>
               </div>
               <select class="px-input sr-only-select" id="resetAnimSelect">
-                <option value="stomp">ينط فوق التايمر (مرحة)</option>
-                <option value="sweep">يمسحها وهو ماشي (هادية)</option>
+                <option value="stomp">ينط فوق البوصلة (مرحة)</option>
+                <option value="sweep">يمسحها بهدوء (هادية)</option>
               </select>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 2. شكل ومظهر التايمر -->
+      <!-- 2. شكل ومظهر البوصلة -->
       <div class="ahwa-card playful-section tray-look-card">
-        <span class="ahwa-tag teal">🎨 شكل ومظهر التايمر</span>
-        <p class="section-playful-sub">ظبّط شكل العداد وألوانه على مزاجك</p>
+        <span class="ahwa-tag teal">🧭 شكل ومظهر البوصلة</span>
+        <p class="section-playful-sub">ظبّط شكل البوصلة وخامتها وألوان الرحلة على مزاجك</p>
         <div class="playful-choice-grid">
           <div class="choice-field">
             <span class="choice-label">الشكل</span>
@@ -135,16 +135,18 @@
           </div>
 
           <div class="choice-field">
-            <span class="choice-label">خامة التايمر</span>
+            <span class="choice-label">خامة البوصلة</span>
             <div class="choice-pill-group" data-bind-select="trayFinishSelect">
-              <button type="button" class="choice-pill active" data-val="brass" aria-pressed="true"><i class="swatch-dot sw-brass"></i> نحاسي</button>
-              <button type="button" class="choice-pill" data-val="cream" aria-pressed="false"><i class="swatch-dot sw-cream"></i> كريمي</button>
-              <button type="button" class="choice-pill" data-val="night" aria-pressed="false"><i class="swatch-dot sw-night"></i> ليلي</button>
+              <button type="button" class="choice-pill active" data-val="brass" aria-pressed="true"><i class="swatch-dot sw-brass"></i> نحاس ملكي</button>
+              <button type="button" class="choice-pill" data-val="emerald" aria-pressed="false"><i class="swatch-dot sw-emerald"></i> زمرد أندلسي</button>
+              <button type="button" class="choice-pill" data-val="desert" aria-pressed="false"><i class="swatch-dot sw-desert"></i> ليل صحراوي</button>
+              <button type="button" class="choice-pill is-locked-pill" data-val="sinai" id="finishSinaiPill" aria-pressed="false"><i class="swatch-dot sw-sinai"></i> شفق سيناء 🔒</button>
             </div>
             <select class="px-input sr-only-select" id="trayFinishSelect">
-              <option value="brass">نحاسي أصلي</option>
-              <option value="cream">كريمي</option>
-              <option value="night">ليلي</option>
+              <option value="brass">نحاس ملكي</option>
+              <option value="emerald">زمرد أندلسي</option>
+              <option value="desert">ليل صحراوي</option>
+              <option value="sinai">شفق سيناء (متجر الإنجاز)</option>
             </select>
           </div>
 
@@ -176,21 +178,21 @@
         </div>
       </div>
 
-      <!-- 3. سلوك البرنامج والتحديثات -->
+      <!-- 3. نظام الرحلة والتحديثات -->
       <div class="ahwa-card playful-section app-behavior-card">
-        <span class="ahwa-tag gold">⚡ سلوك البرنامج والتحديثات</span>
+        <span class="ahwa-tag gold">⚡ نظام الرحلة والتحديثات</span>
         <div class="toggle-pill-row">
           <label class="chk-label toggle-pill-card">
             <input type="checkbox" id="animationsEnabledChk" checked>
-            <span>حركات الشخصية والموشن جرافيك</span>
+            <span>حركات رفيق الرحلة والموشن جرافيك</span>
           </label>
           <label class="chk-label toggle-pill-card">
             <input type="checkbox" id="alwaysOnTopChk" checked>
-            <span>التايمر يفضل فوق كل النوافذ</span>
+            <span>البوصلة تفضل فوق كل النوافذ</span>
           </label>
           <label class="chk-label toggle-pill-card">
             <input type="checkbox" id="openAtLoginChk" checked>
-            <span>يفتح تلقائي أول ما أشغّل اللاب</span>
+            <span>يفتح تلقائي مع تشغيل الويندوز</span>
           </label>
         </div>
         <div class="version-bar-row">
@@ -203,19 +205,19 @@
       </div>
 
       <div class="ahwa-card">
-        <span class="ahwa-tag teal">⏱ أوقات التذكير</span>
-        <p class="section-playful-sub">ظبّط أوقات الراحة عشان عينيك وضهرك يفضلوا بخير 🧘</p>
+        <span class="ahwa-tag teal">⏱ إيقاع الرحلة والاستراحة</span>
+        <p class="section-playful-sub">ظبّط أوقات الراحة عشان تركيزك وصحتك يفضلوا في أحسن حال 🌿</p>
         <div class="intervals-grid">
           <div class="field">
-            <label for="standMinsInput">تذكير الحركة والاستراحة كل (دقيقة)</label>
+            <label for="standMinsInput">تذكير الحركة وتنشيط الجسم كل (دقيقة)</label>
             <input class="px-input" id="standMinsInput" type="number" min="1" step="1" value="30">
           </div>
           <div class="field">
-            <label for="rewardMinsInput">وقت المكافأة كل (دقيقة)</label>
+            <label for="rewardMinsInput">تذكرة الواحة (الاستراحة) كل (دقيقة)</label>
             <input class="px-input" id="rewardMinsInput" type="number" min="1" step="1" value="60">
           </div>
           <div class="field" style="grid-column: 1 / -1;">
-            <label for="breakMinsInput">مدة الاستراحة / المكافأة الافتراضية (دقيقة)</label>
+            <label for="breakMinsInput">مدة استراحة الواحة الافتراضية (دقيقة)</label>
             <input class="px-input" id="breakMinsInput" type="number" min="1" max="120" step="1" value="15">
           </div>
         </div>
@@ -234,16 +236,16 @@
       </div>
 
       <div class="ahwa-card">
-        <span class="ahwa-tag gold">🎁 قائمة المكافآت (<span id="rewardsCount">0</span>)</span>
-        <p class="section-playful-sub">دلّع نفسك بعد كل ساعة تركيز — تستاهل! 🎉</p>
+        <span class="ahwa-tag gold">🏝️ قائمة استراحات الواحة (<span id="rewardsCount">0</span>)</span>
+        <p class="section-playful-sub">الاستراحات اللي هتطلعلك في «تذكرة الواحة» بعد كل ساعة تركيز ✨</p>
         <div class="rewards-list" id="rewardsList"></div>
       </div>
 
       <div class="ahwa-card">
-        <span class="ahwa-tag">➕ إضافة مكافأة جديدة</span>
+        <span class="ahwa-tag">➕ إضافة استراحة جديدة للواحة</span>
         <div class="add-reward-grid">
-          <input class="px-input" id="newRewardTitle" placeholder="اسم المكافأة (مثلاً: كوباية قهوة أو استراحة)" maxlength="50">
-          <input class="px-input" id="newRewardSub" placeholder="وصف اختياري (مثلاً: 10 دقايق على رواقة)" maxlength="90">
+          <input class="px-input" id="newRewardTitle" placeholder="اسم الاستراحة (مثلاً: مشروب دافي أو تمشية)" maxlength="50">
+          <input class="px-input" id="newRewardSub" placeholder="وصف اختياري (مثلاً: 15 دقيقة على رواقة)" maxlength="90">
 
           <div class="picker-row">
             <span class="picker-label">الأيقونة:</span>
@@ -255,7 +257,7 @@
             <div class="picker-group" id="colorPicker"></div>
           </div>
 
-          <button class="pbtn alt" id="addRewardBtn" type="button">+ إضافة للقائمة</button>
+          <button class="pbtn alt" id="addRewardBtn" type="button">+ إضافة للواحة</button>
         </div>
       </div>
     </div>
@@ -298,8 +300,8 @@
 
     <div class="settings-footer">
       <div style="display:flex; gap:8px;">
-        <button class="pbtn" id="saveSettingsBtn" type="button">حفظ الإعدادات</button>
-        <button class="pbtn alt" id="openTxtBtn" type="button" title="فتح ملف rewards.txt في محرر النصوص">فتح rewards.txt</button>
+        <button class="pbtn" id="saveSettingsBtn" type="button">حفظ إعدادات الرحلة</button>
+        <button class="pbtn alt" id="openTxtBtn" type="button" title="فتح ملف rewards.txt في محرر النصوص">فتح ملف الاستراحات</button>
       </div>
       <span class="save-status" id="saveStatus"></span>
     </div>

@@ -1,0 +1,1320 @@
+/* ============================================================================
+   25. نظام تصميم عالم «رحلة سَعْي» (مطابق تماماً لـ sa3y-journey-mockup.html)
+   - يلغي كل بقايا البكسلات السوداء والخطوط المزدوجة واليافطة الصفراء والـ tags المائلة
+   - يوحّد الألوان والكروت والتبويبات والأزرار والجواز والخريطة والبوصلة وتذكرة الواحة
+   ============================================================================ */
+
+/* ============ 1. متغيرات الألوان الموحدة (فاتح / ليلي) ============ */
+:root {
+  --j-bg: #f4ecda;
+  --j-surface: #fdf9ef;
+  --j-surface-2: #efe3c8;
+  --j-ink: #241b12;
+  --j-muted: #6e5a42;
+  --j-border: rgba(94, 65, 34, 0.28);
+  --j-accent: #145c57;
+  --j-accent-soft: rgba(20, 92, 87, 0.12);
+  --j-gold: #c8942c;
+  --j-gold-bright: #f2c95f;
+  --j-rust: #b8422e;
+  --j-paper-line: rgba(138, 108, 68, 0.16);
+  --j-shadow: 0 12px 28px rgba(48, 32, 16, 0.11);
+  --j-shadow-sm: 0 4px 12px rgba(48, 32, 16, 0.08);
+}
+
+html.night {
+  --j-bg: #0c151f;
+  --j-surface: #142230;
+  --j-surface-2: #1c2e40;
+  --j-ink: #f3ead6;
+  --j-muted: #9eb3c6;
+  --j-border: rgba(212, 166, 64, 0.28);
+  --j-accent: #27a399;
+  --j-accent-soft: rgba(39, 163, 153, 0.16);
+  --j-gold: #d9aa43;
+  --j-gold-bright: #f8d87b;
+  --j-rust: #e0614c;
+  --j-paper-line: rgba(212, 166, 64, 0.12);
+  --j-shadow: 0 16px 36px rgba(0, 0, 0, 0.48);
+  --j-shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.34);
+}
+
+/* ============ 2. إخفاء زينة القهوة وتنعيم إطار النوافذ والهيدر ============ */
+.bunting-triangles,
+.ahwa-floor {
+  display: none !important;
+}
+
+.ahwa-window {
+  border: 1.5px solid var(--j-border) !important;
+  box-shadow: none !important;
+  color: var(--j-ink) !important;
+}
+
+.welcome-win.ahwa-window,
+.popup-win.ahwa-window,
+.salawat-win.ahwa-window {
+  border-radius: 20px !important;
+  box-shadow: var(--j-shadow) !important;
+  overflow: hidden !important;
+}
+
+.ahwa-wall,
+html.night .ahwa-wall {
+  background:
+    radial-gradient(circle at 85% 6%, rgba(242, 201, 95, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 12% 18%, rgba(20, 92, 87, 0.1) 0%, transparent 38%),
+    var(--j-bg) !important;
+}
+
+html.night .ahwa-wall {
+  background:
+    radial-gradient(circle at 85% 6%, rgba(248, 216, 123, 0.11) 0%, transparent 42%),
+    radial-gradient(circle at 12% 18%, rgba(39, 163, 153, 0.13) 0%, transparent 38%),
+    var(--j-bg) !important;
+}
+
+/* الهيدر الحديث — مطابق لكارت الرأس في الموكاب (بلا outline أصفر أو ظل أسود) */
+.ahwa-sign-header,
+html.night .ahwa-sign-header {
+  background: var(--j-surface) !important;
+  color: var(--j-ink) !important;
+  border: 1.5px solid var(--j-border) !important;
+  outline: none !important;
+  outline-offset: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: var(--j-shadow-sm) !important;
+  margin: 12px 14px 4px !important;
+  padding: 9px 14px !important;
+  gap: 10px !important;
+}
+
+.ahwa-sign-header.is-green,
+html.night .ahwa-sign-header.is-green {
+  border-color: rgba(20, 92, 87, 0.48) !important;
+  box-shadow: inset 0 3px 0 #145c57, var(--j-shadow-sm) !important;
+}
+
+html.night .ahwa-sign-header.is-green {
+  border-color: rgba(39, 163, 153, 0.5) !important;
+  box-shadow: inset 0 3px 0 #27a399, var(--j-shadow-sm) !important;
+}
+
+.ahwa-sign-title,
+html.night .ahwa-sign-title {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  color: var(--j-ink) !important;
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  text-shadow: none !important;
+  letter-spacing: 0 !important;
+}
+
+.sa3y-header-emblem {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #145c57;
+  color: #f2c95f;
+  border: 1.5px solid #d4a640;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex: none;
+}
+
+/* أزرار الهيدر والشارات — حديثة بدون حواف سوداء حادة */
+.ahwa-sign-header .close-x,
+.ahwa-sign-header .dash-nav-btn,
+html.night .ahwa-sign-header .close-x,
+html.night .dash-nav-btn {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid var(--j-border) !important;
+  background: var(--j-surface-2) !important;
+  color: var(--j-ink) !important;
+  box-shadow: none !important;
+  font-weight: 800 !important;
+  font-size: 12px !important;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.ahwa-sign-header .close-x:hover,
+.ahwa-sign-header .dash-nav-btn:hover,
+html.night .ahwa-sign-header .close-x:hover,
+html.night .dash-nav-btn:hover {
+  background: var(--j-accent-soft) !important;
+  border-color: var(--j-gold) !important;
+  color: var(--j-ink) !important;
+}
+
+.ahwa-sign-header .close-x:active,
+.ahwa-sign-header .dash-nav-btn:active {
+  transform: scale(0.95) !important;
+  box-shadow: none !important;
+}
+
+.ahwa-sign-header .close-x#closeDashBtn:hover,
+.ahwa-sign-header .close-x#closeSettingsBtn:hover,
+.ahwa-sign-header .close-x#closeWelcomeX:hover,
+.ahwa-sign-header .close-x#popCloseX:hover,
+html.night .ahwa-sign-header .close-x#closeDashBtn:hover,
+html.night .ahwa-sign-header .close-x#closeSettingsBtn:hover,
+html.night .ahwa-sign-header .close-x#popCloseX:hover {
+  background: #b8422e !important;
+  color: #fff8ec !important;
+  border-color: #b8422e !important;
+}
+
+.ahwa-sign-header .dash-week-chip,
+.dash-week-chip,
+html.night .dash-week-chip {
+  height: 30px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  border-radius: 10px !important;
+  border: 1.5px solid var(--j-border) !important;
+  background: var(--j-surface-2) !important;
+  color: var(--j-ink) !important;
+  box-shadow: none !important;
+  padding: 0 11px !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  font-family: 'Cairo', 'Dubai', 'Segoe UI', sans-serif !important;
+}
+
+.dash-streak-badge,
+html.night .dash-streak-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  border-radius: 11px !important;
+  border: 1.5px solid rgba(212, 166, 64, 0.7) !important;
+  background: rgba(212, 166, 64, 0.16) !important;
+  color: var(--j-ink) !important;
+  box-shadow: none !important;
+  padding: 4px 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 900 !important;
+}
+
+/* ============ 3. التبويبات الحديثة (مثل مبدّل الموكاب) ============ */
+.ahwa-tabs {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  padding: 6px 14px 4px !important;
+}
+
+.ahwa-tab-btn,
+.adhkar-cat-btn,
+html.night .ahwa-tab-btn,
+html.night .adhkar-cat-btn {
+  border-radius: 12px !important;
+  border: 1.5px solid var(--j-border) !important;
+  background: var(--j-surface) !important;
+  color: var(--j-muted) !important;
+  box-shadow: none !important;
+  padding: 7px 14px !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.ahwa-tab-btn:hover:not(.active),
+.adhkar-cat-btn:hover:not(.active),
+html.night .ahwa-tab-btn:hover:not(.active),
+html.night .adhkar-cat-btn:hover:not(.active) {
+  background: var(--j-surface-2) !important;
+  color: var(--j-ink) !important;
+  border-color: var(--j-gold) !important;
+}
+
+.ahwa-tab-btn.active,
+.adhkar-cat-btn.active {
+  background: #145c57 !important;
+  color: #fff8e7 !important;
+  border-color: #d4a640 !important;
+  box-shadow: 0 4px 14px rgba(20, 92, 87, 0.25) !important;
+  transform: none !important;
+}
+
+html.night .ahwa-tab-btn.active,
+html.night .adhkar-cat-btn.active {
+  background: #d4a640 !important;
+  color: #141a22 !important;
+  border-color: #f8d87b !important;
+  box-shadow: 0 4px 14px rgba(212, 166, 64, 0.28) !important;
+}
+
+/* ============ 4. توحيد الكروت والشارات والأزرار والمدخلات ============ */
+.ahwa-scroll-body,
+.settings-content {
+  padding: 10px 14px 14px !important;
+  gap: 12px !important;
+}
+
+.ahwa-card,
+html.night .ahwa-card,
+html.night .ahwa-card.playful-section {
+  background: var(--j-surface) !important;
+  color: var(--j-ink) !important;
+  border: 1.5px solid var(--j-border) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--j-shadow) !important;
+  padding: 13px 14px !important;
+}
+
+.ahwa-card.buddy-studio-card {
+  border-top: 3px solid var(--j-rust) !important;
+}
+.ahwa-card.tray-look-card {
+  border-top: 3px solid var(--j-accent) !important;
+}
+.ahwa-card.app-behavior-card {
+  border-top: 3px solid var(--j-gold) !important;
+}
+
+.ahwa-tag,
+html.night .ahwa-tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  transform: none !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(20, 92, 87, 0.26) !important;
+  box-shadow: none !important;
+  background: var(--j-accent-soft) !important;
+  color: var(--j-accent) !important;
+  padding: 3px 11px !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  margin-bottom: 8px !important;
+}
+
+.ahwa-tag.teal,
+html.night .ahwa-tag.teal {
+  background: var(--j-accent-soft) !important;
+  color: var(--j-accent) !important;
+  border-color: rgba(20, 92, 87, 0.3) !important;
+}
+
+.ahwa-tag.gold,
+html.night .ahwa-tag.gold {
+  background: rgba(212, 166, 64, 0.18) !important;
+  color: #8f5f0a !important;
+  border-color: rgba(200, 148, 44, 0.45) !important;
+}
+
+html.night .ahwa-tag.gold {
+  color: #f8d87b !important;
+  border-color: rgba(248, 216, 123, 0.42) !important;
+}
+
+/* الأزرار الحديثة الناعمة */
+.pbtn,
+.px-btn,
+.mini-btn {
+  border-radius: 11px !important;
+  border: 1.5px solid rgba(20, 92, 87, 0.28) !important;
+  box-shadow: 0 3px 10px rgba(20, 92, 87, 0.14) !important;
+  font-weight: 800 !important;
+  transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+}
+
+.pbtn {
+  background: #2f9e44 !important;
+  color: #fff !important;
+  border-color: rgba(25, 113, 44, 0.4) !important;
+}
+
+.pbtn.alt,
+html.night .pbtn.alt,
+.mini-btn,
+html.night .mini-btn {
+  background: var(--j-surface-2) !important;
+  color: var(--j-ink) !important;
+  border-color: var(--j-border) !important;
+  box-shadow: none !important;
+}
+
+.pbtn.alt:hover,
+.mini-btn:hover {
+  border-color: var(--j-gold) !important;
+  background: var(--j-accent-soft) !important;
+}
+
+.pbtn.gold,
+html.night .pbtn.gold {
+  background: #d4a640 !important;
+  color: #1f1708 !important;
+  border-color: #c8942c !important;
+}
+
+.px-btn {
+  background: #145c57 !important;
+  color: #fff8e7 !important;
+  border-color: rgba(212, 166, 64, 0.45) !important;
+}
+
+.mini-btn.active-goal {
+  background: #2f9e44 !important;
+  color: #fff !important;
+  border-color: rgba(25, 113, 44, 0.5) !important;
+}
+
+.mini-btn.danger {
+  background: #b8422e !important;
+  color: #fff !important;
+  border-color: #b8422e !important;
+}
+
+.pbtn:active:not(:disabled),
+.px-btn:active:not(:disabled),
+.mini-btn:active:not(:disabled) {
+  transform: scale(0.97) !important;
+  box-shadow: none !important;
+}
+
+.px-input,
+select.px-input,
+html.night .px-input {
+  border-radius: 10px !important;
+  border: 1.5px solid var(--j-border) !important;
+  background: var(--j-surface-2) !important;
+  color: var(--j-ink) !important;
+  box-shadow: none !important;
+}
+
+.px-input:focus {
+  outline: 2px solid var(--j-gold) !important;
+  outline-offset: -1px !important;
+  background: var(--j-surface) !important;
+}
+
+.settings-footer,
+html.night .settings-footer {
+  background: var(--j-surface) !important;
+  border-top: 1.5px solid var(--j-border) !important;
+  padding: 10px 14px !important;
+}
+
+.welcome-footer {
+  background: var(--j-surface) !important;
+  border-top: 1.5px solid var(--j-border) !important;
+  padding: 10px 14px !important;
+}
+
+/* تنعيم السبورة والكراسة وكروت الأذكار وصلوات البداية */
+.hero-chalkboard {
+  border-radius: 18px !important;
+  border: 2px solid #d4a640 !important;
+  box-shadow: var(--j-shadow) !important;
+  background: linear-gradient(145deg, #124f4b 0%, #165e57 52%, #0d3a36 100%) !important;
+}
+
+html.night .hero-chalkboard {
+  background: linear-gradient(145deg, #0d2b2e 0%, #143d41 55%, #0a1f24 100%) !important;
+  border-color: rgba(212, 166, 64, 0.55) !important;
+}
+
+.ahwa-notebook {
+  border-radius: 16px !important;
+  border: 1.5px solid var(--j-border) !important;
+  box-shadow: var(--j-shadow) !important;
+  background: var(--j-surface) !important;
+}
+
+.prayer-chip {
+  border-radius: 12px !important;
+  border: 1.5px solid var(--j-border) !important;
+  box-shadow: none !important;
+  background: var(--j-surface-2) !important;
+  color: var(--j-ink) !important;
+}
+
+.prayer-chip.checked {
+  background: #2f9e44 !important;
+  border-color: #2f9e44 !important;
+  color: #fff !important;
+}
+
+.welcome-prayer-pill {
+  border-radius: 12px !important;
+  border: 1.5px solid rgba(20, 92, 87, 0.25) !important;
+  background: var(--j-accent-soft) !important;
+  color: var(--j-accent) !important;
+  box-shadow: none !important;
+}
+
+.dua-toast {
+  border-radius: 12px !important;
+  border: 1.5px dashed rgba(47, 158, 68, 0.45) !important;
+  box-shadow: none !important;
+}
+
+.adhkar-card,
+html.night .adhkar-card {
+  border-radius: 16px !important;
+  border: 1.5px solid var(--j-border) !important;
+  box-shadow: var(--j-shadow-sm) !important;
+  background: var(--j-surface) !important;
+  color: var(--j-ink) !important;
+}
+
+.adhkar-count-pill {
+  border-radius: 999px !important;
+  border: 1.5px solid rgba(200, 148, 44, 0.55) !important;
+  box-shadow: none !important;
+}
+
+#tabAdhkarPane .adhkar-progress-card {
+  border-radius: 16px !important;
+  border: 1.5px solid rgba(200, 148, 44, 0.45) !important;
+  box-shadow: 0 8px 20px rgba(48, 32, 16, 0.12) !important;
+}
+
+html.night #tabAdhkarPane .adhkar-progress-card {
+  background: rgba(20, 34, 48, 0.96) !important;
+  border-color: rgba(212, 166, 64, 0.45) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48) !important;
+}
+
+/* ============ 5. خطوات بداية اليوم المتدرجة (Welcome 2-step) ============ */
+.welcome-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 2px 4px 4px;
+}
+
+.welcome-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--j-border);
+  background: var(--j-surface);
+  color: var(--j-muted);
+  font-family: 'Cairo', 'Dubai', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.welcome-step-pill .ws-num {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--j-surface-2);
+  color: var(--j-ink);
+  font-size: 11px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.welcome-step-pill.active {
+  background: #145c57;
+  color: #fff8e7;
+  border-color: #d4a640;
+  box-shadow: 0 4px 12px rgba(20, 92, 87, 0.24);
+}
+
+.welcome-step-pill.active .ws-num {
+  background: #f2c95f;
+  color: #142a28;
+}
+
+.welcome-step-pill.done {
+  background: rgba(47, 158, 68, 0.14);
+  border-color: rgba(47, 158, 68, 0.55);
+  color: #217a36;
+}
+
+.welcome-step-pill.done .ws-num {
+  background: #2f9e44;
+  color: #fff;
+}
+
+html.night .welcome-step-pill.done {
+  color: #8ee5a0;
+}
+
+.welcome-step-line {
+  width: 34px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--j-border);
+  transition: background 0.2s ease;
+}
+
+.welcome-step-line.done {
+  background: #2f9e44;
+}
+
+.welcome-step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+  min-height: 0;
+}
+
+.welcome-hero-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px !important;
+}
+
+/* ============ 6. البوصلة السداسية والخامات الأربع (مطابقة 100% للموكاب) ============ */
+.tray-compass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 1px;
+}
+
+.tray-compass-svg {
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.compass-needle {
+  transform-origin: 20px 20px;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.no-anim .compass-needle {
+  transition: none;
+}
+
+.tray-compass-wrap .orb-pct {
+  position: static !important;
+  transform: none !important;
+  font-size: 11px;
+  font-weight: 900;
+  color: #f8e29b;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.mini-compass-svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* 1. نحاس ملكي (brass) */
+.tray-smooth .tray-outer,
+.mini-pill.mini-hex .mini-outer {
+  background: linear-gradient(145deg, #ffe294 0%, #c8942c 48%, #6f4910 100%) !important;
+}
+.tray-smooth .tray-body,
+.mini-pill.mini-hex .mini-body {
+  background: radial-gradient(circle at 50% 35%, #2e2418 0%, #15100b 100%) !important;
+}
+
+/* 2. زمرد أندلسي (emerald) */
+.tray-smooth.finish-emerald .tray-outer,
+.mini-pill.mini-hex.finish-emerald .mini-outer,
+.tray-smooth.finish-night .tray-outer,
+.mini-pill.mini-hex.finish-night .mini-outer {
+  background: linear-gradient(145deg, #43b5a9 0%, #145c57 48%, #0a2d2a 100%) !important;
+}
+.tray-smooth.finish-emerald .tray-body,
+.mini-pill.mini-hex.finish-emerald .mini-body,
+.tray-smooth.finish-night .tray-body,
+.mini-pill.mini-hex.finish-night .mini-body {
+  background: radial-gradient(circle at 50% 35%, #123633 0%, #081817 100%) !important;
+}
+
+/* 3. ليل صحراوي (desert / cream legacy) */
+.tray-smooth.finish-desert .tray-outer,
+.tray-smooth.finish-cream .tray-outer,
+.mini-pill.mini-hex.finish-desert .mini-outer,
+.mini-pill.mini-hex.finish-cream .mini-outer {
+  background: linear-gradient(145deg, #6b88a8 0%, #243952 50%, #0e1824 100%) !important;
+}
+.tray-smooth.finish-desert .tray-body,
+.tray-smooth.finish-cream .tray-body,
+.mini-pill.mini-hex.finish-desert .mini-body,
+.mini-pill.mini-hex.finish-cream .mini-body {
+  background: radial-gradient(circle at 50% 35%, #1b2a3d 0%, #0b1118 100%) !important;
+}
+
+/* 4. شفق سيناء (sinai — متجر الإنجاز) */
+.tray-smooth.finish-sinai .tray-outer,
+.mini-pill.mini-hex.finish-sinai .mini-outer {
+  background: linear-gradient(145deg, #ffbe78 0%, #c75a45 48%, #472038 100%) !important;
+}
+.tray-smooth.finish-sinai .tray-body,
+.mini-pill.mini-hex.finish-sinai .mini-body {
+  background: radial-gradient(circle at 50% 35%, #3d2134 0%, #190e1a 100%) !important;
+}
+
+.swatch-dot.sw-emerald {
+  background: linear-gradient(135deg, #43b5a9, #145c57);
+}
+.swatch-dot.sw-desert {
+  background: linear-gradient(135deg, #6b88a8, #243952);
+}
+.swatch-dot.sw-sinai {
+  background: linear-gradient(135deg, #ffbe78, #c75a45, #472038);
+}
+
+.choice-pill.is-locked-pill {
+  opacity: 0.72;
+  border-style: dashed;
+}
+
+/* شريط رحلة سَعْي المصغّر داخل لوحة المحطات */
+.ws-journey-strip {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 11px;
+  margin-bottom: 2px;
+  border-radius: 12px;
+  border: 1.5px solid #d4a640;
+  background: linear-gradient(135deg, #0d4540 0%, #165e57 100%);
+  color: #fff6e0;
+  cursor: pointer;
+  text-align: right;
+  font-family: 'Cairo', 'Dubai', sans-serif;
+  box-shadow: 0 4px 12px rgba(13, 69, 64, 0.22);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.ws-journey-strip:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.ws-journey-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ws-journey-coins {
+  background: rgba(242, 201, 95, 0.22);
+  border: 1px solid rgba(242, 201, 95, 0.65);
+  color: #f8d87b;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.ws-journey-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.ws-journey-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f2c95f, #ffe58f);
+  transition: width 0.35s ease;
+}
+
+.ws-journey-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  color: #e8e0cc;
+  font-weight: 700;
+}
+
+/* ============ 7. تبويب «رحلتي وجواز السفر» (مطابق للموكاب 1:1) ============ */
+.journey-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.journey-pane > section {
+  flex: none;
+}
+
+/* كارت خريطة الرحلة */
+.journey-hero-card {
+  flex: none;
+  background: var(--j-surface);
+  border: 1.5px solid var(--j-border);
+  border-radius: 18px;
+  padding: 14px 16px;
+  color: var(--j-ink);
+  box-shadow: var(--j-shadow);
+}
+
+.journey-hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.journey-hero-title {
+  font-size: 15.5px;
+  font-weight: 900;
+  color: var(--j-ink);
+}
+
+.journey-hero-sub {
+  font-size: 11.5px;
+  color: var(--j-muted);
+  font-weight: 600;
+}
+
+.journey-badges-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.journey-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--j-accent-soft);
+  border: 1px solid rgba(20, 92, 87, 0.22);
+  color: var(--j-accent);
+  font-size: 11.5px;
+  font-weight: 900;
+}
+
+.journey-stat-chip.coin {
+  background: rgba(212, 166, 64, 0.16);
+  border-color: rgba(212, 166, 64, 0.65);
+  color: var(--j-ink);
+}
+
+.journey-map-wrap {
+  flex: none;
+  background: linear-gradient(180deg, rgba(212, 166, 64, 0.14) 0%, rgba(20, 92, 87, 0.08) 100%);
+  border: 1.5px solid var(--j-border);
+  border-radius: 14px;
+  padding: 6px 8px;
+  overflow: hidden;
+}
+
+html.night .journey-map-wrap {
+  background: linear-gradient(180deg, rgba(212, 166, 64, 0.08) 0%, rgba(16, 36, 48, 0.72) 100%);
+}
+
+.journey-map-svg {
+  width: 100%;
+  height: 152px;
+  display: block;
+}
+
+.station-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stationBeaconPulse 1.8s ease-in-out infinite;
+}
+
+html.no-anim .station-pulse {
+  animation: none;
+}
+
+@keyframes stationBeaconPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.48);
+    opacity: 0.22;
+  }
+}
+
+.journey-next-leg {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--j-ink);
+}
+
+.journey-leg-bar {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--j-surface-2);
+  overflow: hidden;
+}
+
+.journey-leg-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #145c57, #1f8a82, #d4a640);
+}
+
+/* ============ جواز السفر المفتوح بصفحتين كريميتين (مطابق للموكاب) ============ */
+.passport-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.passport-spread {
+  flex: none;
+  background: linear-gradient(135deg, #0d4540 0%, #165e57 50%, #0b3532 100%);
+  border: 2.5px solid #d4a640;
+  border-radius: 22px;
+  padding: 12px;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.28), inset 0 0 0 2px rgba(242, 201, 95, 0.22);
+}
+
+.passport-inner {
+  display: grid;
+  grid-template-columns: 1fr 14px 1.25fr;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.14);
+}
+
+.passport-page {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(20, 92, 87, 0.04) 0%, transparent 70%),
+    repeating-linear-gradient(45deg, rgba(200, 148, 44, 0.035) 0px, rgba(200, 148, 44, 0.035) 1px, transparent 1px, transparent 12px),
+    #fbf5e4;
+  color: #261d14;
+  border: 1px solid rgba(154, 122, 62, 0.35);
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.passport-spine {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.24) 0%, rgba(255, 255, 255, 0.22) 50%, rgba(0, 0, 0, 0.24) 100%);
+}
+
+.pp-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid rgba(200, 148, 44, 0.4);
+  padding-bottom: 7px;
+}
+
+.pp-republic {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #145c57;
+}
+
+.pp-title {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #123d39;
+}
+
+.pp-code {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #145c57;
+  color: #f2c95f;
+}
+
+.pp-identity-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.passport-portrait-frame {
+  width: 78px;
+  height: 92px;
+  flex: none;
+  border-radius: 12px;
+  border: 2px solid #145c57;
+  background: linear-gradient(180deg, #e9f2f0 0%, #d5e3df 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.pp-id-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: #261d14;
+  min-width: 0;
+}
+
+.pp-id-fields .pp-lbl {
+  color: rgba(38, 29, 20, 0.62);
+  font-weight: 700;
+}
+
+.pp-id-fields strong {
+  font-weight: 900;
+}
+
+.pp-title-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(184, 66, 46, 0.12);
+  color: #b8422e;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.pp-quote-box {
+  margin-top: auto;
+  border-radius: 10px;
+  border: 1.5px dashed rgba(200, 148, 44, 0.58);
+  background: rgba(242, 232, 207, 0.68);
+  padding: 7px 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-align: center;
+  color: #5c4318;
+  line-height: 1.5;
+}
+
+.passport-export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1.5px solid #d4a640;
+  background: #145c57;
+  color: #f6d57a;
+  font-family: 'Cairo', 'Dubai', sans-serif;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 7px 14px;
+  border-radius: 11px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(20, 92, 87, 0.22);
+}
+
+.passport-export-btn:hover {
+  filter: brightness(1.07);
+}
+
+/* الأختام الأصيلة متعددة الألوان والأشكال */
+.stamps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  align-items: center;
+  justify-items: center;
+}
+
+.rare-stamps-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  align-items: center;
+  justify-items: center;
+}
+
+.ink-stamp {
+  width: 100%;
+  min-height: 66px;
+  padding: 5px 4px;
+  border-radius: 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-weight: 900;
+  border: 2px dashed rgba(105, 84, 52, 0.36);
+  color: rgba(105, 84, 52, 0.62);
+  background: transparent;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.ink-stamp.unlocked {
+  opacity: 0.94;
+  mix-blend-mode: multiply;
+  transform: rotate(var(--stamp-rot, -4deg));
+}
+
+.ink-stamp.unlocked:hover {
+  transform: scale(1.06) rotate(0deg);
+  opacity: 1;
+}
+
+.ink-stamp.stamp-circle.unlocked {
+  border-radius: 999px;
+  aspect-ratio: 1 / 1;
+  max-width: 78px;
+}
+
+.ink-stamp.stamp-teal.unlocked {
+  border: 2.5px solid #145c57;
+  color: #145c57;
+  box-shadow: inset 0 0 0 1.5px rgba(20, 92, 87, 0.28);
+}
+
+.ink-stamp.stamp-rust.unlocked {
+  border: 2.5px solid #b8422e;
+  color: #b8422e;
+  box-shadow: inset 0 0 0 1.5px rgba(184, 66, 46, 0.28);
+}
+
+.ink-stamp.stamp-gold.unlocked {
+  border: 2.5px solid #a67113;
+  color: #8f5f0a;
+  box-shadow: inset 0 0 0 1.5px rgba(166, 113, 19, 0.3);
+}
+
+.ink-stamp.stamp-navy.unlocked {
+  border: 2.5px solid #244775;
+  color: #244775;
+  box-shadow: inset 0 0 0 1.5px rgba(36, 71, 117, 0.28);
+}
+
+.ink-stamp .stamp-ico {
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+.ink-stamp .stamp-name {
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.ink-stamp .stamp-meta {
+  font-size: 8.5px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+
+/* ============ متجر الإنجاز (صفوف أنيقة مطابقة للموكاب) ============ */
+.journey-shop-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shop-item-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--j-surface-2);
+  border: 1.5px solid var(--j-border);
+}
+
+.shop-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.shop-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shop-item-name {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--j-ink);
+}
+
+.shop-item-desc {
+  font-size: 11px;
+  color: var(--j-muted);
+  margin-top: 1px;
+}
+
+.shop-item-btn {
+  flex: none;
+  white-space: nowrap;
+  border: none;
+  background: #d4a640;
+  color: #1f1708;
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-family: 'Cairo', 'Dubai', sans-serif;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: filter 0.14s ease, transform 0.1s ease;
+}
+
+.shop-item-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.shop-item-btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.shop-item-btn.is-equipped,
+.shop-item-btn.is-owned {
+  background: #2f9e44;
+  color: #fff;
+  opacity: 1;
+}
+
+.journey-toast {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--j-accent);
+  text-align: center;
+  min-height: 18px;
+  margin-top: 6px;
+}
+
+/* ============ 8. تذكرة الواحة (Boarding Pass Ticket) في popup.js ============ */
+.order-slips .order-slip.boarding-pass {
+  position: relative;
+  border: 2px solid var(--j-gold) !important;
+  border-radius: 16px !important;
+  background: var(--j-surface) !important;
+  overflow: visible !important;
+  padding-top: 28px !important;
+  box-shadow: var(--j-shadow-sm) !important;
+}
+
+.popup-btns {
+  background: var(--j-surface) !important;
+  border-top: 1.5px solid var(--j-border) !important;
+  padding: 10px 14px !important;
+}
+
+.pop-bubble {
+  border-radius: 14px !important;
+  border: 1.5px solid var(--j-border) !important;
+  background: var(--j-surface-2) !important;
+  color: var(--j-ink) !important;
+  box-shadow: var(--j-shadow-sm) !important;
+}
+
+.streak-pill {
+  border-radius: 999px !important;
+  border: 1.5px solid rgba(212, 166, 64, 0.7) !important;
+  background: rgba(212, 166, 64, 0.18) !important;
+  color: var(--j-ink) !important;
+  box-shadow: none !important;
+  padding: 4px 14px !important;
+}
+
+.popup-motive {
+  border-radius: 10px !important;
+  border: 1.5px dashed rgba(20, 92, 87, 0.35) !important;
+  background: var(--j-accent-soft) !important;
+  color: var(--j-accent) !important;
+  box-shadow: none !important;
+}
+
+.boarding-pass-banner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 23px;
+  background: linear-gradient(135deg, #0d4540, #145c57);
+  color: #f6d57a;
+  border-radius: 14px 14px 0 0;
+  font-size: 10px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 9px;
+}
+
+.boarding-pass-perf {
+  width: 100%;
+  border-top: 2px dashed var(--j-border);
+  margin: 5px 0 3px;
+  position: relative;
+}
+
+.boarding-pass-perf::before,
+.boarding-pass-perf::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--j-bg);
+  border: 1.5px solid var(--j-gold);
+}
+
+.boarding-pass-perf::before {
+  right: -15px;
+}
+
+.boarding-pass-perf::after {
+  left: -15px;
+}
+
+@media (max-width: 680px) {
+  .passport-inner {
+    grid-template-columns: 1fr;
+  }
+  .passport-spine {
+    height: 10px;
+    width: 100%;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.22), rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.22));
+  }
+  .stamps-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .rare-stamps-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

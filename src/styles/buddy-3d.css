@@ -386,20 +386,24 @@ html.night .welcome-dua-source {
   filter: none;
 }
 
-/* حركات 60fps سلسة لكل الحالات فوق صور الـ Pixar 3D */
+/* حركات 2D ناعمة ومتّزنة لكل حالة بدون تنطيط مزعج */
 .ahwagi-3d-host[data-renderer="pixar"][data-state="idle"] .aw-pixar-wrap {
-  animation: pixarIdle 3.2s ease-in-out infinite;
+  animation: pixarIdle 4.2s ease-in-out infinite;
 }
 .ahwagi-3d-host[data-renderer="pixar"][data-state="serve"] .aw-pixar-wrap {
-  animation: pixarServe 2.2s ease-in-out infinite;
+  animation: pixarServe 2.8s ease-in-out infinite;
 }
 .ahwagi-3d-host[data-renderer="pixar"][data-state="peek"] .aw-pixar-wrap {
-  animation: pixarPeek 2s ease-in-out infinite;
+  animation: pixarPeek 2.4s ease-in-out infinite;
 }
-.ahwagi-3d-host[data-renderer="pixar"][data-state="wink"] .aw-pixar-wrap,
-.ahwagi-3d-host[data-renderer="pixar"][data-state="play"] .aw-pixar-wrap,
+.ahwagi-3d-host[data-renderer="pixar"][data-state="wink"] .aw-pixar-wrap {
+  animation: pixarNod 1.4s ease-in-out infinite;
+}
+.ahwagi-3d-host[data-renderer="pixar"][data-state="play"] .aw-pixar-wrap {
+  animation: pixarPlaySway 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
 .ahwagi-3d-host[data-renderer="pixar"][data-state="cheer"] .aw-pixar-wrap {
-  animation: pixarHop 0.72s cubic-bezier(0.22, 1.35, 0.4, 1) infinite;
+  animation: pixarCheer 1.25s cubic-bezier(0.22, 1.2, 0.36, 1) infinite;
 }
 .ahwagi-3d-host[data-renderer="pixar"][data-state="wink"] .aw-pixar-sparkles,
 .ahwagi-3d-host[data-renderer="pixar"][data-state="play"] .aw-pixar-sparkles,
@@ -409,71 +413,83 @@ html.night .welcome-dua-source {
   display: block;
 }
 .ahwagi-3d-host[data-renderer="pixar"][data-state="cool"] .aw-pixar-img {
-  filter: drop-shadow(0 0 11px rgba(246, 201, 69, 0.65)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+  filter: drop-shadow(0 0 10px rgba(246, 201, 69, 0.58)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
 }
 .ahwagi-3d-host[data-renderer="pixar"][data-state="cool"] .aw-pixar-wrap {
-  animation: pixarCool 1.5s ease-in-out infinite;
+  animation: pixarCool 2.6s ease-in-out infinite;
 }
 .ahwagi-3d-host[data-renderer="pixar"][data-state="study"] .aw-pixar-wrap,
 .ahwagi-3d-host[data-renderer="pixar"][data-state="work"] .aw-pixar-wrap {
-  animation: pixarFocus 2.8s ease-in-out infinite;
+  animation: pixarFocus 3.6s ease-in-out infinite;
 }
 .ahwagi-3d-host[data-renderer="pixar"][data-state="sleep"] .aw-pixar-wrap {
-  animation: pixarSleep 3.4s ease-in-out infinite;
+  animation: pixarSleep 4.6s ease-in-out infinite;
 }
 .ahwagi-3d-host[data-renderer="pixar"][data-state="surprise"] .aw-pixar-wrap {
-  animation: pixarWiggle 0.36s ease-in-out infinite;
+  animation: pixarWiggle 0.55s ease-in-out infinite;
 }
 .ahwagi-3d-host[data-renderer="pixar"][data-state="squash"] .aw-pixar-wrap {
-  transform: scaleX(1.12) scaleY(0.86) translateY(4px);
+  transform: scaleX(1.1) scaleY(0.88) translateY(3px);
 }
 .ahwagi-3d-host[data-renderer="pixar"][data-state="walk"] .aw-pixar-wrap {
-  animation: pixarWalk 0.38s ease-in-out infinite;
+  animation: pixarWalk 0.48s ease-in-out infinite;
 }
 .ahwagi-3d-host[data-renderer="pixar"][data-state="stretch"] .aw-pixar-wrap {
-  animation: pixarStretch 1.6s ease-in-out infinite;
+  animation: pixarStretch 2.2s ease-in-out infinite;
 }
 
 @keyframes pixarIdle {
-  0%, 100% { transform: translateY(0) scaleY(1); }
-  50% { transform: translateY(-2.5px) scaleY(1.015); }
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(1.014) scaleX(0.994); }
 }
 @keyframes pixarServe {
-  0%, 100% { transform: translateY(0) rotate(-1deg); }
-  50% { transform: translateY(-3.5px) rotate(1.8deg); }
+  0%, 100% { transform: rotate(-1.2deg) scaleY(1); }
+  50% { transform: rotate(1.6deg) scaleY(1.015); }
 }
 @keyframes pixarPeek {
-  0%, 100% { transform: translateX(-2px) rotate(-4deg); }
-  50% { transform: translateX(-5px) rotate(-7deg) translateY(-1px); }
+  0%, 100% { transform: translateX(-2px) rotate(-3.5deg); }
+  50% { transform: translateX(-6px) rotate(-6.5deg); }
 }
-@keyframes pixarHop {
-  0%, 100% { transform: translateY(0) scaleX(1.03) scaleY(0.97); }
-  45% { transform: translateY(-7px) scaleX(0.97) scaleY(1.04); }
+@keyframes pixarNod {
+  0%, 100% { transform: rotate(0deg) scaleY(1); }
+  30% { transform: rotate(-3.2deg) scaleY(1.015); }
+  65% { transform: rotate(2.2deg) scaleY(0.992); }
+}
+@keyframes pixarPlaySway {
+  0%, 100% { transform: translateY(0) rotate(0deg) scaleX(1.02) scaleY(0.985); }
+  28% { transform: translateY(-5px) rotate(-2.4deg) scaleX(0.985) scaleY(1.025); }
+  55% { transform: translateY(0) rotate(1.6deg) scaleX(1.015) scaleY(0.99); }
+  80% { transform: translateY(-2px) rotate(-1deg) scaleY(1.01); }
+}
+@keyframes pixarCheer {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  35% { transform: translateY(-6px) rotate(-2.5deg) scale(1.03); }
+  70% { transform: translateY(-2px) rotate(2.5deg) scale(1.015); }
 }
 @keyframes pixarCool {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-2.5px) rotate(-1.5deg); }
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(2.2deg) scale(1.018); }
 }
 @keyframes pixarFocus {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1.8px) scale(1.01); }
+  0%, 100% { transform: scaleY(1) skewX(0deg); }
+  50% { transform: scaleY(1.009) skewX(-0.5deg); }
 }
 @keyframes pixarSleep {
-  0%, 100% { transform: translateY(0) rotate(0.8deg); }
-  50% { transform: translateY(1.5px) rotate(2.2deg) scaleY(0.988); }
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  50% { transform: scaleY(0.984) scaleX(1.014); }
 }
 @keyframes pixarWiggle {
-  0%, 100% { transform: rotate(0deg) translateY(0); }
-  25% { transform: rotate(-4deg) translateY(-3px); }
-  75% { transform: rotate(4deg) translateY(-3px); }
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-3.5deg) scale(1.02); }
+  75% { transform: rotate(3.5deg) scale(1.02); }
 }
 @keyframes pixarWalk {
-  0%, 100% { transform: translateY(0) rotate(-2deg); }
-  50% { transform: translateY(-4px) rotate(2deg); }
+  0%, 100% { transform: translateY(0) rotate(-1.8deg); }
+  50% { transform: translateY(-3px) rotate(1.8deg); }
 }
 @keyframes pixarStretch {
   0%, 100% { transform: scaleY(0.99); }
-  50% { transform: scaleY(1.035) translateY(-3px); }
+  50% { transform: scaleY(1.032) scaleX(0.985); }
 }
 
 html.no-anim .ahwagi-3d-host[data-renderer="pixar"] .aw-pixar-wrap,

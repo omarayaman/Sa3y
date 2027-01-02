@@ -1,0 +1,154 @@
+/* ============================================================================
+   27. تحسين التجاوب (Responsive) والمقاسات — إعادة توزيع فقط بدون تصغير العناصر
+   ============================================================================ */
+
+/* شارة حالة انتظار تنبيهات البداية */
+.tray-side-actions .status-pill.waiting {
+  background: linear-gradient(135deg, #e0a82e 0%, #b87e14 100%);
+  color: #fffdf5;
+  box-shadow: 0 4px 10px rgba(184, 126, 20, 0.36);
+}
+
+.tray-side-actions .status-pill.waiting::before {
+  background: #fff3b8;
+  animation: statusDotPulse 1.6s ease-in-out infinite;
+}
+
+/* أمان بطاقة دعاء بداية الشغل والقائمة */
+.startup-dua-card {
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  z-index: 95 !important;
+}
+
+.tray-side-actions .widget-menu {
+  z-index: 92;
+}
+
+/* نافذة الترحيب / الصلاة */
+.welcome-win {
+  width: 100%;
+  height: 100vh;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.welcome-win .welcome-body {
+  min-height: 0;
+  flex: 1;
+}
+
+.welcome-win #welcomePrayerChips {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 460px) {
+  .welcome-win .prayer-chips-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+/* استوديو الإعدادات: إعادة توزيع الأعمدة عند التصغير بدون تصغير الخطوط */
+@media (max-width: 650px) {
+  .buddy-studio-layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .buddy-preview-stage {
+    min-height: 164px;
+    padding: 40px 12px 10px;
+  }
+
+  .buddy-preview-bubble {
+    max-width: 280px;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .playful-choice-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .toggle-pill-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-win .ahwa-tabs {
+    flex-wrap: wrap;
+  }
+}
+
+/* لوحة الإنجاز: إعادة توزيع الشبكة والأقسام بدون تصغير */
+@media (max-width: 760px) {
+  .chalk-top-row {
+    flex-wrap: wrap;
+  }
+
+  .day-editor-split {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-win .ahwa-sign-header {
+    flex-wrap: wrap;
+  }
+
+  .dash-title-left {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 680px) {
+  .chalk-week-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .adhkar-cat-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .adhkar-cat-btn {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .adhkar-progress-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+/* بورد الملاحظات: عمود واحد مريح في العرض الضيّق */
+@media (max-width: 640px) {
+  .notes-board-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .notes-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .notes-title-group {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 560px) {
+  .notes-search-input {
+    flex: 1 1 100%;
+  }
+
+  .notes-filter-row {
+    flex: 1;
+    flex-wrap: wrap;
+  }
+
+  .note-editor-footer {
+    flex-wrap: wrap;
+  }
+}

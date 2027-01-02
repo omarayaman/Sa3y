@@ -17,11 +17,44 @@ const nextWeekBtn = document.getElementById('nextWeekBtn');
 const weekLabelEl = document.getElementById('weekLabel');
 
 const tabOverviewBtn = document.getElementById('tabOverviewBtn');
+const tabJourneyBtn = document.getElementById('tabJourneyBtn');
 const tabMatrixBtn = document.getElementById('tabMatrixBtn');
 const tabAdhkarBtn = document.getElementById('tabAdhkarBtn');
 const tabOverviewPane = document.getElementById('tabOverviewPane');
+const tabJourneyPane = document.getElementById('tabJourneyPane');
 const tabMatrixPane = document.getElementById('tabMatrixPane');
 const tabAdhkarPane = document.getElementById('tabAdhkarPane');
+
+const journeyHeroSubEl = document.getElementById('journeyHeroSub');
+const journeyCoinsChipEl = document.getElementById('journeyCoinsChip');
+const journeyKmChipEl = document.getElementById('journeyKmChip');
+const journeyFreezeChipEl = document.getElementById('journeyFreezeChip');
+const journeyMapSvgEl = document.getElementById('journeyMapSvg');
+const journeyNextLegLabelEl = document.getElementById('journeyNextLegLabel');
+const journeyNextLegFillEl = document.getElementById('journeyNextLegFill');
+const journeyNextLegPctEl = document.getElementById('journeyNextLegPct');
+const passportBuddyHostEl = document.getElementById('passportBuddyHost');
+const passportHolderNameEl = document.getElementById('passportHolderName');
+const passportRankLineEl = document.getElementById('passportRankLine');
+const passportTitleRowEl = document.getElementById('passportTitleRow');
+const passportTitleBadgeEl = document.getElementById('passportTitleBadge');
+const ppNextStationEl = document.getElementById('ppNextStation');
+const ppStatKmEl = document.getElementById('ppStatKm');
+const ppStatStampsEl = document.getElementById('ppStatStamps');
+const ppStatStreakEl = document.getElementById('ppStatStreak');
+const ppStatTasksEl = document.getElementById('ppStatTasks');
+const rareStampsCountEl = document.getElementById('rareStampsCount');
+const stationStampsGridEl = document.getElementById('stationStampsGrid');
+const rareStampsGridEl = document.getElementById('rareStampsGrid');
+const journeyShopGridEl = document.getElementById('journeyShopGrid');
+const journeyToastEl = document.getElementById('journeyToast');
+const exportPassportBtn = document.getElementById('exportPassportBtn');
+
+let currentJourney = null;
+let journeyToastTimer = null;
+if (passportBuddyHostEl && window.mountAhwagi3D) {
+  window.mountAhwagi3D(passportBuddyHostEl, { mode: 'full', state: 'serve' });
+}
 
 const adhkarCatBarEl = document.getElementById('adhkarCatBar');
 const adhkarCatTitleEl = document.getElementById('adhkarCatTitle');
@@ -101,19 +134,429 @@ window.addEventListener('app-theme-change', (e) => updateThemeButton(e.detail));
 if (window.__appThemeState) updateThemeButton(window.__appThemeState);
 
 function switchDashTab(tab, opts = null) {
-  const nextTab = tab === 'matrix' ? 'matrix' : tab === 'adhkar' ? 'adhkar' : 'overview';
+  const nextTab =
+    tab === 'journey'
+      ? 'journey'
+      : tab === 'matrix'
+        ? 'matrix'
+        : tab === 'adhkar'
+          ? 'adhkar'
+          : 'overview';
   tabOverviewBtn.classList.toggle('active', nextTab === 'overview');
+  if (tabJourneyBtn) tabJourneyBtn.classList.toggle('active', nextTab === 'journey');
   tabMatrixBtn.classList.toggle('active', nextTab === 'matrix');
   if (tabAdhkarBtn) tabAdhkarBtn.classList.toggle('active', nextTab === 'adhkar');
   tabOverviewPane.style.display = nextTab === 'overview' ? 'flex' : 'none';
+  if (tabJourneyPane) tabJourneyPane.style.display = nextTab === 'journey' ? 'flex' : 'none';
   tabMatrixPane.style.display = nextTab === 'matrix' ? 'flex' : 'none';
   if (tabAdhkarPane) tabAdhkarPane.style.display = nextTab === 'adhkar' ? 'flex' : 'none';
 
   if (nextTab === 'adhkar') {
-    if (opts && opts.period && ['morning', 'evening', 'after-prayer'].includes(opts.period)) {
+    if (opts && opts.period && ['morning', 'evening', 'sleep', 'after-prayer'].includes(opts.period)) {
       activeAdhkarCat = opts.period;
     }
     ensureAdhkarLoaded();
+  } else if (nextTab === 'journey') {
+    loadJourney();
+  }
+}
+
+function showJourneyToast(text) {
+  if (!journeyToastEl) return;
+  journeyToastEl.textContent = text;
+  if (journeyToastTimer) clearTimeout(journeyToastTimer);
+  journeyToastTimer = setTimeout(() => {
+    if (journeyToastEl.textContent === text) journeyToastEl.textContent = '';
+  }, 3200);
+}
+
+function buildSmoothBezierPath(points) {
+  if (!Array.isArray(points) || points.length === 0) return '';
+  if (points.length === 1) return `M ${points[0].px} ${points[0].py}`;
+  let d = `M ${points[0].px} ${points[0].py}`;
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1];
+    const curr = points[i];
+    const cx = Math.round((prev.px + curr.px) / 2);
+    d += ` C ${cx} ${prev.py}, ${cx} ${curr.py}, ${curr.px} ${curr.py}`;
+  }
+  return d;
+}
+
+function renderJourneyMapSvg(j) {
+  if (!journeyMapSvgEl || !j || !Array.isArray(j.stations)) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  journeyMapSvgEl.textContent = '';
+
+  const isNight = document.documentElement.classList.contains('night');
+  const inkStroke = isNight ? '#f3ead6' : '#241b12';
+  const stations = j.stations;
+  const pts = stations.map((s) => ({
+    ...s,
+    px: Math.round((s.x / 100) * 620 + 40),
+    py: Math.round((s.y / 100) * 100 + 20),
+  }));
+
+  // Topographic contour lines matching mockup
+  [
+    'M-10 124 Q140 88 285 122 T575 112 T710 126',
+    'M-10 142 Q180 112 355 140 T710 132',
+    'M45 30 Q210 8 360 32 T660 22',
+  ].forEach((dStr, i) => {
+    const topo = document.createElementNS(ns, 'path');
+    topo.setAttribute('d', dStr);
+    topo.setAttribute('fill', 'none');
+    topo.setAttribute('stroke', inkStroke);
+    topo.setAttribute('stroke-opacity', i === 1 ? '0.06' : '0.08');
+    topo.setAttribute('stroke-width', '1.5');
+    journeyMapSvgEl.appendChild(topo);
+  });
+
+  // Smooth dashed route path (future)
+  const basePath = document.createElementNS(ns, 'path');
+  basePath.setAttribute('d', buildSmoothBezierPath(pts));
+  basePath.setAttribute('fill', 'none');
+  basePath.setAttribute('stroke', inkStroke);
+  basePath.setAttribute('stroke-opacity', isNight ? '0.26' : '0.25');
+  basePath.setAttribute('stroke-width', '3.5');
+  basePath.setAttribute('stroke-dasharray', '7 7');
+  basePath.setAttribute('stroke-linecap', 'round');
+  journeyMapSvgEl.appendChild(basePath);
+
+  // Completed glowing teal path
+  const nextIdx = pts.findIndex((p) => !p.unlocked);
+  const completedEndIdx = nextIdx === -1 ? pts.length - 1 : Math.max(0, nextIdx);
+  const unlockedPts = pts.slice(0, completedEndIdx + 1).filter((p, i) => p.unlocked || i === 0);
+  if (unlockedPts.length >= 2) {
+    const donePath = document.createElementNS(ns, 'path');
+    donePath.setAttribute('d', buildSmoothBezierPath(unlockedPts));
+    donePath.setAttribute('fill', 'none');
+    donePath.setAttribute('stroke', '#1f8a82');
+    donePath.setAttribute('stroke-width', '4.5');
+    donePath.setAttribute('stroke-linecap', 'round');
+    journeyMapSvgEl.appendChild(donePath);
+  }
+
+  const beaconPt = nextIdx === -1 ? pts[pts.length - 1] : pts[nextIdx];
+
+  pts.forEach((p) => {
+    const isBeacon = beaconPt && p.id === beaconPt.id && !p.unlocked;
+    const g = document.createElementNS(ns, 'g');
+    g.setAttribute('transform', `translate(${p.px},${p.py})`);
+
+    if (isBeacon) {
+      const pulse = document.createElementNS(ns, 'circle');
+      pulse.setAttribute('r', '20');
+      pulse.setAttribute('fill', '#f2c95f');
+      pulse.setAttribute('class', 'station-pulse');
+      g.appendChild(pulse);
+    }
+
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('r', p.unlocked || isBeacon ? '14' : '12');
+    if (p.unlocked) {
+      circle.setAttribute('fill', '#145c57');
+      circle.setAttribute('stroke', '#f2c95f');
+      circle.setAttribute('stroke-width', '2.4');
+    } else if (isBeacon) {
+      circle.setAttribute('fill', '#c8382e');
+      circle.setAttribute('stroke', '#fff6e0');
+      circle.setAttribute('stroke-width', '2.4');
+    } else {
+      circle.setAttribute('fill', isNight ? '#1b2c3d' : '#efe3c8');
+      circle.setAttribute('stroke', inkStroke);
+      circle.setAttribute('stroke-opacity', '0.35');
+      circle.setAttribute('stroke-width', '2');
+    }
+    g.appendChild(circle);
+
+    const icon = document.createElementNS(ns, 'text');
+    icon.setAttribute('y', '4.5');
+    icon.setAttribute('text-anchor', 'middle');
+    icon.setAttribute('font-size', p.unlocked ? '12' : '11');
+    icon.setAttribute('fill', p.unlocked || isBeacon ? '#fff' : inkStroke);
+    icon.setAttribute('font-weight', '900');
+    icon.textContent = p.unlocked ? '✓' : p.icon;
+    g.appendChild(icon);
+
+    const label = document.createElementNS(ns, 'text');
+    const below = p.py < 82;
+    label.setAttribute('y', below ? '30' : '-20');
+    label.setAttribute('text-anchor', 'middle');
+    label.setAttribute('font-size', '11');
+    label.setAttribute('font-weight', '900');
+    label.setAttribute('font-family', 'Cairo, Dubai, sans-serif');
+    label.setAttribute('fill', isBeacon ? '#c8942c' : inkStroke);
+    label.setAttribute('fill-opacity', p.unlocked || isBeacon ? '1' : '0.72');
+    label.textContent = p.nameAr;
+    g.appendChild(label);
+
+    const tip = document.createElementNS(ns, 'title');
+    tip.textContent = `${p.nameAr} (${p.km} كم) — ${p.note}${p.unlocked ? ' ✓' : ''}`;
+    g.appendChild(tip);
+
+    journeyMapSvgEl.appendChild(g);
+  });
+}
+
+function renderJourneyView(j) {
+  if (!j) return;
+  currentJourney = j;
+
+  if (journeyCoinsChipEl) journeyCoinsChipEl.textContent = `🪙 ${j.coins} عملة`;
+  if (journeyKmChipEl) journeyKmChipEl.textContent = `المسافة: ${j.km} كم`;
+  if (journeyFreezeChipEl) journeyFreezeChipEl.textContent = `🛡️ ${j.freezes}/${j.maxFreezes || 5} حماية`;
+
+  const nextSt = j.stationInfo && j.stationInfo.nextStation;
+  if (journeyNextLegLabelEl) {
+    journeyNextLegLabelEl.textContent = nextSt
+      ? `المحطة الجاية: ${nextSt.icon} ${nextSt.nameAr} (${nextSt.km} كم)`
+      : '🏔️ وصلت قمة السَّعْي — ما شاء الله!';
+  }
+  const legPct = j.stationInfo ? Number(j.stationInfo.legPct) || 0 : 0;
+  if (journeyNextLegFillEl) journeyNextLegFillEl.style.width = `${legPct}%`;
+  if (journeyNextLegPctEl) journeyNextLegPctEl.textContent = `${legPct}%`;
+  if (journeyHeroSubEl) {
+    journeyHeroSubEl.textContent = `قطعت ${j.km} كم بتركيز ${j.totalFocusMinutes} دقيقة · ${nextSt ? 'فاضل ' + Math.max(0, nextSt.km - j.km) + ' كم للمحطة الجاية' : 'القمة في إيدك!'}`;
+  }
+
+  const themeState = window.__appThemeState || {};
+  const buddyName = typeof themeState.buddyName === 'string' ? themeState.buddyName.trim() : '';
+  if (passportHolderNameEl) passportHolderNameEl.textContent = buddyName || 'مسافر سَعْي';
+  if (passportRankLineEl && j.rank && j.rank.current) {
+    passportRankLineEl.textContent = `${j.rank.current.icon} ${j.rank.current.titleAr}`;
+  }
+  if (passportTitleBadgeEl) {
+    if (j.equippedTitle) {
+      passportTitleBadgeEl.textContent = `🌅 ${j.equippedTitle}`;
+      if (passportTitleRowEl) passportTitleRowEl.style.display = 'block';
+    } else {
+      if (passportTitleRowEl) passportTitleRowEl.style.display = 'none';
+    }
+  }
+  if (ppNextStationEl) {
+    ppNextStationEl.textContent = nextSt ? `${nextSt.nameAr} ${nextSt.icon}` : 'قمة السَّعْي 🏔️';
+  }
+  if (ppStatKmEl) ppStatKmEl.textContent = String(j.km);
+  if (ppStatStampsEl) ppStatStampsEl.textContent = `${j.stampsCount} / ${j.totalStamps} ختم`;
+  if (ppStatStreakEl) ppStatStreakEl.textContent = String(j.streak || 0);
+  if (ppStatTasksEl) ppStatTasksEl.textContent = String(j.totalTasksDone || 0);
+
+  renderJourneyMapSvg(j);
+
+  const rotations = [-6, 5, -3, 3, -2, 4, -4, 3];
+  const stampTones = ['stamp-teal', 'stamp-rust', 'stamp-gold', 'stamp-navy'];
+
+  if (stationStampsGridEl) {
+    stationStampsGridEl.innerHTML = '';
+    (j.stations || []).forEach((s, idx) => {
+      const tone = stampTones[idx % stampTones.length];
+      const isCircle = idx === 0 || idx === 3 || idx === 6;
+      const card = document.createElement('div');
+      card.className = `ink-stamp ${tone}${isCircle ? ' stamp-circle' : ''}${s.unlocked ? ' unlocked' : ''}`;
+      card.style.setProperty('--stamp-rot', `${rotations[idx % rotations.length]}deg`);
+      card.title = s.note;
+
+      const ico = document.createElement('span');
+      ico.className = 'stamp-ico';
+      ico.textContent = s.unlocked ? s.icon : '🔒';
+      const nm = document.createElement('span');
+      nm.className = 'stamp-name';
+      nm.textContent = s.nameAr;
+      const meta = document.createElement('span');
+      meta.className = 'stamp-meta mono';
+      meta.textContent = s.unlocked ? '✓ مختوم' : `${s.km} كم`;
+
+      card.appendChild(ico);
+      card.appendChild(nm);
+      card.appendChild(meta);
+      stationStampsGridEl.appendChild(card);
+    });
+  }
+
+  if (rareStampsGridEl) {
+    rareStampsGridEl.innerHTML = '';
+    const unlockedRare = (j.rareStamps || []).filter((s) => s.unlocked).length;
+    if (rareStampsCountEl) rareStampsCountEl.textContent = `${unlockedRare}/${(j.rareStamps || []).length}`;
+    (j.rareStamps || []).forEach((s, idx) => {
+      const tone = idx % 2 === 0 ? 'stamp-gold' : 'stamp-rust';
+      const card = document.createElement('div');
+      card.className = `ink-stamp ${tone}${s.unlocked ? ' unlocked' : ''}`;
+      card.style.setProperty('--stamp-rot', `${rotations[(idx + 1) % rotations.length]}deg`);
+      card.title = s.desc;
+
+      const ico = document.createElement('span');
+      ico.className = 'stamp-ico';
+      ico.textContent = s.icon;
+      const nm = document.createElement('span');
+      nm.className = 'stamp-name';
+      nm.textContent = s.nameAr;
+      const meta = document.createElement('span');
+      meta.className = 'stamp-meta';
+      meta.textContent = s.unlocked ? 'ذهبي ✓' : 'مقفل';
+
+      card.appendChild(ico);
+      card.appendChild(nm);
+      card.appendChild(meta);
+      rareStampsGridEl.appendChild(card);
+    });
+  }
+
+  if (journeyShopGridEl) {
+    journeyShopGridEl.innerHTML = '';
+    (j.shop || []).forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'shop-item-card';
+
+      const info = document.createElement('div');
+      info.className = 'shop-item-info';
+
+      const head = document.createElement('div');
+      head.className = 'shop-item-head';
+      const nm = document.createElement('span');
+      nm.className = 'shop-item-name';
+      nm.textContent = `${item.icon} ${item.nameAr}`;
+      head.appendChild(nm);
+
+      const desc = document.createElement('div');
+      desc.className = 'shop-item-desc';
+      desc.textContent = item.desc;
+
+      info.appendChild(head);
+      info.appendChild(desc);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'shop-item-btn mono';
+
+      if (item.kind === 'title' && item.owned) {
+        const isEquipped = j.equippedTitle === item.titleText;
+        btn.textContent = isEquipped ? 'مفعّل ✓' : 'تفعيل اللقب';
+        if (isEquipped) btn.classList.add('is-equipped');
+        btn.addEventListener('click', async () => {
+          const res = await window.timerAPI.equipJourneyTitle(isEquipped ? '' : item.titleText);
+          if (res && res.ok && res.journey) {
+            renderJourneyView(res.journey);
+            showJourneyToast(isEquipped ? 'تم إزالة اللقب' : `تم تفعيل لقب «${item.titleText}» ✨`);
+          }
+        });
+      } else if (item.owned) {
+        btn.textContent = 'مفتوحة ✓';
+        btn.classList.add('is-owned');
+        btn.disabled = true;
+      } else if (item.maxed) {
+        btn.textContent = 'الحد الأقصى 5/5';
+        btn.disabled = true;
+      } else {
+        btn.textContent = `${item.cost} 🪙`;
+        btn.disabled = !item.canAfford;
+        btn.addEventListener('click', async () => {
+          const res = await window.timerAPI.buyJourneyItem(item.id);
+          if (res && res.ok && res.journey) {
+            renderJourneyView(res.journey);
+            showJourneyToast(`مبروك! تم فتح «${item.nameAr}» 🎉`);
+          } else if (res && res.error) {
+            showJourneyToast(res.error);
+          }
+        });
+      }
+
+      card.appendChild(info);
+      card.appendChild(btn);
+      journeyShopGridEl.appendChild(card);
+    });
+  }
+}
+
+async function loadJourney() {
+  if (!window.timerAPI.getJourney) return;
+  const j = await window.timerAPI.getJourney();
+  if (j) renderJourneyView(j);
+}
+
+async function exportPassportCardPng() {
+  if (!currentJourney || !window.timerAPI.savePassportPng) return;
+  const j = currentJourney;
+  const themeState = window.__appThemeState || {};
+  const holderName = (typeof themeState.buddyName === 'string' && themeState.buddyName.trim()) || 'مسافر سَعْي';
+  const rank = j.rank && j.rank.current ? `${j.rank.current.icon} ${j.rank.current.titleAr}` : '🌱 مسافر جديد';
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 900;
+  canvas.height = 520;
+  const ctx = canvas.getContext('2d');
+
+  // Deep emerald background
+  const grad = ctx.createLinearGradient(0, 0, 900, 520);
+  grad.addColorStop(0, '#0f4441');
+  grad.addColorStop(0.55, '#165e59');
+  grad.addColorStop(1, '#0a2b29');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 900, 520);
+
+  // Gold double frame
+  ctx.strokeStyle = '#e5b84b';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(20, 20, 860, 480);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(32, 32, 836, 456);
+
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = '#f6d57a';
+  ctx.font = 'bold 20px Cairo, Dubai, Segoe UI, sans-serif';
+  ctx.fillText('✦ جواز سفر رحلة سَعْي ✦', 450, 78);
+
+  ctx.fillStyle = '#fdf6e3';
+  ctx.font = 'bold 42px Cairo, Dubai, Segoe UI, sans-serif';
+  ctx.fillText(holderName, 450, 146);
+
+  ctx.fillStyle = '#ffe596';
+  ctx.font = 'bold 24px Cairo, Dubai, Segoe UI, sans-serif';
+  ctx.fillText(j.equippedTitle ? `${rank}  •  🏅 ${j.equippedTitle}` : rank, 450, 188);
+
+  // 4 stat boxes
+  const stats = [
+    { label: 'كم مقطوعة', val: `${j.km} كم` },
+    { label: 'أختام الجواز', val: `${j.stampsCount}/${j.totalStamps}` },
+    { label: 'سلسلة الأيام', val: `${j.streak || 0} يوم` },
+    { label: 'مهام منجزة', val: String(j.totalTasksDone || 0) },
+  ];
+  stats.forEach((st, i) => {
+    const bx = 665 - i * 205;
+    const by = 235;
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.fillRect(bx - 165, by, 185, 110);
+    ctx.strokeStyle = 'rgba(229,184,75,0.6)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx - 165, by, 185, 110);
+
+    ctx.fillStyle = '#ffe69a';
+    ctx.font = 'bold 30px Consolas, Cairo, sans-serif';
+    ctx.fillText(st.val, bx - 72, by + 50);
+
+    ctx.fillStyle = '#dfeee9';
+    ctx.font = 'bold 16px Cairo, Dubai, sans-serif';
+    ctx.fillText(st.label, bx - 72, by + 84);
+  });
+
+  // Footer unlocked stamps line
+  const unlockedNames = (j.stations || []).filter((s) => s.unlocked).map((s) => `${s.icon} ${s.nameAr}`).join('  •  ');
+  ctx.fillStyle = '#f6d57a';
+  ctx.font = 'bold 17px Cairo, Dubai, sans-serif';
+  ctx.fillText(unlockedNames || 'بداية الرحلة — أول محطة في انتظارك!', 450, 412);
+
+  ctx.fillStyle = 'rgba(253,246,227,0.75)';
+  ctx.font = '600 14px Cairo, Dubai, sans-serif';
+  ctx.fillText('سَعْي · رفيقك للتركيز والعبادة والإنجاز اليومي', 450, 456);
+
+  const dataUrl = canvas.toDataURL('image/png');
+  const res = await window.timerAPI.savePassportPng(dataUrl);
+  if (res && res.ok) {
+    showJourneyToast('تم حفظ بطاقة جواز السفر بنجاح! 📸');
+  } else if (res && !res.canceled && res.error) {
+    showJourneyToast(res.error);
   }
 }
 
@@ -196,9 +639,34 @@ function renderAdhkarReader() {
     card.appendChild(foot);
 
     const bump = async () => {
-      if ((Number(counts[item.id]) || 0) >= item.count) return;
-      counts[item.id] = (Number(counts[item.id]) || 0) + 1;
+      const prevCount = Number(counts[item.id]) || 0;
+      if (prevCount >= item.count) return;
+      const nextCount = prevCount + 1;
+      counts[item.id] = nextCount;
+      const justCompleted = nextCount >= item.count;
       renderAdhkarReader();
+
+      if (justCompleted) {
+        const nextUnfinished = items.find((it) => (Number(counts[it.id]) || 0) < it.count);
+        if (nextUnfinished) {
+          const noAnim = document.documentElement.classList.contains('no-anim');
+          setTimeout(() => {
+            const targetCard = adhkarListEl.querySelector(
+              `.adhkar-card[data-dhikr-id="${CSS.escape(String(nextUnfinished.id))}"]`
+            );
+            if (!targetCard) return;
+            targetCard.scrollIntoView({
+              behavior: noAnim ? 'auto' : 'smooth',
+              block: 'center',
+            });
+            targetCard.classList.remove('adhkar-focus-pulse');
+            void targetCard.offsetWidth;
+            targetCard.classList.add('adhkar-focus-pulse');
+            setTimeout(() => targetCard.classList.remove('adhkar-focus-pulse'), 1000);
+          }, 220);
+        }
+      }
+
       const allDone = items.every((it) => (Number(counts[it.id]) || 0) >= it.count);
       if (allDone && section.journalId && !adhkarAutoMarked.has(section.key)) {
         adhkarAutoMarked.add(section.key);
@@ -352,7 +820,7 @@ function renderKPIs(summary) {
   const prevSec = t.prevWorkSeconds || 0;
   const teaCups = Math.max(workDone, Math.floor(workSec / 3600));
 
-  kpiTeaCupsEl.textContent = `${teaCups} مكافأة`;
+  kpiTeaCupsEl.textContent = `${teaCups} تذكرة`;
   kpiWorkEl.textContent = `${workDone} من ${workTotal}`;
   kpiPrayEl.textContent = `${prayDone}/${prayMax}`;
   kpiSalawatEl.textContent = String(t.salawatCount || 0);
@@ -828,8 +1296,10 @@ async function addDashWorkTask() {
 }
 
 tabOverviewBtn.addEventListener('click', () => switchDashTab('overview'));
+if (tabJourneyBtn) tabJourneyBtn.addEventListener('click', () => switchDashTab('journey'));
 tabMatrixBtn.addEventListener('click', () => switchDashTab('matrix'));
 if (tabAdhkarBtn) tabAdhkarBtn.addEventListener('click', () => switchDashTab('adhkar'));
+if (exportPassportBtn) exportPassportBtn.addEventListener('click', exportPassportCardPng);
 
 if (adhkarCatBarEl) {
   adhkarCatBarEl.addEventListener('click', (e) => {
@@ -933,5 +1403,11 @@ window.timerAPI.onJournalUpdate(() => {
   }
   loadWeek(weekOffset);
 });
+if (window.timerAPI.onJourneyUpdate) {
+  window.timerAPI.onJourneyUpdate((j) => {
+    renderJourneyView(j);
+  });
+}
 
 loadWeek(0);
+loadJourney();

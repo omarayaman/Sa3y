@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>سعي — بداية اليوم</title>
+  <title>سَعْي — بداية الرحلة</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="welcome-page">
@@ -15,59 +15,74 @@
     </div>
 
     <div class="welcome-body">
-      <div class="ahwa-card" style="display:flex; align-items:center; gap:10px; padding:8px 10px;" id="welcomeHero">
-        <div id="welcomeBuddyHost" class="ahwagi-3d-host ahwagi-3d-welcome"></div>
-        <canvas id="welcomeBuddy" width="48" height="62" style="display:none;"></canvas>
-        <div>
-          <div class="welcome-headline" id="welcomeHeadline">بداية يوم جديد — مهامك النهاردة إيه؟</div>
-          <div class="welcome-sub" id="welcomeSub">صلاتك في الأول دايماً — وبعدها مهامك خطوة خطوة</div>
+      <div class="welcome-stepper" id="welcomeStepper" aria-label="خطوات بداية اليوم">
+        <button class="welcome-step-pill active" id="welcomeStepDot1" type="button">
+          <span class="ws-num">1</span>
+          <span>الصلوات</span>
+        </button>
+        <span class="welcome-step-line" id="welcomeStepLine"></span>
+        <button class="welcome-step-pill" id="welcomeStepDot2" type="button">
+          <span class="ws-num">2</span>
+          <span>محطات اليوم</span>
+        </button>
+      </div>
+
+      <!-- الخطوة 1: الصلوات أولاً -->
+      <div class="welcome-step-panel" id="welcomeStepPrayers">
+        <div class="ahwa-card welcome-hero-card" id="welcomeHeroPrayers">
+          <div id="welcomeBuddyHost" class="ahwagi-3d-host ahwagi-3d-welcome"></div>
+          <canvas id="welcomeBuddy" width="48" height="62" style="display:none;"></canvas>
+          <div>
+            <div class="welcome-headline" id="welcomeHeadline">طمنّي — صلّيت النهاردة؟ 🕌</div>
+            <div class="welcome-sub" id="welcomeSub">رحلتك تبدأ بالبركة — علّم على صلواتك الأول</div>
+          </div>
+        </div>
+
+        <div class="welcome-prayer-pill" id="welcomePrayerPill">🕌 جاري حساب مواعيد الصلاة...</div>
+
+        <div class="ahwa-card" id="welcomePrayerCard" style="padding:10px 12px;">
+          <span class="ahwa-tag teal">🕌 صلّيت النهاردة؟</span>
+          <div class="prayer-chips-grid" id="welcomePrayerChips"></div>
+          <div class="dua-toast" id="welcomeDuaBox" style="display:none;"></div>
         </div>
       </div>
 
-      <div class="ahwa-card welcome-dua-card" id="welcomeDuaCard">
-        <div class="welcome-dua-top">
-          <span class="ahwa-tag teal" style="margin:0;">🤲 دعاء بداية المذاكرة والعمل</span>
-          <button type="button" class="mini-btn" id="welcomeDuaNextBtn" title="دعاء آخر">↻ دعاء آخر</button>
-        </div>
-        <p class="welcome-dua-text" id="welcomeOpeningDuaText"></p>
-        <span class="welcome-dua-source" id="welcomeOpeningDuaSource"></span>
-      </div>
-
-      <div class="welcome-prayer-pill" id="welcomePrayerPill">🕌 جاري حساب مواعيد الصلاة...</div>
-
-      <!-- تشيك بوكس "صليت النهاردة؟" -->
-      <div class="ahwa-card" id="welcomePrayerCard" style="padding:8px 10px;">
-        <span class="ahwa-tag teal">🕌 صلّيت النهاردة؟</span>
-        <div class="prayer-chips-grid" id="welcomePrayerChips"></div>
-        <div class="dua-toast" id="welcomeDuaBox" style="display:none;"></div>
-      </div>
-
-      <!-- نيّة الأسبوع -->
-      <div class="ahwa-card" id="welcomeGoalCard" style="padding:8px 10px;">
-        <span class="ahwa-tag gold">🎯 هدف الأسبوع ده</span>
-        <div class="goal-inline-row">
-          <input class="px-input" id="welcomeGoalInput" placeholder="مثلاً: أخلّص الموقع وأحافظ على الفجر..." maxlength="80">
-          <button class="mini-btn" id="saveWelcomeGoalBtn" type="button">حفظ</button>
-          <span class="goal-saved-tag" id="welcomeGoalSavedTag">اتحفظت ✓</span>
-        </div>
-      </div>
-
-      <!-- مهام النهاردة -->
-      <div class="ahwa-notebook" id="welcomeTasksCard" style="flex:1; display:flex; flex-direction:column; padding:8px 10px !important;">
-        <div class="note-blue-title" style="margin-bottom:4px;">📒 مهام الشغل للنهاردة</div>
-        <div class="add-task-row" style="padding-right:24px;">
-          <input class="note-dotted-input" id="welcomeTaskName" placeholder="اكتب المهمة… (مثلاً: التقرير 45)" maxlength="60" style="flex:1; min-width:0;">
-          <input class="px-input" id="welcomeTaskMins" type="number" min="1" step="5" value="30" style="width:52px; text-align:center; direction:ltr;">
-          <span class="mins-unit">د</span>
-          <button class="px-btn" id="welcomeAddBtn" type="button">إضافة</button>
+      <!-- الخطوة 2: هدف الأسبوع ومحطات اليوم -->
+      <div class="welcome-step-panel" id="welcomeStepPlan" style="display:none;">
+        <div class="ahwa-card welcome-hero-card" id="welcomeHeroPlan">
+          <div id="welcomeBuddyPlanHost" class="ahwagi-3d-host ahwagi-3d-welcome"></div>
+          <div>
+            <div class="welcome-headline" id="welcomePlanHeadline">حدّد محطات رحلتك النهاردة 🧭</div>
+            <div class="welcome-sub" id="welcomePlanSub">كل مهمة تخلّصها بتقرّبك خطوة من المحطة الجاية</div>
+          </div>
         </div>
 
-        <ul class="welcome-task-list" id="welcomeTaskList" style="padding-right:24px;"></ul>
+        <div class="ahwa-card" id="welcomeGoalCard" style="padding:8px 10px;">
+          <span class="ahwa-tag gold">🎯 هدف الأسبوع ده</span>
+          <div class="goal-inline-row">
+            <input class="px-input" id="welcomeGoalInput" placeholder="مثلاً: أخلّص الموقع وأحافظ على الفجر..." maxlength="80">
+            <button class="mini-btn" id="saveWelcomeGoalBtn" type="button">حفظ</button>
+            <span class="goal-saved-tag" id="welcomeGoalSavedTag">اتحفظت ✓</span>
+          </div>
+        </div>
+
+        <div class="ahwa-notebook" id="welcomeTasksCard" style="flex:1; display:flex; flex-direction:column; padding:8px 10px !important;">
+          <div class="note-blue-title" style="margin-bottom:4px;">🗺️ محطات ومهام النهاردة</div>
+          <div class="add-task-row" style="padding-right:24px;">
+            <input class="note-dotted-input" id="welcomeTaskName" placeholder="اكتب المهمة… (مثلاً: التقرير 45)" maxlength="60" style="flex:1; min-width:0;">
+            <input class="px-input" id="welcomeTaskMins" type="number" min="1" step="5" value="30" style="width:52px; text-align:center; direction:ltr;">
+            <span class="mins-unit">د</span>
+            <button class="px-btn" id="welcomeAddBtn" type="button">إضافة</button>
+          </div>
+
+          <ul class="welcome-task-list" id="welcomeTaskList" style="padding-right:24px;"></ul>
+        </div>
       </div>
     </div>
 
     <div class="welcome-footer">
-      <button class="pbtn" id="startDayBtn" type="button">يلا نبدأ الشغل! 🚀</button>
+      <button class="pbtn alt" id="welcomeBackBtn" type="button" style="display:none;">← الصلوات</button>
+      <button class="pbtn" id="startDayBtn" type="button">التالي: حدّد محطات اليوم 🧭</button>
       <button class="pbtn alt" id="laterBtn" type="button">بعدين</button>
     </div>
     <div class="ahwa-floor"></div>

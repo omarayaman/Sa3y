@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('timerAPI', {
   onWidgetCelebrate: (cb) => subscribe('widget:celebrate', cb),
   onMiniPeek: (cb) => subscribe('widget:mini-peek', cb),
   onMiniHover: (cb) => subscribe('widget:mini-hover', cb),
+  onShowStartupDua: (cb) => subscribe('widget:show-startup-dua', cb),
+  completeStartupDua: () => ipcRenderer.send('startup:dua-done'),
   openSettings: () => ipcRenderer.send('settings:open'),
   minimizeSettings: () => ipcRenderer.send('settings:minimize'),
   openRewardsFile: () => ipcRenderer.send('config:open'),
@@ -138,4 +140,11 @@ contextBridge.exposeInMainWorld('timerAPI', {
   saveWeeklyGoal: (goal) => ipcRenderer.invoke('journal:save-weekly-goal', goal),
   onWeeklyGoalUpdate: (cb) => subscribe('weekly-goal:update', cb),
   onJournalUpdate: (cb) => subscribe('journal:update', cb),
+
+  // --- دوال رحلة سَعْي وجواز السفر ومتجر الإنجاز ---
+  getJourney: () => ipcRenderer.invoke('journey:get'),
+  buyJourneyItem: (itemId) => ipcRenderer.invoke('journey:buy', itemId),
+  equipJourneyTitle: (titleText) => ipcRenderer.invoke('journey:equip-title', titleText),
+  savePassportPng: (dataUrl) => ipcRenderer.invoke('journey:save-passport-png', dataUrl),
+  onJourneyUpdate: (cb) => subscribe('journey:update', cb),
 });

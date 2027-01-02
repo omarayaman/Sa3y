@@ -105,6 +105,25 @@ function syncVisualPillsFromSelects() {
   });
 }
 
+let unlockedTrayFinishes = [];
+
+function syncSinaiFinishLock(unlockedList) {
+  unlockedTrayFinishes = Array.isArray(unlockedList) ? unlockedList : [];
+  const sinaiUnlocked = unlockedTrayFinishes.includes('sinai');
+  const pill = document.getElementById('finishSinaiPill');
+  if (pill) {
+    pill.classList.toggle('is-locked-pill', !sinaiUnlocked);
+    pill.textContent = '';
+    const dot = document.createElement('i');
+    dot.className = 'swatch-dot sw-sinai';
+    pill.appendChild(dot);
+    pill.appendChild(document.createTextNode(sinaiUnlocked ? ' شفق سيناء' : ' شفق سيناء 🔒'));
+    pill.title = sinaiUnlocked
+      ? 'مفتوحة من متجر الإنجاز ✓'
+      : 'افتحها من متجر الإنجاز داخل تبويب رحلتي (200 عملة)';
+  }
+}
+
 document.querySelectorAll('.choice-pill-group[data-bind-select]').forEach((group) => {
   const selectId = group.dataset.bindSelect;
   group.addEventListener('click', (e) => {
@@ -113,6 +132,13 @@ document.querySelectorAll('.choice-pill-group[data-bind-select]').forEach((group
     const sel = document.getElementById(selectId);
     if (!sel) return;
     const val = pill.dataset.val;
+    if (selectId === 'trayFinishSelect' && val === 'sinai' && !unlockedTrayFinishes.includes('sinai')) {
+      saveStatusEl.textContent = 'خامة «شفق سيناء» تُفتح من متجر الإنجاز في تبويب رحلتي (200 🪙)';
+      setTimeout(() => {
+        if (saveStatusEl.textContent.includes('شفق سيناء')) saveStatusEl.textContent = '';
+      }, 3200);
+      return;
+    }
     sel.value = val;
     sel.dispatchEvent(new Event('change', { bubbles: true }));
     syncVisualPillsFromSelects();
@@ -146,10 +172,10 @@ document.querySelectorAll('.choice-pill-group[data-bind-select]').forEach((group
       } else if (selectId === 'resetAnimSelect') {
         if (val === 'stomp') {
           window.setAhwagiState(settingsBuddyPreview, 'cheer');
-          showPreviewBubble('نطّة جامدة فوق التايمر! 🦘');
+          showPreviewBubble('نطّة جامدة فوق البوصلة! 🦘');
         } else {
           window.setAhwagiState(settingsBuddyPreview, 'walk');
-          showPreviewBubble('همسحه وأنا ماشي بهدوء 🚶');
+          showPreviewBubble('همسحها بهدوء 🚶');
         }
       }
     }
@@ -162,7 +188,7 @@ if (settingsBuddyPreview && typeof window.mountAhwagi3D === 'function') {
     const isGirl = characterGenderSelect && characterGenderSelect.value === 'girl';
     const hero = isGirl ? 'بطلة' : 'بطل';
     const demos = [
-      { state: 'study', text: 'نذاكر سوا في الكشكول ✍️' },
+      { state: 'study', text: 'نذاكر سوا في محطة اليوم ✍️' },
       { state: 'work', text: 'فاتح اللاب وشغّال معاك 💻' },
       { state: 'cool', text: 'عظمة على عظمة! 😎' },
       { state: 'sleep', text: 'هاخد غفوة لحد ما ترجع 😴' },
@@ -309,10 +335,10 @@ function renderRewardsList() {
     delBtn.type = 'button';
     delBtn.className = 'task-del-btn';
     delBtn.textContent = '✕';
-    delBtn.title = 'حذف المكافأة';
+    delBtn.title = 'حذف الاستراحة';
     delBtn.addEventListener('click', () => {
       if (currentRewards.length <= 1) {
-        saveStatusEl.textContent = 'لازم تفضل مكافأة واحدة على الأقل';
+        saveStatusEl.textContent = 'لازم تفضل استراحة واحدة على الأقل في الواحة';
         return;
       }
       currentRewards.splice(index, 1);
@@ -444,7 +470,7 @@ async function saveAllSettings() {
       resetAnim: resetAnimSelect.value === 'sweep' ? 'sweep' : 'stomp',
       trayShape: trayShapeSelect.value === 'oct' ? 'oct' : 'hex',
       trayFinish:
-        trayFinishSelect.value === 'cream' || trayFinishSelect.value === 'night'
+        ['brass', 'emerald', 'desert', 'sinai', 'cream', 'night'].includes(trayFinishSelect.value)
           ? trayFinishSelect.value
           : 'brass',
       characterGender: characterGenderSelect.value === 'girl' ? 'girl' : 'boy',
@@ -478,7 +504,7 @@ async function saveAllSettings() {
   }
 
   if (appRes && appRes.ok) {
-    saveStatusEl.textContent = 'تم حفظ كل الإعدادات ✓';
+    saveStatusEl.textContent = 'تم حفظ إعدادات الرحلة ✓';
     setTimeout(() => {
       if (saveStatusEl.textContent.includes('تم حفظ')) {
         saveStatusEl.textContent = '';
@@ -579,8 +605,12 @@ Promise.all([window.timerAPI.getConfig(), window.timerAPI.getAppSettings()]).the
         resetAnimSelect.value = appCfg.ui.resetAnim === 'sweep' ? 'sweep' : 'stomp';
         trayShapeSelect.value = appCfg.ui.trayShape === 'oct' ? 'oct' : 'hex';
         trayFinishSelect.value =
-          appCfg.ui.trayFinish === 'cream' || appCfg.ui.trayFinish === 'night'
-            ? appCfg.ui.trayFinish
+          ['brass', 'emerald', 'desert', 'sinai', 'cream', 'night'].includes(appCfg.ui.trayFinish)
+            ? (appCfg.ui.trayFinish === 'cream'
+                ? 'desert'
+                : appCfg.ui.trayFinish === 'night'
+                  ? 'emerald'
+                  : appCfg.ui.trayFinish)
             : 'brass';
         characterGenderSelect.value = appCfg.ui.characterGender === 'girl' ? 'girl' : 'boy';
         if (buddyNameInput) {
@@ -627,3 +657,14 @@ Promise.all([window.timerAPI.getConfig(), window.timerAPI.getAppSettings()]).the
     renderPrayerOffsetsPreview();
   }
 );
+
+if (window.timerAPI.getJourney) {
+  window.timerAPI.getJourney().then((j) => {
+    if (j) syncSinaiFinishLock(j.unlockedFinishes);
+  }).catch(() => {});
+}
+if (window.timerAPI.onJourneyUpdate) {
+  window.timerAPI.onJourneyUpdate((j) => {
+    if (j) syncSinaiFinishLock(j.unlockedFinishes);
+  });
+}

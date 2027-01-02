@@ -1,6 +1,55 @@
 /* ============================================================================
-   24. قارئ الأذكار المحدّث (alazkar.today) — 4 تبويبات + فضل الذكر + تنسيق ليلي
+   24. قارئ الأذكار المحدّث (alazkar.today) — 4 تبويبات + فضل الذكر + عدّاد مثبّت + تنسيق ليلي
    ============================================================================ */
+#tabAdhkarPane {
+  position: relative;
+  overflow-y: auto;
+}
+
+#tabAdhkarPane .adhkar-progress-card {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: rgba(253, 249, 238, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 14px rgba(18, 79, 75, 0.14), 2px 2px 0 var(--border);
+  border-color: #c9a13b;
+}
+
+html.night #tabAdhkarPane .adhkar-progress-card {
+  background: rgba(21, 33, 47, 0.96);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(229, 184, 75, 0.25);
+  border-color: rgba(229, 184, 75, 0.45);
+}
+
+.adhkar-card.adhkar-focus-pulse {
+  animation: adhkarFocusPulse 0.95s ease-out;
+  border-color: #c9a13b !important;
+  box-shadow: 0 0 0 3px rgba(201, 161, 59, 0.35), 2px 2px 0 var(--border) !important;
+}
+
+html.night .adhkar-card.adhkar-focus-pulse {
+  border-color: #e5b84b !important;
+  box-shadow: 0 0 0 3px rgba(229, 184, 75, 0.32), 0 4px 12px rgba(0, 0, 0, 0.42) !important;
+}
+
+html.no-anim .adhkar-card.adhkar-focus-pulse {
+  animation: none;
+}
+
+@keyframes adhkarFocusPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(201, 161, 59, 0.6), 2px 2px 0 var(--border);
+  }
+  45% {
+    box-shadow: 0 0 0 6px rgba(201, 161, 59, 0.22), 2px 2px 0 var(--border);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(201, 161, 59, 0), 2px 2px 0 var(--border);
+  }
+}
+
 .adhkar-cat-btn {
   min-width: 105px;
 }
@@ -70,5 +119,3 @@ html.night .adhkar-card.done .adhkar-count-pill {
   color: #ffffff;
   border-color: #52c968;
 }
-
-

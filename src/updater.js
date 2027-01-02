@@ -89,7 +89,7 @@ function createUpdater({
       lastProgressBroadcast = -1;
       emitState();
       showQuietNotification(
-        'تحديث جديد — سعي',
+        'تحديث جديد — سَعْي',
         state.message
       );
     });
@@ -121,7 +121,7 @@ function createUpdater({
         dialog
           .showMessageBox({
             type: 'info',
-            title: 'تحديث جديد جاهز — سعي',
+            title: 'تحديث جديد جاهز — سَعْي',
             message: nextVer
               ? `الإصدار v${nextVer} اتحمّل وجاهز للتثبيت ✨`
               : 'التحديث الجديد اتحمّل وجاهز للتثبيت ✨',
@@ -151,7 +151,7 @@ function createUpdater({
         dialog
           .showMessageBox({
             type: 'info',
-            title: 'فحص التحديثات — سعي',
+            title: 'فحص التحديثات — سَعْي',
             message: `أنت على أحدث إصدار (v${currentVersion}) ✓`,
             detail: 'مفيش تحديثات جديدة حالياً على GitHub Releases.',
             buttons: ['تمام'],
@@ -172,7 +172,7 @@ function createUpdater({
         dialog
           .showMessageBox({
             type: 'warning',
-            title: 'فحص التحديثات — سعي',
+            title: 'فحص التحديثات — سَعْي',
             message: 'تعذّر فحص التحديثات حالياً',
             detail: 'تأكد من الاتصال بالإنترنت أو إن فيه إصدار مرفوع على GitHub Releases (omarayaman/Sa3y).',
             buttons: ['تمام'],
@@ -188,7 +188,7 @@ function createUpdater({
         dialog
           .showMessageBox({
             type: 'info',
-            title: 'فحص التحديثات — سعي',
+            title: 'فحص التحديثات — سَعْي',
             message: `الإصدار الحالي: v${currentVersion}`,
             detail: 'التحديث التلقائي شغّال فقط في النسخة المثبّتة من ملف Setup (مش في وضع التطوير أو الـ Portable).',
             buttons: ['تمام'],

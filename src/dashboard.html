@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>لوحة الإنجاز — سعي</title>
+  <title>رحلة سَعْي — سجل الإنجاز</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body class="dashboard-page">
@@ -12,7 +12,7 @@
     <!-- يافطة القهوة -->
     <div class="ahwa-sign-header">
       <div class="dash-title-right">
-        <span class="ahwa-sign-title">سعي — لوحة الإنجاز</span>
+        <span class="ahwa-sign-title"><span class="sa3y-header-emblem">🧭</span><span>سَعْي — سجل الرحلة والإنجاز</span></span>
         <span class="dash-streak-badge" id="dashStreakBadge">🔥 سلسلة 0</span>
       </div>
       <div class="dash-title-left">
@@ -27,7 +27,8 @@
 
     <!-- تبويبات القهوة -->
     <div class="ahwa-tabs">
-      <button class="ahwa-tab-btn active" id="tabOverviewBtn" type="button">📊 لوحة الإنجاز</button>
+      <button class="ahwa-tab-btn active" id="tabOverviewBtn" type="button">📊 ملخص الأسبوع</button>
+      <button class="ahwa-tab-btn" id="tabJourneyBtn" type="button">🧭 رحلتي وجواز السفر</button>
       <button class="ahwa-tab-btn" id="tabMatrixBtn" type="button">🕌 جدول الالتزام</button>
       <button class="ahwa-tab-btn" id="tabAdhkarBtn" type="button">📿 الأذكار</button>
     </div>
@@ -38,7 +39,7 @@
         <div class="chalk-top-row">
           <div class="chalk-heading">
             <div class="chalk-big-title">
-              <span>ملخص الأسبوع</span>
+              <span>ملخص رحلة الأسبوع</span>
               <span class="chalk-status-chip" id="goalStatusPill">شغالين عليها 💪</span>
             </div>
             <div class="chalk-goal-row">
@@ -61,9 +62,9 @@
 
         <!-- ملخص السبورة بالطباشير -->
         <div class="chalk-summary-strip">
-          <span>🎁 مكافآت: <b id="kpiTeaCups">0</b></span>
+          <span>🏝️ استراحات: <b id="kpiTeaCups">0</b></span>
           <span>⏱ تركيز: <b id="kpiTime">0 د</b> <span id="kpiDiff" style="font-size:11px;"></span></span>
-          <span>✅ أنجزت: <b id="kpiWork">0/0</b></span>
+          <span>✅ محطات: <b id="kpiWork">0/0</b></span>
           <span>🕌 صلوات: <b id="kpiPray">0/35</b></span>
           <span>📿 صلّيت على النبي: <b id="kpiSalawat">0</b></span>
         </div>
@@ -102,16 +103,112 @@
           <!-- عمود الشغل -->
           <div class="day-editor-col">
             <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span class="card-title" style="margin-bottom:0; font-size:12px;">📒 مهام اليوم</span>
+              <span class="card-title" style="margin-bottom:0; font-size:12px;">🗺️ محطات اليوم</span>
               <span class="mono kpi-sub" id="dayWorkCount">0/0</span>
             </div>
             <div class="add-task-row">
-              <input class="note-dotted-input" id="dashTaskInput" placeholder="ضيف مهمة… (مثال: التقرير 30)" maxlength="75" style="flex:1; min-width:0;">
+              <input class="note-dotted-input" id="dashTaskInput" placeholder="ضيف محطة… (مثال: التقرير 30)" maxlength="75" style="flex:1; min-width:0;">
               <button class="px-btn" id="dashAddTaskBtn" type="button" style="padding:4px 10px;">إضافة</button>
             </div>
             <div class="day-tasks-list" id="dayTasks"></div>
           </div>
         </div>
+      </section>
+    </div>
+
+    <!-- التبويب الجديد: رحلتي وجواز السفر ومتجر الإنجاز -->
+    <div class="ahwa-scroll-body journey-pane" id="tabJourneyPane" style="display:none;">
+      <section class="journey-hero-card">
+        <div class="journey-hero-head">
+          <div>
+            <div class="journey-hero-title">🧭 خريطة رحلة سَعْي</div>
+            <div class="journey-hero-sub" id="journeyHeroSub">كل دقيقة تركيز = 1 كم · كل محطة بتخلّصها بتدّيك +25 🪙 وتقرّبك للمدينة الجاية!</div>
+          </div>
+          <div class="journey-badges-row">
+            <span class="journey-stat-chip coin mono" id="journeyCoinsChip">🪙 0</span>
+            <span class="journey-stat-chip mono" id="journeyKmChip">0 كم</span>
+            <span class="journey-stat-chip mono" id="journeyFreezeChip">🛡️ 0/5</span>
+          </div>
+        </div>
+        <div class="journey-map-wrap">
+          <svg class="journey-map-svg" id="journeyMapSvg" viewBox="0 0 700 152" aria-label="خريطة محطات رحلة سَعْي"></svg>
+        </div>
+        <div class="journey-next-leg">
+          <span id="journeyNextLegLabel">المحطة الجاية: ...</span>
+          <div class="journey-leg-bar"><i id="journeyNextLegFill" style="width:0%;"></i></div>
+          <span class="mono" id="journeyNextLegPct">0%</span>
+        </div>
+      </section>
+
+      <section style="display:flex; flex-direction:column; gap:10px;">
+        <div class="passport-section-head">
+          <div>
+            <div style="font-size:15px; font-weight:900; color:var(--j-ink);">🪪 جواز سفر سَعْي — صفحتين مفتوحين بأختامك</div>
+            <div style="font-size:11.5px; color:var(--j-muted);">كل محطة توصلها أو تحدّي تلتزم بيه بيتطبع بختم حبر ملوّن وتاريخه!</div>
+          </div>
+          <button class="passport-export-btn" id="exportPassportBtn" type="button">📸 حفظ بطاقة المشاركة</button>
+        </div>
+
+        <div class="passport-spread" aria-label="جواز سفر سَعْي">
+          <div class="passport-inner">
+            <!-- الصفحة اليمنى: الهوية -->
+            <div class="passport-page">
+              <div class="pp-page-head">
+                <div>
+                  <div class="pp-republic">جمهورية الإنجاز والمثابرة</div>
+                  <div class="pp-title">🪪 جواز سفر سَعْي</div>
+                </div>
+                <span class="pp-code mono" id="passportCode">SY-042</span>
+              </div>
+
+              <div class="pp-identity-row">
+                <div class="passport-portrait-frame">
+                  <div id="passportBuddyHost" class="ahwagi-3d-host ahwagi-3d-dash"></div>
+                </div>
+                <div class="pp-id-fields">
+                  <div><span class="pp-lbl">الاسم:</span> <strong id="passportHolderName">مسافر سَعْي</strong></div>
+                  <div><span class="pp-lbl">الرتبة:</span> <strong id="passportRankLine" style="color:#145c57;">🌱 مسافر جديد</strong></div>
+                  <div id="passportTitleRow" style="display:none;"><span class="pp-lbl">اللقب:</span> <span class="pp-title-pill" id="passportTitleBadge"></span></div>
+                  <div><span class="pp-lbl">المحطة الجاية:</span> <strong id="ppNextStation">الإسكندرية</strong></div>
+                  <div><span class="pp-lbl">السلسلة:</span> <strong style="color:#b8422e;">🔥 <span id="ppStatStreak">0</span> يوم</strong></div>
+                  <div><span class="pp-lbl">المسافة:</span> <strong><span id="ppStatKm" class="mono">0</span> كم</strong> · <span class="pp-lbl">مهام:</span> <strong id="ppStatTasks" class="mono">0</strong></div>
+                </div>
+              </div>
+
+              <div class="pp-quote-box">
+                «مَن سلك طريقاً يلتمس فيه علماً سهّل الله له به طريقاً إلى الجنة»
+              </div>
+            </div>
+
+            <!-- كعب الجواز -->
+            <div class="passport-spine" aria-hidden="true"></div>
+
+            <!-- الصفحة اليسرى: الأختام والتأشيرات -->
+            <div class="passport-page">
+              <div class="pp-page-head">
+                <span class="pp-title">📜 صفحة الأختام والتأشيرات</span>
+                <span class="mono" style="font-size:11.5px; font-weight:900; color:#a67113;" id="ppStatStamps">0/13 ختم</span>
+              </div>
+
+              <div class="stamps-grid" id="stationStampsGrid"></div>
+
+              <div style="font-size:11px; font-weight:900; color:#8f5f0a; margin-top:2px; display:flex; justify-content:space-between;">
+                <span>🏅 أختام التميّز الذهبية</span>
+                <span class="mono" id="rareStampsCount">0/5</span>
+              </div>
+              <div class="rare-stamps-grid" id="rareStampsGrid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ahwa-card">
+        <div class="bars-header" style="margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <span class="ahwa-tag gold" style="margin-bottom:0 !important;">🎁 متجر الإنجاز (بمجهودك فقط — 100% مجاني)</span>
+          <span style="font-size:11px; color:var(--j-muted);">الأطقم والألوان الحالية مفتوحة للكل · العملات للإضافات دي فقط</span>
+        </div>
+        <div class="journey-shop-grid" id="journeyShopGrid"></div>
+        <div class="journey-toast" id="journeyToast" aria-live="polite"></div>
       </section>
     </div>
 

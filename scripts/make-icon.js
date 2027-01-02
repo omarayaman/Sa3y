@@ -1,8 +1,8 @@
 /**
  * scripts/make-icon.js
  * -----------------------------------------------------------------------------
- * سكريبت توليد أيقونة تطبيق "سعي" (Sa3y) — الاختيار 1:
- * سداسي نحاس مصقول + حلقة توقيت ذهبية + حرف "س" هندسي ذهبي.
+ * سكريبت توليد أيقونة تطبيق "سَعْي" (Sa3y) — الاختيار 2 (تحديث رحلة سَعْي):
+ * سداسي نحاس ملكي + خلفية زمردية عميقة + 4 علامات اتجاه بوصلة + حرف "س" هندسي ذهبي.
  * يُشغّل عبر: npx electron scripts/make-icon.js
  *
  * يولّد:
@@ -25,41 +25,51 @@ const { app, BrowserWindow } = require('electron');
 function buildFullDetailSvg() {
   const ticks = [];
   for (let i = 0; i < 24; i++) {
-    const color = i < 18 ? '#f6c945' : '#3f3328';
+    if (i % 6 === 0) continue;
+    const isLit = i <= 16;
+    const color = isLit ? '#f2c95f' : '#245d57';
+    const op = isLit ? '0.92' : '0.85';
     ticks.push(
-      `<rect x="-1.6" y="-34" width="3.2" height="6.2" rx="0.9" transform="rotate(${(i * 360) / 24})" fill="${color}"/>`
+      `<rect x="-1.1" y="-33.2" width="2.2" height="5.2" rx="1.1" transform="rotate(${(i * 360) / 24})" fill="${color}" opacity="${op}"/>`
     );
   }
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256">
   <defs>
-    <linearGradient id="brass" x1="15%" y1="5%" x2="85%" y2="95%">
-      <stop offset="0%" stop-color="#f6e2a1"/>
-      <stop offset="48%" stop-color="#d4a640"/>
-      <stop offset="100%" stop-color="#956918"/>
+    <linearGradient id="brass" x1="12%" y1="6%" x2="88%" y2="94%">
+      <stop offset="0%" stop-color="#ffe294"/>
+      <stop offset="48%" stop-color="#c8942c"/>
+      <stop offset="100%" stop-color="#6f4910"/>
     </linearGradient>
-    <radialGradient id="screen" cx="50%" cy="35%" r="68%">
-      <stop offset="0%" stop-color="#2e231b"/>
-      <stop offset="100%" stop-color="#140f0b"/>
+    <radialGradient id="screen" cx="50%" cy="34%" r="72%">
+      <stop offset="0%" stop-color="#165e57"/>
+      <stop offset="56%" stop-color="#0c3633"/>
+      <stop offset="100%" stop-color="#071b1a"/>
     </radialGradient>
     <linearGradient id="goldGlyph" gradientUnits="userSpaceOnUse" x1="40" y1="48" x2="88" y2="82">
-      <stop offset="0%" stop-color="#fff3c4"/>
-      <stop offset="48%" stop-color="#f6c945"/>
-      <stop offset="100%" stop-color="#c99326"/>
+      <stop offset="0%" stop-color="#fff5cf"/>
+      <stop offset="50%" stop-color="#f2c95f"/>
+      <stop offset="100%" stop-color="#c8942c"/>
     </linearGradient>
     <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="2.2" result="blur"/>
+      <feGaussianBlur stdDeviation="2.1" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
   </defs>
-  <polygon points="34,12 94,12 122,64 94,116 34,116 6,64" fill="#1a1410"/>
-  <polygon points="36.5,16.5 91.5,16.5 117,64 91.5,111.5 36.5,111.5 11,64" fill="url(#brass)"/>
-  <polygon points="42.5,27 85.5,27 105.5,64 85.5,101 42.5,101 22.5,64" fill="url(#screen)" stroke="#1a1410" stroke-width="2"/>
+  <polygon points="35.5,14.5 92.5,14.5 119.5,64 92.5,113.5 35.5,113.5 8.5,64" fill="#4a310a"/>
+  <polygon points="37,17 91,17 116.5,64 91,111 37,111 11.5,64" fill="url(#brass)"/>
+  <polygon points="41.5,25.5 86.5,25.5 107.2,64 86.5,102.5 41.5,102.5 20.8,64" fill="none" stroke="#ffe7a6" stroke-opacity="0.45" stroke-width="1"/>
+  <polygon points="42.5,27 85.5,27 105.5,64 85.5,101 42.5,101 22.5,64" fill="url(#screen)" stroke="#06211f" stroke-width="1.6"/>
   <g transform="translate(64,64)">
+    <circle r="31.5" fill="none" stroke="#f2c95f" stroke-opacity="0.18" stroke-width="0.9"/>
     ${ticks.join('\n    ')}
+    <polygon points="0,-36.8 4.4,-27.2 -4.4,-27.2" fill="#e0614c" stroke="#ffe294" stroke-width="0.8"/>
+    <polygon points="35.5,0 27.6,3.4 27.6,-3.4" fill="#f2c95f"/>
+    <polygon points="0,35.5 3.4,27.6 -3.4,27.6" fill="#d4a640"/>
+    <polygon points="-35.5,0 -27.6,3.4 -27.6,-3.4" fill="#f2c95f"/>
   </g>
   <g filter="url(#glow)" fill="none" stroke="url(#goldGlyph)" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M84,54 V62 C84,67 76,67 76,62 V56 C76,61 76,62 76,62 C76,67 68,67 68,62 V54 V62 C68,78 44,82 42,67 C41.5,63.5 42.5,59 44.5,56"/>
@@ -71,26 +81,28 @@ function buildSmallCrispSvg() {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="64" height="64">
   <defs>
-    <linearGradient id="brass" x1="15%" y1="5%" x2="85%" y2="95%">
-      <stop offset="0%" stop-color="#f6e2a1"/>
-      <stop offset="48%" stop-color="#d4a640"/>
-      <stop offset="100%" stop-color="#956918"/>
+    <linearGradient id="brass" x1="12%" y1="6%" x2="88%" y2="94%">
+      <stop offset="0%" stop-color="#ffe294"/>
+      <stop offset="48%" stop-color="#c8942c"/>
+      <stop offset="100%" stop-color="#6f4910"/>
     </linearGradient>
-    <radialGradient id="screen" cx="50%" cy="35%" r="68%">
-      <stop offset="0%" stop-color="#2e231b"/>
-      <stop offset="100%" stop-color="#140f0b"/>
+    <radialGradient id="screen" cx="50%" cy="34%" r="72%">
+      <stop offset="0%" stop-color="#165e57"/>
+      <stop offset="56%" stop-color="#0c3633"/>
+      <stop offset="100%" stop-color="#071b1a"/>
     </radialGradient>
     <linearGradient id="goldGlyph" gradientUnits="userSpaceOnUse" x1="40" y1="48" x2="88" y2="82">
-      <stop offset="0%" stop-color="#fff3c4"/>
-      <stop offset="48%" stop-color="#f6c945"/>
-      <stop offset="100%" stop-color="#c99326"/>
+      <stop offset="0%" stop-color="#fff5cf"/>
+      <stop offset="50%" stop-color="#f2c95f"/>
+      <stop offset="100%" stop-color="#c8942c"/>
     </linearGradient>
   </defs>
-  <polygon points="34,10 94,10 124,64 94,118 34,118 4,64" fill="#1a1410"/>
+  <polygon points="35,12 93,12 121,64 93,116 35,116 7,64" fill="#4a310a"/>
   <polygon points="37,16 91,16 117,64 91,112 37,112 11,64" fill="url(#brass)"/>
   <polygon points="43,27 85,27 105,64 85,101 43,101 23,64" fill="url(#screen)"/>
-  <g fill="none" stroke="url(#goldGlyph)" stroke-width="8.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M85,53 V62 C85,68 76,68 76,62 V55 V62 C76,68 67,68 67,62 V53 V62 C67,80 42,84 40,67 C39.5,63 40.5,58.5 43,55"/>
+  <polygon points="64,19 72,33 56,33" fill="#e0614c"/>
+  <g fill="none" stroke="url(#goldGlyph)" stroke-width="6.0" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M89,54 V64 C89,70 79,70 79,64 V56 V64 C79,70 69,70 69,64 V54 V64 C69,83 41,87 39,69 C38.5,65 39.5,60.5 42,57"/>
   </g>
 </svg>`;
 }

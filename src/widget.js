@@ -16,8 +16,16 @@ const trayTopBtn = document.getElementById('trayTopBtn');
 const trayLedEl = document.getElementById('trayLed');
 const trayRingSvg = document.getElementById('trayRingSvg');
 const trayTeaFillEl = document.getElementById('trayTeaFill');
+const trayCompassNeedleEl = document.getElementById('trayCompassNeedle');
+const miniCompassNeedleEl = document.getElementById('miniCompassNeedle');
 const trayPctLabelEl = document.getElementById('trayPctLabel');
 const traySteamEl = document.getElementById('traySteam');
+const wsJourneyStripEl = document.getElementById('wsJourneyStrip');
+const wsJourneyRankEl = document.getElementById('wsJourneyRank');
+const wsJourneyCoinsEl = document.getElementById('wsJourneyCoins');
+const wsJourneyFillEl = document.getElementById('wsJourneyFill');
+const wsJourneyNextEl = document.getElementById('wsJourneyNext');
+const wsJourneyStampsEl = document.getElementById('wsJourneyStamps');
 const trayClockEl = document.getElementById('trayClock');
 const traySubEl = document.getElementById('traySub');
 
@@ -180,7 +188,7 @@ let buddyName =
     : '';
 let startupDuaIdx = Math.floor(Math.random() * 4);
 let startupDuaAutoTimer = null;
-let startupDuaShownOnce = false;
+let startupDuaIsGate = false;
 let startupDuaHovered = false;
 
 const OPENING_DUAS = [
@@ -231,6 +239,8 @@ function hideStartupDua() {
     clearTimeout(startupDuaAutoTimer);
     startupDuaAutoTimer = null;
   }
+  const shouldReleaseGate = startupDuaIsGate;
+  startupDuaIsGate = false;
   if (startupDuaCardEl) {
     startupDuaCardEl.classList.remove('show');
     setTimeout(() => {
@@ -239,17 +249,24 @@ function hideStartupDua() {
       }
     }, 180);
   }
+  if (shouldReleaseGate && window.timerAPI && typeof window.timerAPI.completeStartupDua === 'function') {
+    window.timerAPI.completeStartupDua();
+  }
 }
 
 function scheduleStartupDuaAutoHide() {
   if (startupDuaAutoTimer) clearTimeout(startupDuaAutoTimer);
+  if (startupDuaIsGate) return;
   startupDuaAutoTimer = setTimeout(() => {
-    if (!startupDuaHovered) hideStartupDua();
+    if (!startupDuaHovered && !startupDuaIsGate) hideStartupDua();
   }, 16000);
 }
 
-function showStartupDua() {
+function showStartupDua(opts = {}) {
   if (!startupDuaCardEl) return;
+  if (opts && opts.isStartupGate) {
+    startupDuaIsGate = true;
+  }
   renderOpeningDua();
   startupDuaCardEl.style.display = 'flex';
   requestAnimationFrame(() => startupDuaCardEl.classList.add('show'));
@@ -454,16 +471,43 @@ function getCurrentTrayProgress() {
 
 function applyTrayAppearanceClasses() {
   const isOct = trayShape === 'oct';
-  const isCream = trayFinish === 'cream';
-  const isNight = trayFinish === 'night';
+  const finish =
+    trayFinish === 'cream' ? 'desert' : trayFinish === 'night' ? 'emerald' : trayFinish || 'brass';
   const isFlash = trayFlashTicks > 0;
   [trayUnitEl, miniPillEl].forEach((el) => {
     if (!el) return;
     el.classList.toggle('shape-oct', isOct);
-    el.classList.toggle('finish-cream', isCream);
-    el.classList.toggle('finish-night', isNight);
+    el.classList.toggle('finish-emerald', finish === 'emerald');
+    el.classList.toggle('finish-desert', finish === 'desert');
+    el.classList.toggle('finish-sinai', finish === 'sinai');
+    el.classList.toggle('finish-cream', trayFinish === 'cream');
+    el.classList.toggle('finish-night', trayFinish === 'night');
     el.classList.toggle('is-flashing', isFlash);
   });
+}
+
+function renderJourneyStrip(j) {
+  if (!wsJourneyStripEl || !j) return;
+  const rank = j.rank && j.rank.current ? j.rank.current : { icon: '🌱', titleAr: 'مسافر جديد' };
+  const nextSt = j.stationInfo && j.stationInfo.nextStation ? j.stationInfo.nextStation : null;
+  const legPct = j.stationInfo ? Number(j.stationInfo.legPct) || 0 : 0;
+  if (wsJourneyRankEl) {
+    wsJourneyRankEl.textContent = `${rank.icon} ${rank.titleAr} · ${j.km || 0} كم`;
+  }
+  if (wsJourneyCoinsEl) {
+    wsJourneyCoinsEl.textContent = `🪙 ${j.coins || 0}`;
+  }
+  if (wsJourneyFillEl) {
+    wsJourneyFillEl.style.width = `${Math.max(0, Math.min(100, legPct))}%`;
+  }
+  if (wsJourneyNextEl) {
+    wsJourneyNextEl.textContent = nextSt
+      ? `المحطة الجاية: ${nextSt.icon} ${nextSt.nameAr} (${nextSt.km} كم)`
+      : '🏔️ وصلت قمة السَّعْي!';
+  }
+  if (wsJourneyStampsEl) {
+    wsJourneyStampsEl.textContent = `${j.stampsCount || 0}/${j.totalStamps || 13} ختم`;
+  }
 }
 
 function renderSmoothTray() {
@@ -474,9 +518,27 @@ function renderSmoothTray() {
   const p = getCurrentTrayProgress();
   const filled = Math.floor(p * RING_TICKS);
   const blinkOn = trayBlinkTick % 2 === 0;
-  const onColor = isBreak ? '#b18cff' : trayFinish === 'night' ? '#2a9d8f' : '#f6c945';
-  const headColor = isBreak ? '#e5d4ff' : trayFinish === 'night' ? '#7ef0df' : '#fff3b0';
-  const dimColor = isBreak ? '#69509e' : trayFinish === 'night' ? '#1c5a53' : '#9b7d2a';
+  const onColor = isBreak
+    ? '#b18cff'
+    : trayFinish === 'emerald' || trayFinish === 'night'
+      ? '#6ce0d3'
+      : trayFinish === 'sinai'
+        ? '#ffd18a'
+        : trayFinish === 'desert'
+          ? '#f0ca75'
+          : '#f2c95f';
+  const headColor = isBreak
+    ? '#e5d4ff'
+    : trayFinish === 'emerald' || trayFinish === 'night'
+      ? '#b5f7ee'
+      : '#fff3c4';
+  const dimColor = isBreak
+    ? '#69509e'
+    : trayFinish === 'emerald' || trayFinish === 'night'
+      ? '#1c5a53'
+      : trayFinish === 'sinai'
+        ? '#9c5240'
+        : '#9b7d2a';
   const offColor = '#3a3026';
 
   if (trayUnitEl) {
@@ -530,8 +592,18 @@ function renderSmoothTray() {
   if (trayTeaFillEl) trayTeaFillEl.style.height = pctStr;
   if (trayPctLabelEl) trayPctLabelEl.textContent = pctStr;
   if (miniTeaFillEl) miniTeaFillEl.style.height = pctStr;
+  const needleDeg = Math.round(p * 360);
+  if (trayCompassNeedleEl) {
+    trayCompassNeedleEl.style.transform = `rotate(${needleDeg}deg)`;
+  }
+  if (miniCompassNeedleEl) {
+    miniCompassNeedleEl.style.transform = `rotate(${needleDeg}deg)`;
+  }
   if (traySteamEl) {
     traySteamEl.classList.toggle('on', p >= 0.72 || trayFlashTicks > 0);
+  }
+  if (latestState && latestState.journey) {
+    renderJourneyStrip(latestState.journey);
   }
 
   if (widgetStreakPillEl) {
@@ -572,13 +644,15 @@ function renderSmoothTray() {
 
   if (traySubEl) {
     if (isBreak) {
-      traySubEl.textContent = paused ? 'استراحة متوقفة' : 'وقت استراحة';
+      traySubEl.textContent = paused ? 'الواحة متوقفة' : 'وقت الواحة';
+    } else if (latestState && latestState.startupWaiting && !latestState.manualPaused) {
+      traySubEl.textContent = 'هننطلق بعد تنبيهات البداية';
     } else if (!running) {
       traySubEl.textContent = 'متوقف مؤقتاً…';
     } else if (latestState) {
-      traySubEl.textContent = `المكافأة بعد ${formatRemaining(latestState.nextRewardSec || 0, latestState.isTestMode)}`;
+      traySubEl.textContent = `الواحة بعد ${formatRemaining(latestState.nextRewardSec || 0, latestState.isTestMode)}`;
     } else {
-      traySubEl.textContent = 'المكافأة بعد 60 د';
+      traySubEl.textContent = 'الواحة بعد 60 د';
     }
   }
 
@@ -905,7 +979,7 @@ async function playSweepAnimation({
   }
 }
 
-async function playCelebrateJump(bubbleText = 'عاش! تستاهل مكافأة حلوة 🎉') {
+async function playCelebrateJump(bubbleText = 'عاش! تستاهل استراحة في الواحة 🏝️') {
   trayFlashTicks = 12;
   renderSmoothTray();
   if (!animationsEnabled || (latestState && latestState.miniMode)) return;
@@ -1027,7 +1101,7 @@ function triggerBuddyMoment(
 function getStudyLines() {
   const hero = gWord('بطل', 'بطلة');
   return [
-    'طلّعت الكشكول والقلم.. نذاكر سوا! ✍️',
+    'طلّعت الدفتر والقلم.. نذاكر سوا! ✍️',
     'صفحة بصفحة وهتخلص أسرع مما تتخيل 📚',
     `كوباية مية وكمّل مذاكرة يا ${hero} ✍️`,
     'لو حتة صعبة، قسّمها خطوات فرعية 💡',
@@ -1049,7 +1123,7 @@ function getPeekLines() {
     ? formatRemaining(latestState.nextRewardSec || 0, latestState.isTestMode)
     : '60 د';
   return [
-    `فاضل ${rem} بس على المكافأة 👀`,
+    `فاضل ${rem} بس على الواحة 🏝️`,
     `عاش والله، ${rem} وتاخد راحتك 🔥`,
     'بصّيت عالعداد.. ماشي زي الفل ما شاء الله ✨',
     `هانت! ${rem} ونحتفل سوا 🎯`,
@@ -1312,7 +1386,7 @@ function applyThemeInfo(info) {
   if (typeof info.animations === 'boolean') animationsEnabled = info.animations;
   if (info.resetAnim === 'sweep' || info.resetAnim === 'stomp') resetAnimStyle = info.resetAnim;
   if (info.trayShape === 'oct' || info.trayShape === 'hex') trayShape = info.trayShape;
-  if (info.trayFinish === 'brass' || info.trayFinish === 'cream' || info.trayFinish === 'night') {
+  if (['brass', 'emerald', 'desert', 'sinai', 'cream', 'night'].includes(info.trayFinish)) {
     trayFinish = info.trayFinish;
   }
   if (info.characterGender === 'boy' || info.characterGender === 'girl') {
@@ -1340,7 +1414,7 @@ if (window.__appThemeState) applyThemeInfo(window.__appThemeState);
 // النوتة + الصلوات + المهام + الإحصائيات
 // =============================================================================
 if (noteDayLabelEl) {
-  noteDayLabelEl.textContent = `مهام النهاردة — ${ARABIC_DAYS_SHORT[new Date().getDay()]}`;
+  noteDayLabelEl.textContent = `محطات اليوم — ${ARABIC_DAYS_SHORT[new Date().getDay()]}`;
 }
 
 function setTodoPanelVisible(expanded) {
@@ -1509,7 +1583,7 @@ function renderFooterStats() {
   const totalWork = currentTasks.length;
   const pct = totalWork > 0 ? Math.round((doneWork / totalWork) * 100) : 0;
   taskCountTextEl.textContent = `${doneWork}/${totalWork}`;
-  statTasksEl.textContent = `✅ ${doneWork}/${totalWork} مهام`;
+  statTasksEl.textContent = `✅ ${doneWork}/${totalWork} محطات`;
 
   if (dailyPctBadgeEl) dailyPctBadgeEl.textContent = `${pct}%`;
   if (dailyProgressFillEl) {
@@ -1518,16 +1592,16 @@ function renderFooterStats() {
   }
   if (dailyMotiveTextEl) {
     if (totalWork === 0) {
-      dailyMotiveTextEl.textContent = 'جاهز تبدأ؟ اكتب أول مهمة وانطلق 🚀';
+      dailyMotiveTextEl.textContent = 'جاهز تنطلق؟ اكتب أول محطة وابدأ رحلتك 🧭';
     } else if (doneWork === 0) {
-      const unit = totalWork >= 3 && totalWork <= 10 ? 'مهام' : 'مهمة';
+      const unit = totalWork >= 3 && totalWork <= 10 ? 'محطات' : 'محطة';
       dailyMotiveTextEl.textContent = `عندك ${totalWork} ${unit} — ابدأ بأخف واحدة وتوكل على الله 💪`;
     } else if (doneWork === totalWork) {
-      dailyMotiveTextEl.textContent = 'يا سلام! قفّلت كل مهام النهاردة 🏆';
+      dailyMotiveTextEl.textContent = 'يا سلام! ختمت كل محطات النهاردة 🏆';
     } else if (pct >= 50) {
       dailyMotiveTextEl.textContent = `عاش! عدّيت النص — باقي ${totalWork - doneWork} بس ⚡`;
     } else {
-      dailyMotiveTextEl.textContent = `بداية جامدة! خلّصت ${doneWork} من ${totalWork} — كمّل 🔥`;
+      dailyMotiveTextEl.textContent = `انطلاقة جامدة! ختمت ${doneWork} من ${totalWork} — كمّل 🔥`;
     }
   }
 
@@ -1646,18 +1720,21 @@ function renderState(state) {
   const isBreak = Boolean(state.activeBreak);
   document.body.classList.toggle('is-break', isBreak);
   shellEl.classList.toggle('is-paused', Boolean(state.paused));
-  statusPillEl.classList.remove('paused', 'break');
+  statusPillEl.classList.remove('paused', 'break', 'waiting');
   if (isBreak) {
-    statusPillEl.textContent = 'استراحة';
+    statusPillEl.textContent = 'في الواحة';
     statusPillEl.classList.add('break');
   } else if (state.popupOpen) {
-    statusPillEl.textContent = 'استراحة';
+    statusPillEl.textContent = 'في الواحة';
     statusPillEl.classList.add('break');
+  } else if (state.startupWaiting && !state.manualPaused) {
+    statusPillEl.textContent = 'جاهز';
+    statusPillEl.classList.add('waiting');
   } else if (state.paused) {
-    statusPillEl.textContent = 'موقوف';
+    statusPillEl.textContent = 'متوقف';
     statusPillEl.classList.add('paused');
   } else {
-    statusPillEl.textContent = 'شغّال';
+    statusPillEl.textContent = 'سائر';
   }
 
   testBadgeEl.classList.toggle('show', Boolean(state.isTestMode));
@@ -1725,7 +1802,7 @@ function renderState(state) {
       lastMilestoneBucket = 0;
     } else if (pct >= 0.85 && lastMilestoneBucket < 85) {
       lastMilestoneBucket = 85;
-      triggerBuddyMoment('cheer', 'فاضل تكة على المكافأة! 🎉', {
+      triggerBuddyMoment('cheer', 'فاضل تكة على تذكرة الواحة! 🎉', {
         durationMs: 3800,
         bubbleMs: 3600,
         particles: ['#f6c945', '#c8382e', '#3a9a4a'],
@@ -2019,7 +2096,7 @@ async function handleAddQuickNote() {
     }
     if (Array.isArray(res.notes)) renderNotesDrawer(res.notes);
     showBuddyLine(
-      reminderAt ? 'تمام! هفكّرك في ميعادها 🔔' : 'حفظتلك الملاحظة في الكشكول 📌',
+      reminderAt ? 'تمام! هفكّرك في ميعادها 🔔' : 'حفظتلك الملاحظة في مذكرة الرحلة 📌',
       2500
     );
   }
@@ -2333,7 +2410,7 @@ async function handleAddTask() {
   const updated = await window.timerAPI.addTask(parsed.name, parsed.mins, null, null, selectedQuickCat);
   renderTasks(updated);
   if (buddyEnergy !== 'still') {
-    triggerBuddyMoment('wink', 'اتكتبت في الكشكول! يلا بينا ✍️', {
+    triggerBuddyMoment('wink', 'اتسجّلت في محطات اليوم! يلا بينا 🧭', {
       durationMs: 2600,
       bubbleMs: 2400,
     });
@@ -2387,6 +2464,11 @@ if (quickMiniBtn) {
 }
 activeTaskStopBtn.addEventListener('click', () => window.timerAPI.stopTaskTimer());
 weeklyGoalBanner.addEventListener('click', () => window.timerAPI.openDashboard());
+if (wsJourneyStripEl) {
+  wsJourneyStripEl.addEventListener('click', () => {
+    window.timerAPI.openDashboard({ tab: 'journey' });
+  });
+}
 
 moreBtn.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -2574,6 +2656,9 @@ window.timerAPI.onJournalUpdate(renderDayReligious);
 if (window.timerAPI.onNotesUpdate) {
   window.timerAPI.onNotesUpdate(renderNotesDrawer);
 }
+if (window.timerAPI.onJourneyUpdate) {
+  window.timerAPI.onJourneyUpdate(renderJourneyStrip);
+}
 
 window.timerAPI.onResetAnim((payload) => {
   const fromSec = payload && typeof payload.fromSeconds === 'number' ? payload.fromSeconds : 0;
@@ -2585,7 +2670,7 @@ window.timerAPI.onResetAnim((payload) => {
 });
 
 window.timerAPI.onWidgetCelebrate(() => {
-  playCelebrateJump('عاش! تستاهل مكافأة حلوة 🎉');
+  playCelebrateJump('عاش! تستاهل استراحة في الواحة 🏝️');
 });
 
 window.timerAPI.onMiniPeek((payload) => {
@@ -2601,12 +2686,11 @@ initTrayRing();
 initMiniRing();
 syncBuddyNameUI(buddyName);
 renderSmoothTray();
-setTimeout(() => {
-  if (startupDuaShownOnce) return;
-  if (latestState && latestState.miniMode) return;
-  startupDuaShownOnce = true;
-  showStartupDua();
-}, 1400);
+if (window.timerAPI.onShowStartupDua) {
+  window.timerAPI.onShowStartupDua(() => {
+    showStartupDua({ isStartupGate: true });
+  });
+}
 window.timerAPI.getState().then(renderState);
 window.timerAPI.getTasks().then(renderTasks);
 window.timerAPI.getPrayerInfo().then(renderPrayerInfo);
